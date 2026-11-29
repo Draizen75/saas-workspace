@@ -7,6 +7,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/client";
+import { BrandLogo } from "@/components/shared/brand-logo";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -110,9 +111,7 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
             href="/"
             className="inline-flex items-center gap-2.5 text-sm font-semibold tracking-tight"
           >
-            <div className="flex size-7 items-center justify-center rounded-lg bg-primary text-[11px] font-bold text-primary-foreground">
-              SW
-            </div>
+            <BrandLogo size={28} />
             <span>SaaS Workspace</span>
           </Link>
         </div>

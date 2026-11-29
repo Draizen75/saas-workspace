@@ -18,6 +18,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { ThemeToggle } from "@/components/shared/theme-toggle";
+import { BrandLogo } from "@/components/shared/brand-logo";
 import { InteractiveHeroPreview } from "@/components/landing/interactive-hero-preview";
 import { Reveal } from "@/components/landing/reveal";
 import { SecurityFlowSimulator } from "@/components/landing/security-flow-simulator";
@@ -92,9 +93,7 @@ export default function HomePage() {
             href="/"
             className="flex min-w-0 items-center gap-2 text-sm font-semibold tracking-tight sm:gap-2.5"
           >
-            <div className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-primary text-[11px] font-bold text-primary-foreground shadow-xs">
-              SW
-            </div>
+            <BrandLogo size={28} />
             <span className="truncate">SaaS Workspace</span>
           </Link>
 
@@ -342,9 +341,7 @@ export default function HomePage() {
                 href="/"
                 className="flex items-center gap-2.5 text-sm font-semibold tracking-tight"
               >
-                <div className="flex size-7 items-center justify-center rounded-lg bg-primary text-[11px] font-bold text-primary-foreground">
-                  SW
-                </div>
+                <BrandLogo size={28} />
                 <span>SaaS Workspace</span>
               </Link>
               <p className="text-xs leading-relaxed text-muted-foreground">
