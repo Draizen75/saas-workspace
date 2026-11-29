@@ -64,6 +64,32 @@ export function ProjectsClient({
     }
   }
 
+  async function handleToggleStatus(project: Project) {
+    setError(null);
+    const nextStatus = project.status === "active" ? "archived" : "active";
+    try {
+      const res = await fetch(
+        `/api/tenants/${tenantId}/projects/${project.id}`,
+        {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ status: nextStatus }),
+        }
+      );
+      const payload = await res.json();
+      if (!res.ok) {
+        setError(payload?.error?.message ?? "Failed to update project status");
+        return;
+      }
+      setProjects((prev) =>
+        prev.map((p) => (p.id === project.id ? (payload.data as Project) : p))
+      );
+      router.refresh();
+    } catch {
+      setError("Network error while updating project");
+    }
+  }
+
   async function handleDelete() {
     if (!deleteTarget) return;
     setDeleting(true);
@@ -189,14 +215,23 @@ export function ProjectsClient({
                   View tasks <ArrowRight className="size-3" />
                 </Link>
                 {canManage && (
-                  <Button
-                    variant="ghost"
-                    size="icon-xs"
-                    onClick={() => setDeleteTarget(project)}
-                    aria-label={`Delete ${project.name}`}
-                  >
-                    <Trash2 className="size-3.5 text-destructive" />
-                  </Button>
+                  <div className="flex items-center gap-1">
+                    <Button
+                      variant="ghost"
+                      size="xs"
+                      onClick={() => handleToggleStatus(project)}
+                    >
+                      {project.status === "active" ? "Archive" : "Reopen"}
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="icon-xs"
+                      onClick={() => setDeleteTarget(project)}
+                      aria-label={`Delete ${project.name}`}
+                    >
+                      <Trash2 className="size-3.5 text-destructive" />
+                    </Button>
+                  </div>
                 )}
               </div>
             </Card>

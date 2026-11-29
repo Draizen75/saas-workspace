@@ -51,9 +51,24 @@ export function ProjectTasksClient({
   const [error, setError] = useState<string | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<Task | null>(null);
   const [deleting, setDeleting] = useState(false);
+  const [filter, setFilter] = useState<"all" | "mine" | "open" | "done">("all");
 
   const isAdmin = role === "admin" && tenantStatus === "active";
   const memberLookup = new Map(members.map((m) => [m.userId, m.label]));
+
+  const filteredTasks = tasks.filter((t) => {
+    if (filter === "mine") return t.assigned_to === currentUserId;
+    if (filter === "open") return t.status !== "done";
+    if (filter === "done") return t.status === "done";
+    return true;
+  });
+
+  const filterCounts = {
+    all: tasks.length,
+    mine: tasks.filter((t) => t.assigned_to === currentUserId).length,
+    open: tasks.filter((t) => t.status !== "done").length,
+    done: tasks.filter((t) => t.status === "done").length,
+  };
 
   async function handleCreateTask(e: React.FormEvent) {
     e.preventDefault();
@@ -234,21 +249,50 @@ export function ProjectTasksClient({
         </Card>
       )}
 
-      {tasks.length === 0 ? (
+      {tasks.length > 0 && (
+        <div className="flex flex-wrap items-center gap-2">
+          {(
+            [
+              { key: "all", label: "All" },
+              { key: "mine", label: "Assigned to me" },
+              { key: "open", label: "Open" },
+              { key: "done", label: "Done" },
+            ] as const
+          ).map((tab) => (
+            <Button
+              key={tab.key}
+              type="button"
+              size="xs"
+              variant={filter === tab.key ? "default" : "outline"}
+              onClick={() => setFilter(tab.key)}
+            >
+              {tab.label} ({filterCounts[tab.key]})
+            </Button>
+          ))}
+        </div>
+      )}
+
+      {filteredTasks.length === 0 ? (
         <Card>
           <CardContent className="py-12 text-center space-y-2">
             <CheckSquare className="mx-auto size-8 text-muted-foreground" />
-            <p className="text-sm font-medium">No tasks in this project</p>
+            <p className="text-sm font-medium">
+              {tasks.length === 0
+                ? "No tasks in this project"
+                : "No tasks match this filter"}
+            </p>
             <p className="text-xs text-muted-foreground">
-              {isAdmin
-                ? "Add a task above to start tracking work."
-                : "No tasks have been created yet."}
+              {tasks.length === 0
+                ? isAdmin
+                  ? "Add a task above to start tracking work."
+                  : "No tasks have been created yet."
+                : "Try selecting another filter above."}
             </p>
           </CardContent>
         </Card>
       ) : (
         <div className="space-y-2">
-          {tasks.map((task) => {
+          {filteredTasks.map((task) => {
             const canUpdateStatus =
               tenantStatus === "active" &&
               (role === "admin" || task.assigned_to === currentUserId);
@@ -278,6 +322,9 @@ export function ProjectTasksClient({
                     {task.assigned_to
                       ? memberLookup.get(task.assigned_to) ?? "Member"
                       : "Unassigned"}
+                    {role !== "admin" &&
+                      task.assigned_to !== currentUserId &&
+                      " · Read-only"}
                   </p>
                 </div>
 

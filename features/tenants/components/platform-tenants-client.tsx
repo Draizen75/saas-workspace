@@ -3,9 +3,19 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, Shield } from "lucide-react";
+import {
+  ArrowLeft,
+  Building2,
+  CheckCircle2,
+  LogOut,
+  PauseCircle,
+  Search,
+  Shield,
+} from "lucide-react";
+import { createClient } from "@/lib/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import type { Tenant, TenantStatus } from "@/types/database";
@@ -17,12 +27,35 @@ export function PlatformTenantsClient({
 }) {
   const router = useRouter();
   const [tenants, setTenants] = useState<Tenant[]>(initialTenants);
+  const [query, setQuery] = useState("");
+  const [statusFilter, setStatusFilter] = useState<"all" | TenantStatus>("all");
   const [target, setTarget] = useState<{
     tenant: Tenant;
     nextStatus: TenantStatus;
   } | null>(null);
   const [updating, setUpdating] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  const activeCount = tenants.filter((t) => t.status === "active").length;
+  const suspendedCount = tenants.filter((t) => t.status === "suspended").length;
+
+  const filteredTenants = tenants.filter((t) => {
+    if (statusFilter !== "all" && t.status !== statusFilter) return false;
+    const q = query.trim().toLowerCase();
+    if (!q) return true;
+    return (
+      t.name.toLowerCase().includes(q) ||
+      t.slug.toLowerCase().includes(q) ||
+      t.id.toLowerCase().includes(q)
+    );
+  });
+
+  async function handleSignOut() {
+    const supabase = createClient();
+    await supabase.auth.signOut();
+    router.push("/login");
+    router.refresh();
+  }
 
   async function handleConfirmStatus() {
     if (!target) return;
@@ -57,73 +90,165 @@ export function PlatformTenantsClient({
   }
 
   return (
-    <div className="mx-auto max-w-5xl px-4 py-10 sm:px-6 space-y-6">
-      <div className="space-y-2">
-        <Link
-          href="/workspace"
-          className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"
-        >
-          <ArrowLeft className="size-4" />
-          Back to workspaces
-        </Link>
-        <div className="flex items-center gap-2">
-          <Shield className="size-6" />
+    <div className="min-h-screen bg-muted/20">
+      <header className="border-b bg-background">
+        <div className="mx-auto flex h-14 max-w-5xl items-center justify-between px-4 sm:px-6">
+          <div className="flex items-center gap-2 font-semibold">
+            <Shield className="size-4" />
+            <span>Platform Admin</span>
+          </div>
+          <div className="flex items-center gap-2">
+            <Link href="/workspace">
+              <Button variant="ghost" size="sm" className="gap-1.5">
+                <ArrowLeft className="size-3.5" />
+                Workspaces
+              </Button>
+            </Link>
+            <Button
+              variant="ghost"
+              size="sm"
+              className="gap-1.5 text-muted-foreground"
+              onClick={handleSignOut}
+            >
+              <LogOut className="size-4" />
+              <span className="hidden sm:inline">Sign out</span>
+            </Button>
+          </div>
+        </div>
+      </header>
+
+      <main className="mx-auto max-w-5xl px-4 py-8 sm:px-6 space-y-6">
+        <div>
           <h1 className="text-2xl font-semibold tracking-tight">
-            Platform Administration
+            Platform Governance
           </h1>
+          <p className="text-sm text-muted-foreground">
+            Monitor all registered organizations and manage tenant status.
+          </p>
         </div>
-        <p className="text-sm text-muted-foreground">
-          Super Admin control plane for monitoring and managing registered tenants.
-        </p>
-      </div>
 
-      {error && (
-        <div className="rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-xs text-destructive">
-          {error}
+        <div className="grid gap-4 sm:grid-cols-3">
+          <Card>
+            <CardHeader className="flex flex-row items-center justify-between pb-1">
+              <CardTitle className="text-sm font-medium text-muted-foreground">
+                Total Tenants
+              </CardTitle>
+              <Building2 className="size-4 text-muted-foreground" />
+            </CardHeader>
+            <CardContent>
+              <div className="text-2xl font-semibold">{tenants.length}</div>
+            </CardContent>
+          </Card>
+          <Card>
+            <CardHeader className="flex flex-row items-center justify-between pb-1">
+              <CardTitle className="text-sm font-medium text-muted-foreground">
+                Active
+              </CardTitle>
+              <CheckCircle2 className="size-4 text-emerald-600" />
+            </CardHeader>
+            <CardContent>
+              <div className="text-2xl font-semibold">{activeCount}</div>
+            </CardContent>
+          </Card>
+          <Card>
+            <CardHeader className="flex flex-row items-center justify-between pb-1">
+              <CardTitle className="text-sm font-medium text-muted-foreground">
+                Suspended
+              </CardTitle>
+              <PauseCircle className="size-4 text-destructive" />
+            </CardHeader>
+            <CardContent>
+              <div className="text-2xl font-semibold">{suspendedCount}</div>
+            </CardContent>
+          </Card>
         </div>
-      )}
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Registered Tenants ({tenants.length})</CardTitle>
-        </CardHeader>
-        <CardContent className="divide-y">
-          {tenants.map((tenant) => {
-            const nextStatus: TenantStatus =
-              tenant.status === "active" ? "suspended" : "active";
-            return (
-              <div
-                key={tenant.id}
-                className="flex flex-col justify-between gap-3 py-3 first:pt-0 last:pb-0 sm:flex-row sm:items-center"
-              >
-                <div className="min-w-0">
-                  <div className="flex items-center gap-2">
-                    <p className="truncate font-medium">{tenant.name}</p>
-                    <Badge
-                      variant={
-                        tenant.status === "active" ? "success" : "destructive"
-                      }
-                    >
-                      {tenant.status}
-                    </Badge>
-                  </div>
-                  <p className="truncate text-xs text-muted-foreground">
-                    /{tenant.slug} · {tenant.id}
-                  </p>
-                </div>
+        {error && (
+          <div className="rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-xs text-destructive">
+            {error}
+          </div>
+        )}
 
-                <Button
-                  variant={tenant.status === "active" ? "destructive" : "outline"}
-                  size="sm"
-                  onClick={() => setTarget({ tenant, nextStatus })}
-                >
-                  {tenant.status === "active" ? "Suspend" : "Activate"}
-                </Button>
+        <Card>
+          <CardHeader className="gap-4 sm:flex-row sm:items-center sm:justify-between">
+            <CardTitle>
+              Registered Tenants ({filteredTenants.length})
+            </CardTitle>
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="relative w-full sm:w-56">
+                <Search className="pointer-events-none absolute top-2.5 left-2.5 size-4 text-muted-foreground" />
+                <Input
+                  placeholder="Search name or slug..."
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  className="pl-8"
+                />
               </div>
-            );
-          })}
-        </CardContent>
-      </Card>
+              {(["all", "active", "suspended"] as const).map((status) => (
+                <Button
+                  key={status}
+                  type="button"
+                  size="xs"
+                  variant={statusFilter === status ? "default" : "outline"}
+                  onClick={() => setStatusFilter(status)}
+                >
+                  {status === "all"
+                    ? "All"
+                    : status === "active"
+                      ? "Active"
+                      : "Suspended"}
+                </Button>
+              ))}
+            </div>
+          </CardHeader>
+          <CardContent className="divide-y">
+            {filteredTenants.length === 0 ? (
+              <p className="py-8 text-center text-sm text-muted-foreground">
+                No tenants match your search.
+              </p>
+            ) : (
+              filteredTenants.map((tenant) => {
+                const nextStatus: TenantStatus =
+                  tenant.status === "active" ? "suspended" : "active";
+                return (
+                  <div
+                    key={tenant.id}
+                    className="flex flex-col justify-between gap-3 py-3 first:pt-0 last:pb-0 sm:flex-row sm:items-center"
+                  >
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-2">
+                        <p className="truncate font-medium">{tenant.name}</p>
+                        <Badge
+                          variant={
+                            tenant.status === "active"
+                              ? "success"
+                              : "destructive"
+                          }
+                        >
+                          {tenant.status}
+                        </Badge>
+                      </div>
+                      <p className="truncate text-xs text-muted-foreground">
+                        /{tenant.slug} · {tenant.id}
+                      </p>
+                    </div>
+
+                    <Button
+                      variant={
+                        tenant.status === "active" ? "destructive" : "outline"
+                      }
+                      size="sm"
+                      onClick={() => setTarget({ tenant, nextStatus })}
+                    >
+                      {tenant.status === "active" ? "Suspend" : "Activate"}
+                    </Button>
+                  </div>
+                );
+              })
+            )}
+          </CardContent>
+        </Card>
+      </main>
 
       <ConfirmDialog
         open={Boolean(target)}
