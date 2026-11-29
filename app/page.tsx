@@ -84,15 +84,15 @@ export default function HomePage() {
     <div className="flex min-h-screen flex-col bg-background text-foreground">
       {/* Sticky Navbar */}
       <header className="sticky top-0 z-30 border-b border-border/70 bg-background/90 backdrop-blur-md">
-        <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
+        <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-2 px-4 sm:gap-4 sm:px-6">
           <Link
             href="/"
-            className="flex items-center gap-2.5 text-sm font-semibold tracking-tight"
+            className="flex min-w-0 items-center gap-2 text-sm font-semibold tracking-tight sm:gap-2.5"
           >
-            <div className="flex size-7 items-center justify-center rounded-lg bg-primary text-[11px] font-bold text-primary-foreground shadow-xs">
+            <div className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-primary text-[11px] font-bold text-primary-foreground shadow-xs">
               SW
             </div>
-            <span>SaaS Workspace</span>
+            <span className="truncate">SaaS Workspace</span>
           </Link>
 
           <nav className="hidden items-center gap-6 text-xs font-medium text-muted-foreground md:flex">
@@ -116,9 +116,9 @@ export default function HomePage() {
             </a>
           </nav>
 
-          <div className="flex items-center gap-2">
+          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
             <ThemeToggle />
-            <Link href="/login">
+            <Link href="/login" className="hidden sm:inline-flex">
               <Button variant="ghost" size="sm">
                 Sign in
               </Button>
@@ -159,15 +159,19 @@ export default function HomePage() {
                 RBAC, optimistic UI, and realtime communication.
               </p>
 
-              <div className="flex flex-wrap items-center gap-3 pt-1">
-                <Link href="/workspace">
-                  <Button size="lg" className="gap-2">
+              <div className="flex flex-col gap-3 pt-1 sm:flex-row sm:flex-wrap sm:items-center">
+                <Link href="/workspace" className="w-full sm:w-auto">
+                  <Button size="lg" className="w-full gap-2 sm:w-auto">
                     Open Workspace
                     <ArrowRight className="size-4" />
                   </Button>
                 </Link>
-                <Link href="/register">
-                  <Button variant="outline" size="lg" className="bg-background">
+                <Link href="/register" className="w-full sm:w-auto">
+                  <Button
+                    variant="outline"
+                    size="lg"
+                    className="w-full bg-background sm:w-auto"
+                  >
                     Create Account
                   </Button>
                 </Link>
@@ -322,7 +326,7 @@ export default function HomePage() {
               </p>
             </div>
 
-            <div className="mt-10 grid gap-4 md:grid-cols-3">
+            <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {securityPillars.map((pillar) => {
                 const Icon = pillar.icon;
                 return (
@@ -373,8 +377,8 @@ export default function HomePage() {
       {/* Enterprise Footer */}
       <footer className="border-t border-border/70 bg-muted/20">
         <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6">
-          <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
-            <div className="space-y-3 sm:col-span-2 lg:col-span-1">
+          <div className="grid grid-cols-2 gap-8 lg:grid-cols-4">
+            <div className="col-span-2 space-y-3 lg:col-span-1">
               <Link
                 href="/"
                 className="flex items-center gap-2.5 text-sm font-semibold tracking-tight"
