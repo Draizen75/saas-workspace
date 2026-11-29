@@ -6,6 +6,7 @@ import { createClient } from "@/lib/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
+import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import type {
   Conversation,
   Message,
@@ -67,6 +68,11 @@ export function ChatClient({
   const [sending, setSending] = useState(false);
   const [realtimeStatus, setRealtimeStatus] = useState<string>("CONNECTING");
   const [error, setError] = useState<string | null>(null);
+  const [pendingDelete, setPendingDelete] = useState<{
+    id: string;
+    isOwn: boolean;
+  } | null>(null);
+  const [deleting, setDeleting] = useState(false);
   const bottomRef = useRef<HTMLDivElement | null>(null);
   const hiddenStorageKey = `hidden_msgs:${currentUserId}:${conversation.id}`;
 
@@ -217,7 +223,10 @@ export function ChatClient({
     }
   }
 
-  async function handleDeleteMessage(messageId: string, isOwn: boolean) {
+  async function confirmDeleteMessage() {
+    if (!pendingDelete) return;
+    const { id: messageId, isOwn } = pendingDelete;
+    setDeleting(true);
     setError(null);
     try {
       const res = await fetch(
@@ -244,12 +253,16 @@ export function ChatClient({
         } catch {
           // Ignore localStorage quota/availability errors
         }
+        setPendingDelete(null);
         return;
       }
 
       setMessages((prev) => prev.filter((m) => m.id !== messageId));
+      setPendingDelete(null);
     } catch {
       setError("Network error while deleting message");
+    } finally {
+      setDeleting(false);
     }
   }
 
@@ -385,7 +398,9 @@ export function ChatClient({
                             type="button"
                             variant="ghost"
                             size="icon-xs"
-                            onClick={() => handleDeleteMessage(msg.id, isOwn)}
+                            onClick={() =>
+                              setPendingDelete({ id: msg.id, isOwn })
+                            }
                             aria-label={
                               isOwn ? "Delete message" : "Delete for me"
                             }
@@ -433,6 +448,28 @@ export function ChatClient({
             <Send className="size-4" />
           </Button>
         </form>
+
+      <ConfirmDialog
+        open={Boolean(pendingDelete)}
+        title={
+          pendingDelete?.isOwn
+            ? "Delete message for everyone?"
+            : "Delete message for you?"
+        }
+        description={
+          pendingDelete?.isOwn
+            ? "This will permanently delete your message for all members in this channel."
+            : "This will remove the message only from your view. The sender and other members will still see it."
+        }
+        confirmLabel={
+          pendingDelete?.isOwn ? "Delete for everyone" : "Delete for me"
+        }
+        loading={deleting}
+        onCancel={() => {
+          if (!deleting) setPendingDelete(null);
+        }}
+        onConfirm={confirmDeleteMessage}
+      />
     </div>
   );
 }
