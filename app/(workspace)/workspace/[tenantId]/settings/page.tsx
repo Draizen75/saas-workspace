@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import { requirePageTenantMember } from "@/lib/authorization/page-guard";
-import { FormPageSkeleton } from "@/components/shared/page-skeletons";
+import { SettingsContentSkeleton } from "@/components/shared/page-skeletons";
 import { TenantSettingsForm } from "@/features/tenants/components/tenant-settings-form";
 
 async function SettingsLoader({
@@ -19,8 +19,18 @@ export default function TenantSettingsPage({
   params: Promise<{ tenantId: string }>;
 }) {
   return (
-    <Suspense fallback={<FormPageSkeleton />}>
-      <SettingsLoader params={params} />
-    </Suspense>
+    <div className="space-y-6">
+      <div>
+        <h1 className="text-2xl font-semibold tracking-[-0.02em]">
+          Organization Settings
+        </h1>
+        <p className="text-sm text-muted-foreground">
+          Manage your workspace name, unique handle, and review tenant metadata.
+        </p>
+      </div>
+      <Suspense fallback={<SettingsContentSkeleton />}>
+        <SettingsLoader params={params} />
+      </Suspense>
+    </div>
   );
 }

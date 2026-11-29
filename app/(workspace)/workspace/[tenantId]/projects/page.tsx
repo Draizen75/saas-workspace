@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import { requirePageTenantMember } from "@/lib/authorization/page-guard";
-import { ListPageSkeleton } from "@/components/shared/page-skeletons";
+import { ListContentSkeleton } from "@/components/shared/page-skeletons";
 import {
   ProjectsClient,
   type ProjectWithCounts,
@@ -62,8 +62,16 @@ export default function ProjectsPage({
   params: Promise<{ tenantId: string }>;
 }) {
   return (
-    <Suspense fallback={<ListPageSkeleton rows={4} />}>
-      <ProjectsLoader params={params} />
-    </Suspense>
+    <div className="space-y-6">
+      <div>
+        <h1 className="text-2xl font-semibold tracking-[-0.02em]">Projects</h1>
+        <p className="text-sm text-muted-foreground">
+          Organize initiatives and track deliverables inside this workspace.
+        </p>
+      </div>
+      <Suspense fallback={<ListContentSkeleton cards={4} rows={4} />}>
+        <ProjectsLoader params={params} />
+      </Suspense>
+    </div>
   );
 }

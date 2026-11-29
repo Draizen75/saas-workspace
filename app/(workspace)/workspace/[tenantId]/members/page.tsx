@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import { requirePageTenantMember } from "@/lib/authorization/page-guard";
-import { ListPageSkeleton } from "@/components/shared/page-skeletons";
+import { ListContentSkeleton } from "@/components/shared/page-skeletons";
 import {
   MembersClient,
   type MemberItem,
@@ -60,8 +60,16 @@ export default function MembersPage({
   params: Promise<{ tenantId: string }>;
 }) {
   return (
-    <Suspense fallback={<ListPageSkeleton rows={4} />}>
-      <MembersLoader params={params} />
-    </Suspense>
+    <div className="space-y-6">
+      <div>
+        <h1 className="text-2xl font-semibold tracking-[-0.02em]">Members</h1>
+        <p className="text-sm text-muted-foreground">
+          Manage organization membership and per-workspace roles.
+        </p>
+      </div>
+      <Suspense fallback={<ListContentSkeleton cards={3} rows={4} />}>
+        <MembersLoader params={params} />
+      </Suspense>
+    </div>
   );
 }

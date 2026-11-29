@@ -251,37 +251,6 @@ export function ProjectsClient({
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-[-0.02em]">
-            Projects
-          </h1>
-          <p className="text-sm text-muted-foreground">
-            Organize initiatives and track deliverables inside this workspace.
-          </p>
-        </div>
-
-        {canManage && (
-          <Button
-            size="sm"
-            variant={showCreate ? "outline" : "default"}
-            className="gap-1.5 self-start sm:self-auto"
-            onClick={() => setShowCreate((v) => !v)}
-          >
-            {showCreate ? (
-              <>
-                <X className="size-3.5" />
-                Cancel
-              </>
-            ) : (
-              <>
-                <Plus className="size-3.5" />
-                New Project
-              </>
-            )}
-          </Button>
-        )}
-      </div>
 
       {error && (
         <div className="rounded-lg border border-rose-500/25 bg-rose-500/10 px-3 py-2 text-xs text-rose-700 dark:text-rose-400">
@@ -337,7 +306,7 @@ export function ProjectsClient({
               className="pl-8"
             />
           </div>
-          <div className="flex items-center gap-1.5">
+          <div className="flex flex-wrap items-center gap-1.5">
             {(["all", "active", "archived"] as const).map((status) => (
               <Button
                 key={status}
@@ -353,7 +322,50 @@ export function ProjectsClient({
                     : "Archived"}
               </Button>
             ))}
+            {canManage && (
+              <Button
+                size="sm"
+                variant={showCreate ? "outline" : "default"}
+                className="ml-1 gap-1.5"
+                onClick={() => setShowCreate((v) => !v)}
+              >
+                {showCreate ? (
+                  <>
+                    <X className="size-3.5" />
+                    Cancel
+                  </>
+                ) : (
+                  <>
+                    <Plus className="size-3.5" />
+                    New Project
+                  </>
+                )}
+              </Button>
+            )}
           </div>
+        </div>
+      )}
+
+      {projects.length === 0 && canManage && (
+        <div className="flex justify-end">
+          <Button
+            size="sm"
+            variant={showCreate ? "outline" : "default"}
+            className="gap-1.5"
+            onClick={() => setShowCreate((v) => !v)}
+          >
+            {showCreate ? (
+              <>
+                <X className="size-3.5" />
+                Cancel
+              </>
+            ) : (
+              <>
+                <Plus className="size-3.5" />
+                New Project
+              </>
+            )}
+          </Button>
         </div>
       )}
 

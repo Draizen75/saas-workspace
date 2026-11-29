@@ -12,7 +12,7 @@ import {
 } from "lucide-react";
 import { requirePageTenantMember } from "@/lib/authorization/page-guard";
 import { StatCard } from "@/components/shared/stat-card";
-import { DashboardSkeleton } from "@/components/shared/page-skeletons";
+import { OverviewContentSkeleton } from "@/components/shared/page-skeletons";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -126,24 +126,12 @@ async function DashboardContent({
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
-        <div>
-          <div className="flex items-center gap-2">
-            <h1 className="text-2xl font-semibold tracking-[-0.02em]">
-              {tenant.name}
-            </h1>
-            <Badge variant={role === "admin" ? "default" : "secondary"}>
-              {role}
-            </Badge>
+      {role === "admin" && tenant.status === "active" && (
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2 text-sm text-muted-foreground">
+            <span className="font-medium text-foreground">{tenant.name}</span>
+            <Badge variant="default">{role}</Badge>
           </div>
-          <p className="text-sm text-muted-foreground">
-            {role === "admin"
-              ? "You have full administrative access to manage projects, tasks, members, and settings."
-              : "You can view projects, update your assigned tasks, and collaborate in #general."}
-          </p>
-        </div>
-
-        {role === "admin" && tenant.status === "active" && (
           <div className="flex flex-wrap items-center gap-2">
             <Link href={`/workspace/${tenantId}/projects`}>
               <Button size="sm" variant="outline" className="gap-1.5">
@@ -158,8 +146,8 @@ async function DashboardContent({
               </Button>
             </Link>
           </div>
-        )}
-      </div>
+        </div>
+      )}
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {stats.map((stat) => (
@@ -318,8 +306,18 @@ export default function TenantDashboardPage({
   params: Promise<{ tenantId: string }>;
 }) {
   return (
-    <Suspense fallback={<DashboardSkeleton cards={4} />}>
-      <DashboardContent params={params} />
-    </Suspense>
+    <div className="space-y-6">
+      <div>
+        <h1 className="text-2xl font-semibold tracking-[-0.02em]">
+          Overview
+        </h1>
+        <p className="text-sm text-muted-foreground">
+          Workspace health, active tasks, and recent projects.
+        </p>
+      </div>
+      <Suspense fallback={<OverviewContentSkeleton cards={4} />}>
+        <DashboardContent params={params} />
+      </Suspense>
+    </div>
   );
 }

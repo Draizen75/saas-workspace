@@ -213,37 +213,6 @@ export function MembersClient({
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-[-0.02em]">
-            Members
-          </h1>
-          <p className="text-sm text-muted-foreground">
-            Manage organization membership and per-workspace roles.
-          </p>
-        </div>
-
-        {canManage && (
-          <Button
-            size="sm"
-            variant={showInvite ? "outline" : "default"}
-            className="gap-1.5 self-start sm:self-auto"
-            onClick={() => setShowInvite((v) => !v)}
-          >
-            {showInvite ? (
-              <>
-                <X className="size-3.5" />
-                Cancel
-              </>
-            ) : (
-              <>
-                <UserPlus className="size-3.5" />
-                Add Member
-              </>
-            )}
-          </Button>
-        )}
-      </div>
 
       <div className="grid gap-4 sm:grid-cols-3">
         <StatCard label="Total Members" value={members.length} icon={Users} />
@@ -342,6 +311,26 @@ export function MembersClient({
                 {r === "all" ? "All" : r === "admin" ? "Admins" : "Members"}
               </Button>
             ))}
+            {canManage && (
+              <Button
+                size="sm"
+                variant={showInvite ? "outline" : "default"}
+                className="ml-1 gap-1.5"
+                onClick={() => setShowInvite((v) => !v)}
+              >
+                {showInvite ? (
+                  <>
+                    <X className="size-3.5" />
+                    Cancel
+                  </>
+                ) : (
+                  <>
+                    <UserPlus className="size-3.5" />
+                    Add Member
+                  </>
+                )}
+              </Button>
+            )}
           </div>
         </div>
         <div className="divide-y divide-border/70">

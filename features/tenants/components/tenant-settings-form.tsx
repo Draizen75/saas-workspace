@@ -81,15 +81,6 @@ export function TenantSettingsForm({
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold tracking-[-0.02em]">
-          Organization Settings
-        </h1>
-        <p className="text-sm text-muted-foreground">
-          Manage your workspace name, unique handle, and review tenant metadata.
-        </p>
-      </div>
-
       <div className="grid gap-6 lg:grid-cols-2">
         <Card>
           <CardHeader>
