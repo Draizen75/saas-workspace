@@ -1,7 +1,10 @@
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { getCurrentUserProfile } from "@/lib/auth/session";
-import { TenantSelectorClient } from "@/features/tenants/components/tenant-selector-client";
+import {
+  TenantSelectorClient,
+  type WorkspaceCardItem,
+} from "@/features/tenants/components/tenant-selector-client";
 import type { OrganizationRole, Tenant } from "@/types/database";
 
 export const instant = false;
@@ -33,7 +36,7 @@ async function WorkspaceSelectorLoader() {
     .eq("user_id", current.user.id)
     .order("created_at", { ascending: true });
 
-  const tenants = (data ?? [])
+  const baseTenants = (data ?? [])
     .map((row) => {
       const tenant = (Array.isArray(row.tenant)
         ? row.tenant[0]
@@ -46,14 +49,39 @@ async function WorkspaceSelectorLoader() {
     })
     .filter((item): item is Tenant & { role: OrganizationRole } => item !== null);
 
-  if (current.isSuperAdmin && tenants.length === 0) {
+  if (current.isSuperAdmin && baseTenants.length === 0) {
     redirect("/platform");
   }
+
+  const tenantIds = baseTenants.map((t) => t.id);
+  const memberCounts = new Map<string, number>();
+  const projectCounts = new Map<string, number>();
+
+  if (tenantIds.length > 0) {
+    const [{ data: allMemberships }, { data: allProjects }] = await Promise.all([
+      supabase.from("memberships").select("tenant_id").in("tenant_id", tenantIds),
+      supabase.from("projects").select("tenant_id").in("tenant_id", tenantIds),
+    ]);
+
+    for (const m of allMemberships ?? []) {
+      memberCounts.set(m.tenant_id, (memberCounts.get(m.tenant_id) ?? 0) + 1);
+    }
+    for (const p of allProjects ?? []) {
+      projectCounts.set(p.tenant_id, (projectCounts.get(p.tenant_id) ?? 0) + 1);
+    }
+  }
+
+  const tenants: WorkspaceCardItem[] = baseTenants.map((t) => ({
+    ...t,
+    memberCount: memberCounts.get(t.id) ?? 1,
+    projectCount: projectCounts.get(t.id) ?? 0,
+  }));
 
   return (
     <TenantSelectorClient
       initialTenants={tenants}
       userEmail={current.user.email ?? ""}
+      fullName={current.profile?.full_name ?? ""}
       isSuperAdmin={current.isSuperAdmin}
     />
   );
