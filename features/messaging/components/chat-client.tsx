@@ -21,6 +21,21 @@ function getInitials(name: string): string {
   return name.slice(0, 2).toUpperCase();
 }
 
+function formatDayLabel(iso: string): string {
+  const date = new Date(iso);
+  const today = new Date();
+  const yesterday = new Date();
+  yesterday.setDate(today.getDate() - 1);
+
+  if (date.toDateString() === today.toDateString()) return "Today";
+  if (date.toDateString() === yesterday.toDateString()) return "Yesterday";
+  return date.toLocaleDateString(undefined, {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+  });
+}
+
 export function ChatClient({
   tenantId,
   tenantStatus,
@@ -159,9 +174,9 @@ export function ChatClient({
     <div className="flex h-[calc(100dvh-7.5rem)] min-h-[420px] flex-col gap-4 sm:h-[calc(100dvh-8.5rem)]">
       <div className="flex items-start justify-between gap-2">
         <div>
-          <h1 className="flex items-center gap-1.5 text-2xl font-semibold tracking-[-0.02em]">
+          <h1 className="flex items-center gap-0.5 text-2xl font-semibold tracking-[-0.02em]">
             <Hash className="size-5 text-muted-foreground" />
-            {conversation.name}
+            <span>{conversation.name}</span>
           </h1>
           <p className="text-sm text-muted-foreground">
             Organization-wide realtime channel persisted in PostgreSQL.
@@ -188,48 +203,89 @@ export function ChatClient({
       )}
 
       <Card className="flex min-h-0 flex-1 flex-col gap-0 overflow-hidden p-0">
-        <div className="flex-1 space-y-4 overflow-y-auto p-5">
+        <div className="flex-1 space-y-1.5 overflow-y-auto px-4 py-4 sm:px-5">
           {messages.length === 0 ? (
-            <div className="flex h-full items-center justify-center text-sm text-muted-foreground">
-              No messages yet. Start the conversation below.
+            <div className="flex h-full flex-col items-center justify-center gap-1.5 text-center">
+              <div className="flex size-10 items-center justify-center rounded-xl border bg-muted/40 text-muted-foreground">
+                <Hash className="size-5" />
+              </div>
+              <p className="text-sm font-medium">
+                Welcome to #{conversation.name}
+              </p>
+              <p className="text-xs text-muted-foreground">
+                No messages yet. Send the first message below.
+              </p>
             </div>
           ) : (
-            messages.map((msg) => {
+            messages.map((msg, idx) => {
+              const prev = idx > 0 ? messages[idx - 1] : null;
+              const msgDate = new Date(msg.created_at);
+              const prevDate = prev ? new Date(prev.created_at) : null;
+
+              const showDateDivider =
+                !prevDate ||
+                msgDate.toDateString() !== prevDate.toDateString();
+
+              const isGrouped =
+                !showDateDivider &&
+                prev !== null &&
+                prev.sender_id === msg.sender_id &&
+                msgDate.getTime() - prevDate!.getTime() < 5 * 60 * 1000;
+
               const isOwn = msg.sender_id === currentUserId;
               const author = isOwn ? "You" : msg.senderName;
+
               return (
-                <div
-                  key={msg.id}
-                  className={`flex items-start gap-2.5 ${
-                    isOwn ? "flex-row-reverse" : ""
-                  }`}
-                >
-                  <div className="flex size-7 shrink-0 items-center justify-center rounded-full bg-secondary text-[10px] font-semibold text-secondary-foreground">
-                    {getInitials(msg.senderName || "U")}
-                  </div>
+                <div key={msg.id}>
+                  {showDateDivider && (
+                    <div className="my-3 flex items-center gap-3">
+                      <div className="h-px flex-1 bg-border/70" />
+                      <span className="rounded-full border border-border/70 bg-muted/40 px-2.5 py-0.5 text-[10px] font-medium text-muted-foreground">
+                        {formatDayLabel(msg.created_at)}
+                      </span>
+                      <div className="h-px flex-1 bg-border/70" />
+                    </div>
+                  )}
+
                   <div
-                    className={`flex max-w-[78%] flex-col gap-1 ${
-                      isOwn ? "items-end" : "items-start"
-                    }`}
+                    className={`flex items-start gap-2.5 ${
+                      isOwn ? "flex-row-reverse" : ""
+                    } ${isGrouped ? "mt-0.5" : "mt-3"}`}
                   >
-                    <span className="text-[11px] text-muted-foreground">
-                      <span className="font-medium text-foreground/80">
-                        {author}
-                      </span>{" "}
-                      ·{" "}
-                      {new Date(msg.created_at).toLocaleTimeString([], {
-                        hour: "2-digit",
-                        minute: "2-digit",
-                      })}
-                    </span>
+                    {isGrouped ? (
+                      <div className="w-7 shrink-0" />
+                    ) : (
+                      <div className="flex size-7 shrink-0 items-center justify-center rounded-full bg-accent text-[10px] font-semibold text-accent-foreground">
+                        {getInitials(msg.senderName || "U")}
+                      </div>
+                    )}
+
                     <div
-                      className={`rounded-2xl px-3.5 py-2 text-sm leading-relaxed ${
-                        isOwn
-                          ? "rounded-tr-xs bg-primary text-primary-foreground"
-                          : "rounded-tl-xs border border-border/70 bg-muted/40 text-foreground"
+                      className={`flex max-w-[78%] flex-col gap-1 ${
+                        isOwn ? "items-end" : "items-start"
                       }`}
                     >
-                      {msg.content}
+                      {!isGrouped && (
+                        <span className="text-[11px] text-muted-foreground">
+                          <span className="font-medium text-foreground/85">
+                            {author}
+                          </span>{" "}
+                          ·{" "}
+                          {msgDate.toLocaleTimeString([], {
+                            hour: "2-digit",
+                            minute: "2-digit",
+                          })}
+                        </span>
+                      )}
+                      <div
+                        className={`rounded-2xl px-3.5 py-2 text-sm leading-relaxed whitespace-pre-wrap break-words ${
+                          isOwn
+                            ? "rounded-tr-xs bg-primary text-primary-foreground"
+                            : "rounded-tl-xs border border-border/70 bg-muted/45 text-foreground"
+                        }`}
+                      >
+                        {msg.content}
+                      </div>
                     </div>
                   </div>
                 </div>
