@@ -252,7 +252,13 @@ export function ProjectTasksClient({
                   }}
                 >
                   <SelectTrigger id="task-priority">
-                    <SelectValue />
+                    <SelectValue>
+                      {priority === "low"
+                        ? "Low"
+                        : priority === "medium"
+                          ? "Medium"
+                          : "High"}
+                    </SelectValue>
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="low">Low</SelectItem>
@@ -270,7 +276,11 @@ export function ProjectTasksClient({
                   }}
                 >
                   <SelectTrigger id="task-assignee">
-                    <SelectValue />
+                    <SelectValue>
+                      {assignedTo
+                        ? memberLookup.get(assignedTo) ?? "Member"
+                        : "Unassigned"}
+                    </SelectValue>
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="__unassigned__">Unassigned</SelectItem>
@@ -403,7 +413,13 @@ export function ProjectTasksClient({
                         aria-label={`Status for ${task.title}`}
                         className="h-8 w-36 text-xs"
                       >
-                        <SelectValue />
+                        <SelectValue>
+                          {task.status === "todo"
+                            ? "To Do"
+                            : task.status === "in_progress"
+                              ? "In Progress"
+                              : "Done"}
+                        </SelectValue>
                       </SelectTrigger>
                       <SelectContent>
                         <SelectItem value="todo">To Do</SelectItem>

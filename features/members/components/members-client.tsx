@@ -240,7 +240,9 @@ export function MembersClient({
                   }}
                 >
                   <SelectTrigger id="invite-role">
-                    <SelectValue />
+                    <SelectValue>
+                      {inviteRole === "admin" ? "Admin" : "Member"}
+                    </SelectValue>
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="member">Member</SelectItem>
