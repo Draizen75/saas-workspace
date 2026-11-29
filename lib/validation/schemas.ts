@@ -1,0 +1,153 @@
+import { z } from "zod";
+import { ValidationError } from "@/lib/errors/app-error";
+
+export const uuidSchema = z.string().uuid("Invalid UUID format");
+
+export const createTenantSchema = z.object({
+  name: z
+    .string()
+    .trim()
+    .min(2, "Organization name must be at least 2 characters")
+    .max(100, "Organization name must be at most 100 characters"),
+  slug: z
+    .string()
+    .trim()
+    .toLowerCase()
+    .min(2, "Slug must be at least 2 characters")
+    .max(64, "Slug must be at most 64 characters")
+    .regex(
+      /^[a-z0-9]+(?:-[a-z0-9]+)*$/,
+      "Slug may only contain lowercase letters, numbers, and single hyphens"
+    ),
+});
+
+export const updateTenantSchema = z
+  .object({
+    name: z
+      .string()
+      .trim()
+      .min(2, "Organization name must be at least 2 characters")
+      .max(100, "Organization name must be at most 100 characters")
+      .optional(),
+    slug: z
+      .string()
+      .trim()
+      .toLowerCase()
+      .min(2)
+      .max(64)
+      .regex(
+        /^[a-z0-9]+(?:-[a-z0-9]+)*$/,
+        "Slug may only contain lowercase letters, numbers, and single hyphens"
+      )
+      .optional(),
+  })
+  .refine((data) => data.name !== undefined || data.slug !== undefined, {
+    message: "At least one field (name or slug) must be provided",
+  });
+
+export const addMemberSchema = z.object({
+  email: z.string().trim().email("Valid email address is required"),
+  role: z.enum(["admin", "member"]).default("member"),
+});
+
+export const updateMemberRoleSchema = z.object({
+  role: z.enum(["admin", "member"]),
+});
+
+export const createProjectSchema = z.object({
+  name: z
+    .string()
+    .trim()
+    .min(1, "Project name is required")
+    .max(120, "Project name must be at most 120 characters"),
+  description: z.string().trim().max(2000).optional().default(""),
+});
+
+export const updateProjectSchema = z
+  .object({
+    name: z.string().trim().min(1).max(120).optional(),
+    description: z.string().trim().max(2000).optional(),
+    status: z.enum(["active", "archived"]).optional(),
+  })
+  .refine(
+    (data) =>
+      data.name !== undefined ||
+      data.description !== undefined ||
+      data.status !== undefined,
+    { message: "At least one field must be provided" }
+  );
+
+export const createTaskSchema = z.object({
+  title: z
+    .string()
+    .trim()
+    .min(1, "Task title is required")
+    .max(200, "Task title must be at most 200 characters"),
+  description: z.string().trim().max(4000).optional().default(""),
+  status: z.enum(["todo", "in_progress", "done"]).optional().default("todo"),
+  priority: z.enum(["low", "medium", "high"]).optional().default("medium"),
+  assigned_to: uuidSchema.nullable().optional().default(null),
+  due_date: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/, "due_date must be YYYY-MM-DD")
+    .nullable()
+    .optional()
+    .default(null),
+});
+
+export const updateTaskSchema = z
+  .object({
+    title: z.string().trim().min(1).max(200).optional(),
+    description: z.string().trim().max(4000).optional(),
+    status: z.enum(["todo", "in_progress", "done"]).optional(),
+    priority: z.enum(["low", "medium", "high"]).optional(),
+    assigned_to: uuidSchema.nullable().optional(),
+    due_date: z
+      .string()
+      .regex(/^\d{4}-\d{2}-\d{2}$/, "due_date must be YYYY-MM-DD")
+      .nullable()
+      .optional(),
+  })
+  .refine((data) => Object.values(data).some((v) => v !== undefined), {
+    message: "At least one field must be provided",
+  });
+
+export const sendMessageSchema = z.object({
+  content: z
+    .string()
+    .trim()
+    .min(1, "Message cannot be empty")
+    .max(4000, "Message must be at most 4000 characters"),
+});
+
+export const platformUpdateTenantSchema = z.object({
+  status: z.enum(["active", "suspended"]),
+});
+
+/**
+ * Safely parses a JSON request body and validates it against a Zod schema.
+ * Throws ValidationError (400) if JSON is malformed or schema validation fails.
+ */
+export async function parseJsonBody<T>(
+  request: Request,
+  schema: z.ZodType<T>
+): Promise<T> {
+  let raw: unknown;
+  try {
+    raw = await request.json();
+  } catch {
+    throw new ValidationError("Invalid JSON request body");
+  }
+  return schema.parse(raw);
+}
+
+/**
+ * Validates a route parameter as a UUID, throwing ValidationError (400) if invalid.
+ */
+export function parseUuidParam(value: string, label = "id"): string {
+  const result = uuidSchema.safeParse(value);
+  if (!result.success) {
+    throw new ValidationError(`Invalid ${label} format`);
+  }
+  return result.data;
+}

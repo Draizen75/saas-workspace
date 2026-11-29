@@ -1,0 +1,86 @@
+export type TenantStatus = "active" | "suspended";
+export type OrganizationRole = "admin" | "member";
+export type PlatformRole = "super_admin";
+export type ProjectStatus = "active" | "archived";
+export type TaskStatus = "todo" | "in_progress" | "done";
+export type TaskPriority = "low" | "medium" | "high";
+
+export interface Profile {
+  id: string;
+  email: string | null;
+  full_name: string;
+  avatar_url: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface Tenant {
+  id: string;
+  name: string;
+  slug: string;
+  status: TenantStatus;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface Role {
+  id: number;
+  name: OrganizationRole;
+  description: string;
+}
+
+export interface PlatformRoleRecord {
+  user_id: string;
+  role: PlatformRole;
+  created_at: string;
+}
+
+export interface Membership {
+  id: string;
+  tenant_id: string;
+  user_id: string;
+  role_id: number;
+  created_at: string;
+}
+
+export interface Project {
+  id: string;
+  tenant_id: string;
+  name: string;
+  description: string;
+  status: ProjectStatus;
+  created_by: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface Task {
+  id: string;
+  tenant_id: string;
+  project_id: string;
+  title: string;
+  description: string;
+  status: TaskStatus;
+  priority: TaskPriority;
+  assigned_to: string | null;
+  created_by: string | null;
+  due_date: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface Conversation {
+  id: string;
+  tenant_id: string;
+  name: string;
+  created_at: string;
+}
+
+export interface Message {
+  id: string;
+  tenant_id: string;
+  conversation_id: string;
+  sender_id: string;
+  content: string;
+  created_at: string;
+}
