@@ -332,7 +332,7 @@ export function InteractiveHeroPreview() {
           </div>
 
           {/* Interactive Mode Tabs: Tasks vs #general Chat */}
-          <div className="flex items-center justify-between">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="inline-flex rounded-md border border-border/70 bg-muted/30 p-0.5 text-[11px]">
               <button
                 type="button"
@@ -427,7 +427,7 @@ export function InteractiveHeroPreview() {
                   value={draft}
                   onChange={(e) => setDraft(e.target.value)}
                   placeholder={`Message ${activeTenant.slug} #general...`}
-                  className="h-7 flex-1 rounded-md border border-input bg-background px-2.5 text-xs outline-none focus:border-primary"
+                  className="h-7 min-w-0 flex-1 rounded-md border border-input bg-background px-2.5 text-xs outline-none focus:border-primary"
                 />
                 <button
                   type="submit"

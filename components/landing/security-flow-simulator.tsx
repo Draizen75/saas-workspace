@@ -87,7 +87,7 @@ export function SecurityFlowSimulator() {
     <Card className="mt-8 overflow-hidden border-border/80 bg-background p-4 sm:p-6">
       <div className="flex flex-col justify-between gap-4 border-b border-border/70 pb-4 sm:flex-row sm:items-center">
         <div className="space-y-1">
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <span className="text-xs font-semibold tracking-wider text-muted-foreground uppercase">
               Interactive Request Inspector
             </span>
@@ -103,13 +103,13 @@ export function SecurityFlowSimulator() {
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:flex-wrap sm:items-center">
           <Button
             type="button"
             size="sm"
             variant={scenario === "valid" ? "default" : "outline"}
             onClick={() => runScenario("valid")}
-            className="gap-1.5 text-xs"
+            className="w-full gap-1.5 text-xs sm:w-auto"
           >
             <Play className="size-3" />
             Valid Tenant Request
@@ -119,7 +119,7 @@ export function SecurityFlowSimulator() {
             size="sm"
             variant={scenario === "attack" ? "destructive" : "outline"}
             onClick={() => runScenario("attack")}
-            className="gap-1.5 text-xs"
+            className="w-full gap-1.5 text-xs sm:w-auto"
           >
             <ShieldAlert className="size-3" />
             Cross-Tenant Attempt

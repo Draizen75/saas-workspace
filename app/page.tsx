@@ -316,12 +316,14 @@ export default function HomePage() {
                 workspace.
               </p>
             </div>
-            <div className="flex flex-wrap items-center gap-3 shrink-0">
-              <Link href="/login">
-                <Button variant="outline">Sign in</Button>
+            <div className="flex w-full flex-col gap-2.5 sm:w-auto sm:shrink-0 sm:flex-row sm:flex-wrap sm:items-center">
+              <Link href="/login" className="w-full sm:w-auto">
+                <Button variant="outline" className="w-full sm:w-auto">
+                  Sign in
+                </Button>
               </Link>
-              <Link href="/register">
-                <Button className="gap-1.5">
+              <Link href="/register" className="w-full sm:w-auto">
+                <Button className="w-full gap-1.5 sm:w-auto">
                   Get started
                   <ArrowRight className="size-4" />
                 </Button>
