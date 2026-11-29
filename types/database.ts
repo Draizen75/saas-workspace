@@ -82,5 +82,6 @@ export interface Message {
   conversation_id: string;
   sender_id: string;
   content: string;
+  unsent_at?: string | null;
   created_at: string;
 }

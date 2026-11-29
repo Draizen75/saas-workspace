@@ -149,6 +149,28 @@ export function ChatClient({
         .on(
           "postgres_changes",
           {
+            event: "UPDATE",
+            schema: "public",
+            table: "messages",
+            filter: `conversation_id=eq.${conversation.id}`,
+          },
+          (payload) => {
+            const updated = payload.new as Message;
+            setMessages((prev) =>
+              prev.map((m) =>
+                m.id === updated.id
+                  ? {
+                      ...m,
+                      ...updated,
+                    }
+                  : m
+              )
+            );
+          }
+        )
+        .on(
+          "postgres_changes",
+          {
             event: "DELETE",
             schema: "public",
             table: "messages",
@@ -239,6 +261,8 @@ export function ChatClient({
         return;
       }
 
+      const payload = await res.json();
+
       if (!isOwn) {
         setSessionHiddenIds((prev) =>
           prev.includes(messageId) ? prev : [...prev, messageId]
@@ -257,7 +281,16 @@ export function ChatClient({
         return;
       }
 
-      setMessages((prev) => prev.filter((m) => m.id !== messageId));
+      const unsentAt =
+        (payload?.data?.unsent_at as string | undefined) ??
+        new Date().toISOString();
+      setMessages((prev) =>
+        prev.map((m) =>
+          m.id === messageId
+            ? { ...m, unsent_at: unsentAt, content: "[unsent]" }
+            : m
+        )
+      );
       setPendingDelete(null);
     } catch {
       setError("Network error while deleting message");
@@ -334,8 +367,10 @@ export function ChatClient({
                 msgDate.getTime() - prevDate!.getTime() < 5 * 60 * 1000;
 
               const isOwn = msg.sender_id === currentUserId;
+              const isUnsent = Boolean(msg.unsent_at);
               const author = isOwn ? "You" : msg.senderName;
-              const canDelete = tenantStatus === "active";
+              const canDelete =
+                tenantStatus === "active" && !(isOwn && isUnsent);
 
               return (
                 <div key={msg.id}>
@@ -384,15 +419,27 @@ export function ChatClient({
                           isOwn ? "flex-row-reverse" : ""
                         }`}
                       >
-                        <div
-                          className={`rounded-2xl px-3.5 py-2 text-sm leading-relaxed whitespace-pre-wrap break-words ${
-                            isOwn
-                              ? "rounded-tr-xs bg-primary text-primary-foreground"
-                              : "rounded-tl-xs border border-border/70 bg-muted/45 text-foreground"
-                          }`}
-                        >
-                          {msg.content}
-                        </div>
+                        {isUnsent ? (
+                          <div
+                            className={`rounded-2xl border border-dashed border-border/80 px-3.5 py-2 text-xs italic text-muted-foreground ${
+                              isOwn ? "rounded-tr-xs" : "rounded-tl-xs"
+                            }`}
+                          >
+                            {isOwn
+                              ? "You unsent a message"
+                              : `${msg.senderName} unsent a message`}
+                          </div>
+                        ) : (
+                          <div
+                            className={`rounded-2xl px-3.5 py-2 text-sm leading-relaxed whitespace-pre-wrap break-words ${
+                              isOwn
+                                ? "rounded-tr-xs bg-primary text-primary-foreground"
+                                : "rounded-tl-xs border border-border/70 bg-muted/45 text-foreground"
+                            }`}
+                          >
+                            {msg.content}
+                          </div>
+                        )}
                         {canDelete && (
                           <Button
                             type="button"
@@ -402,11 +449,11 @@ export function ChatClient({
                               setPendingDelete({ id: msg.id, isOwn })
                             }
                             aria-label={
-                              isOwn ? "Delete message" : "Delete for me"
+                              isOwn ? "Unsend message" : "Delete for me"
                             }
                             title={
                               isOwn
-                                ? "Delete message for everyone"
+                                ? "Unsend message for everyone"
                                 : "Delete for me only"
                             }
                             className="opacity-0 transition-opacity group-hover:opacity-100 focus:opacity-100"
@@ -453,16 +500,16 @@ export function ChatClient({
         open={Boolean(pendingDelete)}
         title={
           pendingDelete?.isOwn
-            ? "Delete message for everyone?"
+            ? "Unsend this message?"
             : "Delete message for you?"
         }
         description={
           pendingDelete?.isOwn
-            ? "This will permanently delete your message for all members in this channel."
+            ? "This will unsend your message for everyone in this channel. Members will see that a message was unsent."
             : "This will remove the message only from your view. The sender and other members will still see it."
         }
         confirmLabel={
-          pendingDelete?.isOwn ? "Delete for everyone" : "Delete for me"
+          pendingDelete?.isOwn ? "Unsend message" : "Delete for me"
         }
         loading={deleting}
         onCancel={() => {

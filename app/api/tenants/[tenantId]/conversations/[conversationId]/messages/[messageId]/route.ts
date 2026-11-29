@@ -3,10 +3,15 @@ import { requireActiveTenantMember } from "@/lib/authorization/rbac";
 import { handleApiError, NotFoundError } from "@/lib/errors/app-error";
 import { parseUuidParam } from "@/lib/validation/schemas";
 
-function isMissingHidesTableError(error: unknown): boolean {
+function isMissingSchemaError(error: unknown): boolean {
   if (!error || typeof error !== "object") return false;
   const code = "code" in error ? String(error.code) : "";
-  return code === "42P01" || code === "PGRST205";
+  return (
+    code === "42P01" ||
+    code === "42703" ||
+    code === "PGRST204" ||
+    code === "PGRST205"
+  );
 }
 
 export async function DELETE(
@@ -42,20 +47,44 @@ export async function DELETE(
     if (fetchErr) throw fetchErr;
     if (!existing) throw new NotFoundError("Message not found");
 
-    // Only the original sender can permanently delete a message for everyone.
+    // Only the original sender can unsend their message for everyone.
     if (existing.sender_id === user.id) {
-      const { error } = await supabase
+      const unsentAt = new Date().toISOString();
+      const { error: unsentErr } = await supabase
         .from("messages")
-        .delete()
+        .update({
+          unsent_at: unsentAt,
+          content: "[unsent]",
+        })
         .eq("tenant_id", tenantId)
         .eq("conversation_id", conversationId)
         .eq("id", messageId)
         .eq("sender_id", user.id);
 
-      if (error) throw error;
+      if (unsentErr) {
+        if (!isMissingSchemaError(unsentErr)) {
+          throw unsentErr;
+        }
+        // Fallback if migration 0007 has not been applied yet
+        const { error: deleteErr } = await supabase
+          .from("messages")
+          .delete()
+          .eq("tenant_id", tenantId)
+          .eq("conversation_id", conversationId)
+          .eq("id", messageId)
+          .eq("sender_id", user.id);
+        if (deleteErr) throw deleteErr;
+      }
 
       return NextResponse.json(
-        { data: { deleted: true, scope: "everyone" } },
+        {
+          data: {
+            deleted: true,
+            unsent: true,
+            unsent_at: unsentAt,
+            scope: "everyone",
+          },
+        },
         { status: 200 }
       );
     }
@@ -70,7 +99,7 @@ export async function DELETE(
       { onConflict: "user_id,message_id" }
     );
 
-    if (hideErr && !isMissingHidesTableError(hideErr)) {
+    if (hideErr && !isMissingSchemaError(hideErr)) {
       throw hideErr;
     }
 

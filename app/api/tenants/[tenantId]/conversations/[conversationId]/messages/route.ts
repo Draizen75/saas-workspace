@@ -40,7 +40,7 @@ export async function GET(
     const [{ data: rows, error }, { data: hiddenRows }] = await Promise.all([
       supabase
         .from("messages")
-        .select("id, tenant_id, conversation_id, sender_id, content, created_at")
+        .select("*")
         .eq("tenant_id", tenantId)
         .eq("conversation_id", conversationId)
         .order("created_at", { ascending: true })
