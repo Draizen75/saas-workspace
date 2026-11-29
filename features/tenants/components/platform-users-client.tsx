@@ -150,17 +150,15 @@ export function PlatformUsersClient({
                     <Badge variant="secondary" className="tabular-nums">
                       {u.orgCount} {u.orgCount === 1 ? "org" : "orgs"}
                     </Badge>
-                    <Button
-                      variant={u.isSuperAdmin ? "outline" : "secondary"}
-                      size="xs"
-                      onClick={() =>
-                        setTarget({ user: u, grant: !u.isSuperAdmin })
-                      }
-                    >
-                      {u.isSuperAdmin
-                        ? "Revoke Super Admin"
-                        : "Make Super Admin"}
-                    </Button>
+                    {!u.isSuperAdmin && (
+                      <Button
+                        variant="secondary"
+                        size="xs"
+                        onClick={() => setTarget({ user: u, grant: true })}
+                      >
+                        Make Super Admin
+                      </Button>
+                    )}
                   </div>
                 </div>
               );
