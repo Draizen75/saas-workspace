@@ -16,6 +16,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { ThemeToggle } from "@/components/shared/theme-toggle";
+import { BrandLogo } from "@/components/shared/brand-logo";
 import { useToast } from "@/components/shared/toast-provider";
 import { getInitials } from "@/lib/utils/format";
 import {
@@ -104,9 +105,7 @@ export function ProfileForm({
             href={backHref}
             className="flex items-center gap-2.5 text-sm font-semibold tracking-tight"
           >
-            <div className="flex size-7 items-center justify-center rounded-lg bg-primary text-[11px] font-bold text-primary-foreground">
-              SW
-            </div>
+            <BrandLogo size={28} />
             <span>SaaS Workspace</span>
           </Link>
           <div className="flex items-center gap-2">
