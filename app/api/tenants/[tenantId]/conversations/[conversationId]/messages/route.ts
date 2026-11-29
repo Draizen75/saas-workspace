@@ -25,7 +25,7 @@ export async function GET(
     const tenantId = parseUuidParam(rawTenantId, "tenantId");
     const conversationId = parseUuidParam(rawConversationId, "conversationId");
 
-    const { supabase } = await requireTenantMember(tenantId);
+    const { supabase, user } = await requireTenantMember(tenantId);
 
     const { data: conversation, error: convErr } = await supabase
       .from("conversations")
@@ -37,17 +37,29 @@ export async function GET(
     if (convErr) throw convErr;
     if (!conversation) throw new NotFoundError("Conversation not found");
 
-    const { data: rows, error } = await supabase
-      .from("messages")
-      .select("id, tenant_id, conversation_id, sender_id, content, created_at")
-      .eq("tenant_id", tenantId)
-      .eq("conversation_id", conversationId)
-      .order("created_at", { ascending: true })
-      .limit(100);
+    const [{ data: rows, error }, { data: hiddenRows }] = await Promise.all([
+      supabase
+        .from("messages")
+        .select("id, tenant_id, conversation_id, sender_id, content, created_at")
+        .eq("tenant_id", tenantId)
+        .eq("conversation_id", conversationId)
+        .order("created_at", { ascending: true })
+        .limit(100),
+      supabase
+        .from("message_hides")
+        .select("message_id")
+        .eq("tenant_id", tenantId)
+        .eq("user_id", user.id),
+    ]);
 
     if (error) throw error;
 
-    const messages = (rows ?? []) as Message[];
+    const hiddenIds = new Set(
+      (hiddenRows ?? []).map((row) => row.message_id as string)
+    );
+    const messages = ((rows ?? []) as Message[]).filter(
+      (m) => !hiddenIds.has(m.id)
+    );
     const senderIds = [...new Set(messages.map((m) => m.sender_id))];
     const senderMap = new Map<string, SenderSummary>();
 

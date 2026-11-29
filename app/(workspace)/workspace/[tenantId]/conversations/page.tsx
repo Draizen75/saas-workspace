@@ -13,7 +13,7 @@ async function ConversationsLoader({
   params: Promise<{ tenantId: string }>;
 }) {
   const { tenantId } = await params;
-  const { supabase, tenant, user, role } =
+  const { supabase, tenant, user } =
     await requirePageTenantMember(tenantId);
 
   const [{ data: conversation }, { data: memberships }] = await Promise.all([
@@ -45,20 +45,31 @@ async function ConversationsLoader({
       profile?.full_name?.trim() || profile?.email || m.user_id.slice(0, 8);
   }
 
-  const { data: rawMessages } = await supabase
-    .from("messages")
-    .select("*")
-    .eq("tenant_id", tenantId)
-    .eq("conversation_id", conversation.id)
-    .order("created_at", { ascending: true })
-    .limit(100);
+  const [{ data: rawMessages }, { data: hiddenRows }] = await Promise.all([
+    supabase
+      .from("messages")
+      .select("*")
+      .eq("tenant_id", tenantId)
+      .eq("conversation_id", conversation.id)
+      .order("created_at", { ascending: true })
+      .limit(100),
+    supabase
+      .from("message_hides")
+      .select("message_id")
+      .eq("tenant_id", tenantId)
+      .eq("user_id", user.id),
+  ]);
 
-  const initialMessages: ChatMessage[] = ((rawMessages ?? []) as Message[]).map(
-    (msg) => ({
+  const hiddenIds = new Set(
+    (hiddenRows ?? []).map((row) => row.message_id as string)
+  );
+
+  const initialMessages: ChatMessage[] = ((rawMessages ?? []) as Message[])
+    .filter((msg) => !hiddenIds.has(msg.id))
+    .map((msg) => ({
       ...msg,
       senderName: senderNames[msg.sender_id] ?? msg.sender_id.slice(0, 8),
-    })
-  );
+    }));
 
   return (
     <ChatClient
@@ -66,7 +77,6 @@ async function ConversationsLoader({
       tenantStatus={tenant.status}
       conversation={conversation as Conversation}
       currentUserId={user.id}
-      currentRole={role}
       memberCount={memberships?.length ?? 0}
       initialMessages={initialMessages}
       senderNames={senderNames}

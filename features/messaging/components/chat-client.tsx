@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { Hash, Send, Trash2, Users } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -9,7 +9,6 @@ import { Badge } from "@/components/ui/badge";
 import type {
   Conversation,
   Message,
-  OrganizationRole,
   TenantStatus,
 } from "@/types/database";
 
@@ -40,12 +39,16 @@ function formatDayLabel(iso: string): string {
   });
 }
 
+function subscribeStorage(onStoreChange: () => void) {
+  window.addEventListener("storage", onStoreChange);
+  return () => window.removeEventListener("storage", onStoreChange);
+}
+
 export function ChatClient({
   tenantId,
   tenantStatus,
   conversation,
   currentUserId,
-  currentRole,
   memberCount,
   initialMessages,
   senderNames,
@@ -54,21 +57,42 @@ export function ChatClient({
   tenantStatus: TenantStatus;
   conversation: Conversation;
   currentUserId: string;
-  currentRole: OrganizationRole;
   memberCount: number;
   initialMessages: ChatMessage[];
   senderNames: Record<string, string>;
 }) {
   const [messages, setMessages] = useState<ChatMessage[]>(initialMessages);
+  const [sessionHiddenIds, setSessionHiddenIds] = useState<string[]>([]);
   const [content, setContent] = useState("");
   const [sending, setSending] = useState(false);
   const [realtimeStatus, setRealtimeStatus] = useState<string>("CONNECTING");
   const [error, setError] = useState<string | null>(null);
   const bottomRef = useRef<HTMLDivElement | null>(null);
+  const hiddenStorageKey = `hidden_msgs:${currentUserId}:${conversation.id}`;
+
+  const storedHiddenRaw = useSyncExternalStore(
+    subscribeStorage,
+    () => window.localStorage.getItem(hiddenStorageKey) ?? "[]",
+    () => "[]"
+  );
+
+  const visibleMessages = useMemo(() => {
+    const hidden = new Set<string>(sessionHiddenIds);
+    try {
+      for (const id of JSON.parse(storedHiddenRaw) as string[]) {
+        hidden.add(id);
+      }
+    } catch {
+      // Ignore malformed localStorage entries
+    }
+    return hidden.size === 0
+      ? messages
+      : messages.filter((m) => !hidden.has(m.id));
+  }, [messages, sessionHiddenIds, storedHiddenRaw]);
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [messages.length]);
+  }, [visibleMessages.length]);
 
   useEffect(() => {
     const supabase = createClient();
@@ -193,7 +217,7 @@ export function ChatClient({
     }
   }
 
-  async function handleDeleteMessage(messageId: string) {
+  async function handleDeleteMessage(messageId: string, isOwn: boolean) {
     setError(null);
     try {
       const res = await fetch(
@@ -205,6 +229,24 @@ export function ChatClient({
         setError(payload?.error?.message ?? "Failed to delete message");
         return;
       }
+
+      if (!isOwn) {
+        setSessionHiddenIds((prev) =>
+          prev.includes(messageId) ? prev : [...prev, messageId]
+        );
+        try {
+          const raw = window.localStorage.getItem(hiddenStorageKey);
+          const list = raw ? (JSON.parse(raw) as string[]) : [];
+          if (!list.includes(messageId)) {
+            list.push(messageId);
+            window.localStorage.setItem(hiddenStorageKey, JSON.stringify(list));
+          }
+        } catch {
+          // Ignore localStorage quota/availability errors
+        }
+        return;
+      }
+
       setMessages((prev) => prev.filter((m) => m.id !== messageId));
     } catch {
       setError("Network error while deleting message");
@@ -250,7 +292,7 @@ export function ChatClient({
       )}
 
       <div className="flex-1 space-y-1.5 overflow-y-auto px-4 py-4 sm:px-6">
-          {messages.length === 0 ? (
+          {visibleMessages.length === 0 ? (
             <div className="flex h-full flex-col items-center justify-center gap-1.5 text-center">
               <div className="flex size-10 items-center justify-center rounded-xl border bg-muted/40 text-muted-foreground">
                 <Hash className="size-5" />
@@ -263,8 +305,8 @@ export function ChatClient({
               </p>
             </div>
           ) : (
-            messages.map((msg, idx) => {
-              const prev = idx > 0 ? messages[idx - 1] : null;
+            visibleMessages.map((msg, idx) => {
+              const prev = idx > 0 ? visibleMessages[idx - 1] : null;
               const msgDate = new Date(msg.created_at);
               const prevDate = prev ? new Date(prev.created_at) : null;
 
@@ -280,9 +322,7 @@ export function ChatClient({
 
               const isOwn = msg.sender_id === currentUserId;
               const author = isOwn ? "You" : msg.senderName;
-              const canDelete =
-                tenantStatus === "active" &&
-                (isOwn || currentRole === "admin");
+              const canDelete = tenantStatus === "active";
 
               return (
                 <div key={msg.id}>
@@ -345,8 +385,15 @@ export function ChatClient({
                             type="button"
                             variant="ghost"
                             size="icon-xs"
-                            onClick={() => handleDeleteMessage(msg.id)}
-                            aria-label="Delete message"
+                            onClick={() => handleDeleteMessage(msg.id, isOwn)}
+                            aria-label={
+                              isOwn ? "Delete message" : "Delete for me"
+                            }
+                            title={
+                              isOwn
+                                ? "Delete message for everyone"
+                                : "Delete for me only"
+                            }
                             className="opacity-0 transition-opacity group-hover:opacity-100 focus:opacity-100"
                           >
                             <Trash2 className="size-3 text-muted-foreground hover:text-destructive" />
