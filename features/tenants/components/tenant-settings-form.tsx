@@ -65,7 +65,7 @@ export function TenantSettingsForm({
           Organization Settings
         </h1>
         <p className="text-sm text-muted-foreground">
-          Manage your workspace name and URL slug.
+          Manage your workspace name and unique handle.
         </p>
       </div>
 
@@ -92,7 +92,7 @@ export function TenantSettingsForm({
             </div>
 
             <div className="space-y-1.5">
-              <Label htmlFor="tenant-slug">Slug</Label>
+              <Label htmlFor="tenant-slug">Workspace handle (slug)</Label>
               <Input
                 id="tenant-slug"
                 value={slug}

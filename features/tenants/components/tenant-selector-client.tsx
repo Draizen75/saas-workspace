@@ -400,7 +400,7 @@ export function TenantSelectorClient({
                   />
                 </div>
                 <div className="space-y-1.5">
-                  <Label htmlFor="org-slug">URL slug</Label>
+                  <Label htmlFor="org-slug">Workspace handle (slug)</Label>
                   <Input
                     id="org-slug"
                     placeholder="acme-studio"
@@ -409,7 +409,7 @@ export function TenantSelectorClient({
                     required
                   />
                   <p className="text-[11px] text-muted-foreground">
-                    Identifier: <span className="font-mono">/{slug || "your-slug"}</span>
+                    Unique handle: <span className="font-mono">@{slug || "acme-studio"}</span>
                   </p>
                 </div>
 

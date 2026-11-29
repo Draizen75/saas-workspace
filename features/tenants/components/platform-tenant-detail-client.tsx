@@ -254,7 +254,9 @@ export function PlatformTenantDetailClient({
                 />
               </div>
               <div className="space-y-1.5">
-                <Label htmlFor="platform-tenant-slug">Slug</Label>
+                <Label htmlFor="platform-tenant-slug">
+                  Workspace handle (slug)
+                </Label>
                 <Input
                   id="platform-tenant-slug"
                   value={slug}
