@@ -20,6 +20,8 @@ export const metadata: Metadata = {
     "Secure multi-tenant SaaS workspace for projects, tasks, team management, and realtime internal conversations.",
 };
 
+const themeInitScript = `(function(){try{var m=localStorage.getItem("saas-workspace-mode");var d=m==="dark"||(m!=="light"&&window.matchMedia("(prefers-color-scheme: dark)").matches);document.documentElement.classList.toggle("dark",d);var a=localStorage.getItem("saas-workspace-accent");if(a==="blue"||a==="emerald"||a==="rose"){document.documentElement.setAttribute("data-accent",a);}else{document.documentElement.removeAttribute("data-accent");}}catch(e){}})();`;
+
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
@@ -27,6 +29,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       suppressHydrationWarning
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
+      </head>
       <body className="min-h-full flex flex-col">
         <ThemeProvider>
           <ToastProvider>{children}</ToastProvider>
