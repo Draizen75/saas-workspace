@@ -22,6 +22,7 @@ async function TenantLayoutGuard({
     <WorkspaceShell
       tenant={ctx.tenant}
       role={ctx.role}
+      userId={ctx.user.id}
       userEmail={ctx.user.email ?? ""}
       isSuperAdmin={profileInfo?.isSuperAdmin ?? false}
     >

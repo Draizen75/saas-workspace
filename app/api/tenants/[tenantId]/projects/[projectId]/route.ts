@@ -9,6 +9,11 @@ import {
   parseUuidParam,
   updateProjectSchema,
 } from "@/lib/validation/schemas";
+import {
+  getOtherAdminIds,
+  recordActivity,
+  sendTargetedNotifications,
+} from "@/lib/activity/record";
 
 export async function GET(
   _request: NextRequest,
@@ -48,7 +53,7 @@ export async function PATCH(
     const tenantId = parseUuidParam(rawTenantId, "tenantId");
     const projectId = parseUuidParam(rawProjectId, "projectId");
 
-    const { supabase } = await requireActiveTenantAdmin(tenantId);
+    const { supabase, user } = await requireActiveTenantAdmin(tenantId);
     const body = await parseJsonBody(request, updateProjectSchema);
 
     const updates: Record<string, string> = {};
@@ -67,6 +72,31 @@ export async function PATCH(
     if (error) throw error;
     if (!data) throw new NotFoundError("Project not found");
 
+    const action = body.status !== undefined ? "status_changed" : "updated";
+    const adminRecipients = await getOtherAdminIds(supabase, tenantId, user.id);
+    await Promise.all([
+      recordActivity(supabase, {
+        tenantId,
+        actorId: user.id,
+        entityType: "project",
+        entityId: data.id,
+        entityTitle: data.name,
+        action,
+        metadata: body.status ? { status: body.status } : {},
+      }),
+      body.status !== undefined
+        ? sendTargetedNotifications(supabase, {
+            tenantId,
+            actorId: user.id,
+            recipientIds: adminRecipients,
+            type: "project_updated",
+            title: `Project ${body.status}: ${data.name}`,
+            body: `Project status was changed to ${body.status}.`,
+            link: `/workspace/${tenantId}/projects/${data.id}`,
+          })
+        : Promise.resolve(),
+    ]);
+
     return NextResponse.json({ data }, { status: 200 });
   } catch (error) {
     return handleApiError(error);
@@ -83,18 +113,27 @@ export async function DELETE(
     const tenantId = parseUuidParam(rawTenantId, "tenantId");
     const projectId = parseUuidParam(rawProjectId, "projectId");
 
-    const { supabase } = await requireActiveTenantAdmin(tenantId);
+    const { supabase, user } = await requireActiveTenantAdmin(tenantId);
 
     const { data, error } = await supabase
       .from("projects")
       .delete()
       .eq("tenant_id", tenantId)
       .eq("id", projectId)
-      .select("id")
+      .select("id, name")
       .maybeSingle();
 
     if (error) throw error;
     if (!data) throw new NotFoundError("Project not found");
+
+    await recordActivity(supabase, {
+      tenantId,
+      actorId: user.id,
+      entityType: "project",
+      entityId: data.id,
+      entityTitle: data.name,
+      action: "deleted",
+    });
 
     return NextResponse.json({ data: { deleted: true } }, { status: 200 });
   } catch (error) {

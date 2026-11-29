@@ -9,6 +9,10 @@ import {
   parseJsonBody,
   parseUuidParam,
 } from "@/lib/validation/schemas";
+import {
+  recordActivity,
+  sendTargetedNotifications,
+} from "@/lib/activity/record";
 
 export async function GET(
   _request: NextRequest,
@@ -89,6 +93,27 @@ export async function POST(
       .single();
 
     if (error) throw error;
+
+    await Promise.all([
+      recordActivity(supabase, {
+        tenantId,
+        actorId: user.id,
+        entityType: "task",
+        entityId: data.id,
+        entityTitle: data.title,
+        action: "created",
+        metadata: { project_id: projectId, priority: data.priority },
+      }),
+      sendTargetedNotifications(supabase, {
+        tenantId,
+        actorId: user.id,
+        recipientIds: [data.assigned_to],
+        type: "task_assigned",
+        title: `Task assigned: ${data.title}`,
+        body: `Priority: ${data.priority}`,
+        link: `/workspace/${tenantId}/projects/${projectId}`,
+      }),
+    ]);
 
     return NextResponse.json({ data }, { status: 201 });
   } catch (error) {

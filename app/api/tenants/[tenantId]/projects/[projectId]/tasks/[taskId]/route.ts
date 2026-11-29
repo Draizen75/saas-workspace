@@ -14,6 +14,10 @@ import {
   parseUuidParam,
   updateTaskSchema,
 } from "@/lib/validation/schemas";
+import {
+  recordActivity,
+  sendTargetedNotifications,
+} from "@/lib/activity/record";
 
 export async function GET(
   _request: NextRequest,
@@ -118,6 +122,49 @@ export async function PATCH(
 
     if (error) throw error;
 
+    const statusChanged =
+      body.status !== undefined && body.status !== existing.status;
+    const assigneeChanged =
+      body.assigned_to !== undefined &&
+      body.assigned_to !== existing.assigned_to;
+
+    await Promise.all([
+      recordActivity(supabase, {
+        tenantId,
+        actorId: user.id,
+        entityType: "task",
+        entityId: data.id,
+        entityTitle: data.title,
+        action: statusChanged ? "status_changed" : "updated",
+        metadata: {
+          project_id: projectId,
+          ...(statusChanged ? { status: data.status } : {}),
+        },
+      }),
+      assigneeChanged && data.assigned_to
+        ? sendTargetedNotifications(supabase, {
+            tenantId,
+            actorId: user.id,
+            recipientIds: [data.assigned_to],
+            type: "task_assigned",
+            title: `Task assigned: ${data.title}`,
+            body: `Priority: ${data.priority}`,
+            link: `/workspace/${tenantId}/projects/${projectId}`,
+          })
+        : Promise.resolve(),
+      statusChanged
+        ? sendTargetedNotifications(supabase, {
+            tenantId,
+            actorId: user.id,
+            recipientIds: [data.assigned_to, existing.created_by],
+            type: "task_updated",
+            title: `Task ${data.status.replace("_", " ")}: ${data.title}`,
+            body: `Task status updated to ${data.status.replace("_", " ")}.`,
+            link: `/workspace/${tenantId}/projects/${projectId}`,
+          })
+        : Promise.resolve(),
+    ]);
+
     return NextResponse.json({ data }, { status: 200 });
   } catch (error) {
     return handleApiError(error);
@@ -140,7 +187,7 @@ export async function DELETE(
     const projectId = parseUuidParam(rawProjectId, "projectId");
     const taskId = parseUuidParam(rawTaskId, "taskId");
 
-    const { supabase } = await requireActiveTenantAdmin(tenantId);
+    const { supabase, user } = await requireActiveTenantAdmin(tenantId);
 
     const { data, error } = await supabase
       .from("tasks")
@@ -148,11 +195,21 @@ export async function DELETE(
       .eq("tenant_id", tenantId)
       .eq("project_id", projectId)
       .eq("id", taskId)
-      .select("id")
+      .select("id, title")
       .maybeSingle();
 
     if (error) throw error;
     if (!data) throw new NotFoundError("Task not found");
+
+    await recordActivity(supabase, {
+      tenantId,
+      actorId: user.id,
+      entityType: "task",
+      entityId: data.id,
+      entityTitle: data.title,
+      action: "deleted",
+      metadata: { project_id: projectId },
+    });
 
     return NextResponse.json({ data: { deleted: true } }, { status: 200 });
   } catch (error) {

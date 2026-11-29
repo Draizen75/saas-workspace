@@ -20,11 +20,13 @@ import { createClient } from "@/lib/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { ThemeToggle } from "@/components/shared/theme-toggle";
+import { NotificationBell } from "@/components/layout/notification-bell";
 import type { OrganizationRole, Tenant } from "@/types/database";
 
 interface WorkspaceShellProps {
   tenant: Tenant;
   role: OrganizationRole;
+  userId: string;
   userEmail: string;
   isSuperAdmin: boolean;
   children: React.ReactNode;
@@ -41,6 +43,7 @@ function getInitials(value: string): string {
 export function WorkspaceShell({
   tenant,
   role,
+  userId,
   userEmail,
   isSuperAdmin,
   children,
@@ -224,6 +227,7 @@ export function WorkspaceShell({
             </span>
           </div>
           <div className="flex shrink-0 items-center gap-2">
+            <NotificationBell tenantId={tenant.id} userId={userId} />
             <ThemeToggle />
             {tenant.status === "suspended" && (
               <Badge variant="destructive">

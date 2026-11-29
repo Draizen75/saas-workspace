@@ -9,6 +9,7 @@ import {
   parseJsonBody,
   parseUuidParam,
 } from "@/lib/validation/schemas";
+import { sendTargetedNotifications } from "@/lib/activity/record";
 
 export async function GET(
   _request: NextRequest,
@@ -53,7 +54,7 @@ export async function POST(
     const { tenantId: rawTenantId } = await context.params;
     const tenantId = parseUuidParam(rawTenantId, "tenantId");
 
-    const { supabase } = await requireActiveTenantAdmin(tenantId);
+    const { supabase, user, tenant } = await requireActiveTenantAdmin(tenantId);
     const body = await parseJsonBody(request, addMemberSchema);
 
     const { data, error } = await supabase.rpc("add_tenant_member_by_email", {
@@ -64,6 +65,19 @@ export async function POST(
 
     if (error) {
       throw error;
+    }
+
+    const addedUserId = (data as { user_id?: string } | null)?.user_id;
+    if (addedUserId) {
+      await sendTargetedNotifications(supabase, {
+        tenantId,
+        actorId: user.id,
+        recipientIds: [addedUserId],
+        type: "member_added",
+        title: `Added to ${tenant.name}`,
+        body: `You were added as a ${body.role}.`,
+        link: `/workspace/${tenantId}`,
+      });
     }
 
     return NextResponse.json({ data }, { status: 201 });

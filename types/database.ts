@@ -85,3 +85,38 @@ export interface Message {
   unsent_at?: string | null;
   created_at: string;
 }
+
+export type ActivityEntityType = "project" | "task";
+export type ActivityAction = "created" | "updated" | "status_changed" | "deleted";
+
+export interface ActivityLog {
+  id: string;
+  tenant_id: string;
+  actor_id: string | null;
+  entity_type: ActivityEntityType;
+  entity_id: string;
+  entity_title: string;
+  action: ActivityAction;
+  metadata: Record<string, unknown>;
+  created_at: string;
+}
+
+export type NotificationType =
+  | "task_assigned"
+  | "task_updated"
+  | "project_created"
+  | "project_updated"
+  | "member_added";
+
+export interface AppNotification {
+  id: string;
+  tenant_id: string;
+  user_id: string;
+  actor_id: string | null;
+  type: NotificationType;
+  title: string;
+  body: string;
+  link: string | null;
+  read_at: string | null;
+  created_at: string;
+}

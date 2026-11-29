@@ -13,6 +13,10 @@ import {
 import { requirePageTenantMember } from "@/lib/authorization/page-guard";
 import { StatCard } from "@/components/shared/stat-card";
 import { OverviewContentSkeleton } from "@/components/shared/page-skeletons";
+import {
+  RecentActivityCard,
+  type ActivityFeedItem,
+} from "@/features/activity/components/recent-activity-card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -22,7 +26,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import type { Project, Task } from "@/types/database";
+import type { ActivityLog, Project, Task } from "@/types/database";
 
 async function DashboardContent({
   params,
@@ -41,6 +45,8 @@ async function DashboardContent({
     { count: memberCount },
     { data: recentProjects },
     { data: myTasks },
+    { data: activityRows },
+    { data: membershipRows },
   ] = await Promise.all([
     supabase
       .from("projects")
@@ -78,7 +84,33 @@ async function DashboardContent({
       .neq("status", "done")
       .order("created_at", { ascending: false })
       .limit(5),
+    supabase
+      .from("activity_logs")
+      .select("*")
+      .eq("tenant_id", tenantId)
+      .order("created_at", { ascending: false })
+      .limit(12),
+    supabase
+      .from("memberships")
+      .select("user_id, profile:profiles(full_name, email)")
+      .eq("tenant_id", tenantId),
   ]);
+
+  const memberNames: Record<string, string> = {};
+  for (const m of membershipRows ?? []) {
+    const profile = Array.isArray(m.profile) ? m.profile[0] : m.profile;
+    memberNames[m.user_id] =
+      profile?.full_name?.trim() || profile?.email || m.user_id.slice(0, 8);
+  }
+
+  const initialActivities: ActivityFeedItem[] = (
+    (activityRows ?? []) as ActivityLog[]
+  ).map((a) => ({
+    ...a,
+    actorName: a.actor_id
+      ? memberNames[a.actor_id] ?? a.actor_id.slice(0, 8)
+      : "System",
+  }));
 
   const totalTasks = taskCount ?? 0;
   const completedTasks = doneTaskCount ?? 0;
@@ -269,6 +301,12 @@ async function DashboardContent({
           </CardContent>
         </Card>
       </div>
+
+      <RecentActivityCard
+        tenantId={tenantId}
+        initialActivities={initialActivities}
+        memberNames={memberNames}
+      />
 
       <Card>
         <CardHeader>

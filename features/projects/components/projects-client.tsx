@@ -1,8 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { createClient } from "@/lib/supabase/client";
 import {
   ArrowRight,
   FolderKanban,
@@ -61,6 +62,103 @@ export function ProjectsClient({
   );
 
   const canManage = role === "admin" && tenantStatus === "active";
+
+  useEffect(() => {
+    const supabase = createClient();
+    let active = true;
+    let channel: ReturnType<typeof supabase.channel> | null = null;
+
+    async function connect() {
+      const {
+        data: { session },
+      } = await supabase.auth.getSession();
+      if (!active) return;
+      if (session?.access_token) {
+        await supabase.realtime.setAuth(session.access_token);
+      }
+      if (!active) return;
+
+      channel = supabase
+        .channel(`tenant-projects:${tenantId}`)
+        .on(
+          "postgres_changes",
+          {
+            event: "INSERT",
+            schema: "public",
+            table: "projects",
+            filter: `tenant_id=eq.${tenantId}`,
+          },
+          (payload) => {
+            const incoming = payload.new as Project;
+            setProjects((prev) => {
+              if (prev.some((p) => p.id === incoming.id)) return prev;
+              const optIdx = prev.findIndex(
+                (p) => p.id.startsWith("optimistic-") && p.name === incoming.name
+              );
+              const nextItem: ProjectWithCounts = {
+                ...incoming,
+                totalTasks: 0,
+                doneTasks: 0,
+              };
+              if (optIdx !== -1) {
+                const copy = [...prev];
+                copy[optIdx] = nextItem;
+                return copy;
+              }
+              return [nextItem, ...prev];
+            });
+          }
+        )
+        .on(
+          "postgres_changes",
+          {
+            event: "UPDATE",
+            schema: "public",
+            table: "projects",
+            filter: `tenant_id=eq.${tenantId}`,
+          },
+          (payload) => {
+            const updated = payload.new as Project;
+            setProjects((prev) =>
+              prev.map((p) =>
+                p.id === updated.id
+                  ? {
+                      ...updated,
+                      totalTasks: p.totalTasks,
+                      doneTasks: p.doneTasks,
+                    }
+                  : p
+              )
+            );
+          }
+        )
+        .on(
+          "postgres_changes",
+          {
+            event: "DELETE",
+            schema: "public",
+            table: "projects",
+            filter: `tenant_id=eq.${tenantId}`,
+          },
+          (payload) => {
+            const deletedId = (payload.old as { id?: string })?.id;
+            if (deletedId) {
+              setProjects((prev) => prev.filter((p) => p.id !== deletedId));
+            }
+          }
+        )
+        .subscribe();
+    }
+
+    void connect();
+
+    return () => {
+      active = false;
+      if (channel) {
+        void supabase.removeChannel(channel);
+      }
+    };
+  }, [tenantId]);
 
   const filteredProjects = projects.filter((p) => {
     if (statusFilter !== "all" && p.status !== statusFilter) return false;

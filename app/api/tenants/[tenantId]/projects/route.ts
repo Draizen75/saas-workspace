@@ -9,6 +9,11 @@ import {
   parseJsonBody,
   parseUuidParam,
 } from "@/lib/validation/schemas";
+import {
+  getOtherAdminIds,
+  recordActivity,
+  sendTargetedNotifications,
+} from "@/lib/activity/record";
 
 export async function GET(
   _request: NextRequest,
@@ -57,6 +62,27 @@ export async function POST(
       .single();
 
     if (error) throw error;
+
+    const adminRecipients = await getOtherAdminIds(supabase, tenantId, user.id);
+    await Promise.all([
+      recordActivity(supabase, {
+        tenantId,
+        actorId: user.id,
+        entityType: "project",
+        entityId: data.id,
+        entityTitle: data.name,
+        action: "created",
+      }),
+      sendTargetedNotifications(supabase, {
+        tenantId,
+        actorId: user.id,
+        recipientIds: adminRecipients,
+        type: "project_created",
+        title: `New project: ${data.name}`,
+        body: "A new project was created in your workspace.",
+        link: `/workspace/${tenantId}/projects/${data.id}`,
+      }),
+    ]);
 
     return NextResponse.json({ data }, { status: 201 });
   } catch (error) {
