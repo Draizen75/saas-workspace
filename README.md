@@ -199,8 +199,12 @@ All endpoints return `{ data }` on success and `{ error: { code, message, detail
 - `GET /api/tenants/[tenantId]/conversations` — Get organization conversation channel (member)
 - `GET /api/tenants/[tenantId]/conversations/[conversationId]/messages` — List messages (member)
 - `POST /api/tenants/[tenantId]/conversations/[conversationId]/messages` — Send persisted message (active member)
-- `GET /api/platform/tenants` — List all tenants (Super Admin only)
-- `PATCH /api/platform/tenants/[tenantId]` — Suspend/activate tenant (Super Admin only)
+- `GET /api/platform/tenants` — List all tenants with member counts (Super Admin only)
+- `GET /api/platform/tenants/[tenantId]` — Inspect tenant details, aggregate metrics, and roster (Super Admin only)
+- `PATCH /api/platform/tenants/[tenantId]` — Update tenant metadata or suspend/activate tenant (Super Admin only)
+- `DELETE /api/platform/tenants/[tenantId]` — Delete tenant (Super Admin only)
+- `GET /api/platform/users` — List global registered users and org counts (Super Admin only)
+- `PATCH /api/platform/users/[userId]/role` — Grant or revoke `super_admin` privilege (Super Admin only)
 
 ---
 
@@ -225,7 +229,8 @@ Run the SQL files in order in your **Supabase Dashboard → SQL Editor**:
 2. `supabase/migrations/0002_rls_policies.sql` — RLS enablement, helper functions, and RBAC policies
 3. `supabase/migrations/0003_member_invite_rpc.sql` — `add_tenant_member_by_email` RPC
 4. `supabase/migrations/0004_realtime_messaging.sql` — Realtime publication & channel authorization
-5. *(Optional)* `supabase/seed/seed.sql` — Idempotent seed data for roles and sample tenants
+5. `supabase/migrations/0005_super_admin_operations.sql` — Super Admin tenant delete RLS, aggregate metrics RPC, and `super_admin` grant/revoke RPC
+6. *(Optional)* `supabase/seed/seed.sql` — Idempotent seed data for roles and sample tenants
 
 To promote a registered user to **Super Admin**, run the commented `INSERT INTO public.platform_roles` snippet in `supabase/seed/seed.sql` with their email address.
 
