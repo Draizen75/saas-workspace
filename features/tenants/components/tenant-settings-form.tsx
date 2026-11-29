@@ -29,8 +29,6 @@ export function TenantSettingsForm({
   const [name, setName] = useState(tenant.name);
   const [slug, setSlug] = useState(tenant.slug);
   const [copied, setCopied] = useState(false);
-  const [message, setMessage] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
 
   const canEdit = role === "admin" && tenant.status === "active";
 
@@ -43,8 +41,7 @@ export function TenantSettingsForm({
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    setError(null);
-    setMessage("Organization settings updated.");
+    toast.success("Organization settings updated");
 
     try {
       const res = await fetch(`/api/tenants/${tenant.id}`, {
@@ -56,17 +53,12 @@ export function TenantSettingsForm({
       const payload = await res.json();
       if (!res.ok) {
         const msg = payload?.error?.message ?? "Failed to update settings";
-        setMessage(null);
-        setError(msg);
         toast.error("Could not save settings", msg);
         return;
       }
 
-      toast.success("Organization settings updated");
       router.refresh();
     } catch {
-      setMessage(null);
-      setError("Network error while saving settings");
       toast.error("Network error", "Could not save organization settings.");
     }
   }
@@ -123,17 +115,6 @@ export function TenantSettingsForm({
                   required
                 />
               </div>
-
-              {error && (
-                <div className="rounded-lg border border-rose-500/25 bg-rose-500/10 px-3 py-2 text-xs text-rose-700 dark:text-rose-400">
-                  {error}
-                </div>
-              )}
-              {message && (
-                <div className="rounded-lg border border-emerald-500/25 bg-emerald-500/10 px-3 py-2 text-xs text-emerald-700 dark:text-emerald-400">
-                  {message}
-                </div>
-              )}
 
               {canEdit && (
                 <Button type="submit">Save changes</Button>

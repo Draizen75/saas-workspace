@@ -108,6 +108,7 @@ export function NotificationsClient({
   async function handleMarkAllRead() {
     if (unreadCount === 0) return;
     const now = new Date().toISOString();
+    toast.success("All notifications marked as read");
     setNotifications((prev) =>
       prev.map((n) => (n.read_at ? n : { ...n, read_at: now }))
     );
@@ -118,7 +119,6 @@ export function NotificationsClient({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ markAll: true }),
       });
-      toast.success("All notifications marked as read");
     } catch {
       toast.error("Could not mark notifications as read");
     }

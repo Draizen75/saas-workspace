@@ -26,7 +26,6 @@ export function PlatformUsersClient({
     user: PlatformUserItem;
     grant: boolean;
   } | null>(null);
-  const [error, setError] = useState<string | null>(null);
 
   const filteredUsers = users.filter((u) => {
     const q = query.trim().toLowerCase();
@@ -43,8 +42,11 @@ export function PlatformUsersClient({
     const { user: targetUser, grant } = target;
     const previousUsers = users;
 
-    setError(null);
     setTarget(null);
+    toast.success(
+      grant ? "Super Admin granted" : "Super Admin revoked",
+      targetUser.email || targetUser.id
+    );
     setUsers((prev) =>
       prev.map((u) =>
         u.id === targetUser.id ? { ...u, isSuperAdmin: grant } : u
@@ -62,7 +64,6 @@ export function PlatformUsersClient({
       if (!res.ok) {
         const msg = payload?.error?.message ?? "Failed to update platform role";
         setUsers(previousUsers);
-        setError(msg);
         toast.error("Could not update role", msg);
         return;
       }
@@ -74,14 +75,9 @@ export function PlatformUsersClient({
             : u
         )
       );
-      toast.success(
-        grant ? "Super Admin granted" : "Super Admin revoked",
-        targetUser.email || targetUser.id
-      );
       router.refresh();
     } catch {
       setUsers(previousUsers);
-      setError("Network error while updating platform role");
       toast.error("Network error", "Could not update platform role.");
     }
   }
@@ -94,12 +90,6 @@ export function PlatformUsersClient({
           View all registered user accounts, organization counts, and platform Super Admin privileges.
         </p>
       </div>
-
-      {error && (
-        <div className="rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-xs text-destructive">
-          {error}
-        </div>
-      )}
 
       <Card className="gap-0 overflow-hidden p-0">
         <div className="flex flex-col justify-between gap-4 border-b border-border/70 px-5 py-4 sm:flex-row sm:items-center">

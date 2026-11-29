@@ -53,7 +53,6 @@ export function ProjectsClient({
   const [statusFilter, setStatusFilter] = useState<"all" | ProjectStatus>("all");
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
-  const [error, setError] = useState<string | null>(null);
 
   const [editTarget, setEditTarget] = useState<ProjectWithCounts | null>(null);
   const [editName, setEditName] = useState("");
@@ -179,10 +178,10 @@ export function ProjectsClient({
     const tempId = `optimistic-${crypto.randomUUID()}`;
     const now = new Date().toISOString();
 
-    setError(null);
     setName("");
     setDescription("");
     setShowCreate(false);
+    toast.success("Project created", draftName.trim() || draftName);
     setProjects((prev) => [
       {
         id: tempId,
@@ -213,7 +212,6 @@ export function ProjectsClient({
         setName(draftName);
         setDescription(draftDescription);
         setShowCreate(true);
-        setError(msg);
         toast.error("Could not create project", msg);
         return;
       }
@@ -224,20 +222,17 @@ export function ProjectsClient({
           p.id === tempId ? { ...created, totalTasks: 0, doneTasks: 0 } : p
         )
       );
-      toast.success("Project created", created.name);
       router.refresh();
     } catch {
       setProjects((prev) => prev.filter((p) => p.id !== tempId));
       setName(draftName);
       setDescription(draftDescription);
       setShowCreate(true);
-      setError("Network error while creating project");
       toast.error("Network error", "Could not create project.");
     }
   }
 
   function openEditModal(project: ProjectWithCounts) {
-    setError(null);
     setEditTarget(project);
     setEditName(project.name);
     setEditDesc(project.description);
@@ -251,8 +246,8 @@ export function ProjectsClient({
     const nextDesc = editDesc;
     const previousProjects = projects;
 
-    setError(null);
     setEditTarget(null);
+    toast.success("Project updated", nextName.trim() || editTarget.name);
     setProjects((prev) =>
       prev.map((p) =>
         p.id === targetId
@@ -271,7 +266,6 @@ export function ProjectsClient({
       if (!res.ok) {
         const msg = payload?.error?.message ?? "Failed to update project";
         setProjects(previousProjects);
-        setError(msg);
         toast.error("Could not update project", msg);
         return;
       }
@@ -283,20 +277,21 @@ export function ProjectsClient({
             : p
         )
       );
-      toast.success("Project updated", updated.name);
       router.refresh();
     } catch {
       setProjects(previousProjects);
-      setError("Network error while updating project");
       toast.error("Network error", "Could not update project.");
     }
   }
 
   async function handleToggleStatus(project: ProjectWithCounts) {
-    setError(null);
     const nextStatus = project.status === "active" ? "archived" : "active";
     const previousProjects = projects;
 
+    toast.success(
+      nextStatus === "archived" ? "Project archived" : "Project restored",
+      project.name
+    );
     setProjects((prev) =>
       prev.map((p) => (p.id === project.id ? { ...p, status: nextStatus } : p))
     );
@@ -314,7 +309,6 @@ export function ProjectsClient({
       if (!res.ok) {
         const msg = payload?.error?.message ?? "Failed to update project status";
         setProjects(previousProjects);
-        setError(msg);
         toast.error("Could not update status", msg);
         return;
       }
@@ -326,14 +320,9 @@ export function ProjectsClient({
             : p
         )
       );
-      toast.success(
-        nextStatus === "archived" ? "Project archived" : "Project restored",
-        updated.name
-      );
       router.refresh();
     } catch {
       setProjects(previousProjects);
-      setError("Network error while updating project");
       toast.error("Network error", "Could not update project status.");
     }
   }
@@ -343,8 +332,8 @@ export function ProjectsClient({
     const targetId = deleteTarget.id;
     const previousProjects = projects;
 
-    setError(null);
     setDeleteTarget(null);
+    toast.success("Project deleted");
     setProjects((prev) => prev.filter((p) => p.id !== targetId));
 
     try {
@@ -355,28 +344,18 @@ export function ProjectsClient({
         const payload = await res.json();
         const msg = payload?.error?.message ?? "Failed to delete project";
         setProjects(previousProjects);
-        setError(msg);
         toast.error("Could not delete project", msg);
         return;
       }
-      toast.success("Project deleted");
       router.refresh();
     } catch {
       setProjects(previousProjects);
-      setError("Network error while deleting project");
       toast.error("Network error", "Could not delete project.");
     }
   }
 
   return (
     <div className="space-y-6">
-
-      {error && (
-        <div className="rounded-lg border border-rose-500/25 bg-rose-500/10 px-3 py-2 text-xs text-rose-700 dark:text-rose-400">
-          {error}
-        </div>
-      )}
-
       {projects.length > 0 && (
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="relative w-full sm:w-64">

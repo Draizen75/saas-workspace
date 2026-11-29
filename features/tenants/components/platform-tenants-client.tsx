@@ -27,7 +27,6 @@ export function PlatformTenantsClient({
     tenant: PlatformTenantItem;
     nextStatus: TenantStatus;
   } | null>(null);
-  const [error, setError] = useState<string | null>(null);
 
   const filteredTenants = tenants.filter((t) => {
     if (statusFilter !== "all" && t.status !== statusFilter) return false;
@@ -45,8 +44,11 @@ export function PlatformTenantsClient({
     const { tenant: targetTenant, nextStatus } = target;
     const previousTenants = tenants;
 
-    setError(null);
     setTarget(null);
+    toast.success(
+      nextStatus === "suspended" ? "Organization suspended" : "Organization activated",
+      targetTenant.name
+    );
     setTenants((prev) =>
       prev.map((t) =>
         t.id === targetTenant.id ? { ...t, status: nextStatus } : t
@@ -64,7 +66,6 @@ export function PlatformTenantsClient({
       if (!res.ok) {
         const msg = payload?.error?.message ?? "Failed to update tenant status";
         setTenants(previousTenants);
-        setError(msg);
         toast.error("Could not update tenant", msg);
         return;
       }
@@ -76,14 +77,9 @@ export function PlatformTenantsClient({
             : t
         )
       );
-      toast.success(
-        nextStatus === "suspended" ? "Organization suspended" : "Organization activated",
-        targetTenant.name
-      );
       router.refresh();
     } catch {
       setTenants(previousTenants);
-      setError("Network error while updating tenant status");
       toast.error("Network error", "Could not update tenant status.");
     }
   }
@@ -96,12 +92,6 @@ export function PlatformTenantsClient({
           Search, inspect member counts, and suspend or activate organizations.
         </p>
       </div>
-
-      {error && (
-        <div className="rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-xs text-destructive">
-          {error}
-        </div>
-      )}
 
       <Card className="gap-0 overflow-hidden p-0">
         <div className="flex flex-col justify-between gap-4 border-b border-border/70 px-5 py-4 sm:flex-row sm:items-center">

@@ -58,7 +58,6 @@ export function MembersClient({
   const [showInvite, setShowInvite] = useState(false);
   const [email, setEmail] = useState("");
   const [inviteRole, setInviteRole] = useState<OrganizationRole>("member");
-  const [error, setError] = useState<string | null>(null);
   const [removeTarget, setRemoveTarget] = useState<MemberItem | null>(null);
 
   const canManage = currentRole === "admin" && tenantStatus === "active";
@@ -84,9 +83,9 @@ export function MembersClient({
     if (!draftEmail) return;
     const tempId = `optimistic-${crypto.randomUUID()}`;
 
-    setError(null);
     setEmail("");
     setShowInvite(false);
+    toast.success("Member added", `${draftEmail} (${draftRole})`);
     setMembers((prev) => [
       ...prev,
       {
@@ -112,7 +111,6 @@ export function MembersClient({
         setMembers((prev) => prev.filter((m) => m.id !== tempId));
         setEmail(draftEmail);
         setShowInvite(true);
-        setError(msg);
         toast.error("Could not add member", msg);
         return;
       }
@@ -146,20 +144,18 @@ export function MembersClient({
         );
         setMembers(mapped);
       }
-      toast.success("Member added", `${draftEmail} (${draftRole})`);
       router.refresh();
     } catch {
       setMembers((prev) => prev.filter((m) => m.id !== tempId));
       setEmail(draftEmail);
       setShowInvite(true);
-      setError("Network error while adding member");
       toast.error("Network error", "Could not add member.");
     }
   }
 
   async function handleRoleChange(member: MemberItem, newRole: OrganizationRole) {
-    setError(null);
     const previousMembers = members;
+    toast.success("Role updated", `${member.email || "Member"} is now ${newRole}`);
     setMembers((prev) =>
       prev.map((m) =>
         m.userId === member.userId ? { ...m, role: newRole } : m
@@ -180,16 +176,13 @@ export function MembersClient({
       if (!res.ok) {
         const msg = payload?.error?.message ?? "Failed to update role";
         setMembers(previousMembers);
-        setError(msg);
         toast.error("Could not update role", msg);
         return;
       }
 
-      toast.success("Role updated", `${member.email || "Member"} is now ${newRole}`);
       router.refresh();
     } catch {
       setMembers(previousMembers);
-      setError("Network error while updating role");
       toast.error("Network error", "Could not update role.");
     }
   }
@@ -199,8 +192,8 @@ export function MembersClient({
     const targetUserId = removeTarget.userId;
     const previousMembers = members;
 
-    setError(null);
     setRemoveTarget(null);
+    toast.success("Member removed");
     setMembers((prev) => prev.filter((m) => m.userId !== targetUserId));
 
     try {
@@ -212,15 +205,12 @@ export function MembersClient({
       if (!res.ok) {
         const msg = payload?.error?.message ?? "Failed to remove member";
         setMembers(previousMembers);
-        setError(msg);
         toast.error("Could not remove member", msg);
         return;
       }
-      toast.success("Member removed");
       router.refresh();
     } catch {
       setMembers(previousMembers);
-      setError("Network error while removing member");
       toast.error("Network error", "Could not remove member.");
     }
   }
@@ -238,12 +228,6 @@ export function MembersClient({
         />
         <StatCard label="Members" value={memberCount} icon={Users} />
       </div>
-
-      {error && (
-        <div className="rounded-lg border border-rose-500/25 bg-rose-500/10 px-3 py-2 text-xs text-rose-700 dark:text-rose-400">
-          {error}
-        </div>
-      )}
 
       <Card className="gap-0 overflow-hidden p-0">
         <div className="flex flex-col justify-between gap-3 border-b border-border/70 px-5 py-3.5 sm:flex-row sm:items-center">

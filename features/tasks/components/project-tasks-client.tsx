@@ -73,7 +73,6 @@ export function ProjectTasksClient({
   const [priority, setPriority] = useState<TaskPriority>("medium");
   const [assignedTo, setAssignedTo] = useState<string>("");
   const [dueDate, setDueDate] = useState<string>("");
-  const [error, setError] = useState<string | null>(null);
 
   const [deleteTarget, setDeleteTarget] = useState<Task | null>(null);
 
@@ -215,12 +214,12 @@ export function ProjectTasksClient({
     const tempId = `optimistic-${crypto.randomUUID()}`;
     const now = new Date().toISOString();
 
-    setError(null);
     setTitle("");
     setDescription("");
     setAssignedTo("");
     setDueDate("");
     setShowCreate(false);
+    toast.success("Task created", draftTitle.trim() || draftTitle);
     setTasks((prev) => [
       {
         id: tempId,
@@ -264,7 +263,6 @@ export function ProjectTasksClient({
         setAssignedTo(draftAssignee ?? "");
         setDueDate(draftDueDate ?? "");
         setShowCreate(true);
-        setError(msg);
         toast.error("Could not create task", msg);
         return;
       }
@@ -272,7 +270,6 @@ export function ProjectTasksClient({
       setTasks((prev) =>
         prev.map((t) => (t.id === tempId ? (payload.data as Task) : t))
       );
-      toast.success("Task created", draftTitle.trim());
       router.refresh();
     } catch {
       setTasks((prev) => prev.filter((t) => t.id !== tempId));
@@ -281,14 +278,13 @@ export function ProjectTasksClient({
       setAssignedTo(draftAssignee ?? "");
       setDueDate(draftDueDate ?? "");
       setShowCreate(true);
-      setError("Network error while creating task");
       toast.error("Network error", "Could not create task.");
     }
   }
 
   async function handleStatusChange(task: Task, status: TaskStatus) {
-    setError(null);
     const previousTasks = tasks;
+    toast.success("Task status updated", task.title);
     setTasks((prev) =>
       prev.map((t) => (t.id === task.id ? { ...t, status } : t))
     );
@@ -306,24 +302,20 @@ export function ProjectTasksClient({
       if (!res.ok) {
         const msg = payload?.error?.message ?? "Failed to update task";
         setTasks(previousTasks);
-        setError(msg);
         toast.error("Could not update status", msg);
         return;
       }
       setTasks((prev) =>
         prev.map((t) => (t.id === task.id ? (payload.data as Task) : t))
       );
-      toast.success("Task status updated", task.title);
       router.refresh();
     } catch {
       setTasks(previousTasks);
-      setError("Network error while updating task");
       toast.error("Network error", "Could not update task status.");
     }
   }
 
   function openEditModal(task: Task) {
-    setError(null);
     setEditTarget(task);
     setEditTitle(task.title);
     setEditDescription(task.description);
@@ -345,8 +337,8 @@ export function ProjectTasksClient({
     const nextDueDate = editDueDate || null;
     const previousTasks = tasks;
 
-    setError(null);
     setEditTarget(null);
+    toast.success("Task updated", nextTitle.trim() || editTarget.title);
     setTasks((prev) =>
       prev.map((t) =>
         t.id === targetId
@@ -383,18 +375,15 @@ export function ProjectTasksClient({
       if (!res.ok) {
         const msg = payload?.error?.message ?? "Failed to update task";
         setTasks(previousTasks);
-        setError(msg);
         toast.error("Could not update task", msg);
         return;
       }
       setTasks((prev) =>
         prev.map((t) => (t.id === targetId ? (payload.data as Task) : t))
       );
-      toast.success("Task updated", nextTitle.trim());
       router.refresh();
     } catch {
       setTasks(previousTasks);
-      setError("Network error while updating task");
       toast.error("Network error", "Could not update task.");
     }
   }
@@ -404,8 +393,8 @@ export function ProjectTasksClient({
     const targetId = deleteTarget.id;
     const previousTasks = tasks;
 
-    setError(null);
     setDeleteTarget(null);
+    toast.success("Task deleted");
     setTasks((prev) => prev.filter((t) => t.id !== targetId));
 
     try {
@@ -417,15 +406,12 @@ export function ProjectTasksClient({
         const payload = await res.json();
         const msg = payload?.error?.message ?? "Failed to delete task";
         setTasks(previousTasks);
-        setError(msg);
         toast.error("Could not delete task", msg);
         return;
       }
-      toast.success("Task deleted");
       router.refresh();
     } catch {
       setTasks(previousTasks);
-      setError("Network error while deleting task");
       toast.error("Network error", "Could not delete task.");
     }
   }
@@ -499,12 +485,6 @@ export function ProjectTasksClient({
           iconClassName="text-emerald-600"
         />
       </div>
-
-      {error && (
-        <div className="rounded-lg border border-rose-500/25 bg-rose-500/10 px-3 py-2 text-xs text-rose-700 dark:text-rose-400">
-          {error}
-        </div>
-      )}
 
       {tasks.length > 0 && (
         <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">

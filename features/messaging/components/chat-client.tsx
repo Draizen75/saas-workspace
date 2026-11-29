@@ -70,7 +70,6 @@ export function ChatClient({
   const [sessionHiddenIds, setSessionHiddenIds] = useState<string[]>([]);
   const [content, setContent] = useState("");
   const [realtimeStatus, setRealtimeStatus] = useState<string>("CONNECTING");
-  const [error, setError] = useState<string | null>(null);
   const [pendingDelete, setPendingDelete] = useState<{
     id: string;
     isOwn: boolean;
@@ -251,7 +250,6 @@ export function ChatClient({
 
   async function sendMessage(text: string, retryTempId?: string) {
     const tempId = retryTempId ?? `optimistic-${crypto.randomUUID()}`;
-    setError(null);
 
     if (retryTempId) {
       setMessages((prev) =>
@@ -286,7 +284,10 @@ export function ChatClient({
 
       const payload = await res.json();
       if (!res.ok) {
-        setError(payload?.error?.message ?? "Failed to send message");
+        toast.error(
+          "Failed to send message",
+          payload?.error?.message ?? undefined
+        );
         setMessages((prev) =>
           prev.map((m) =>
             m.id === tempId ? { ...m, optimistic: false, failed: true } : m
@@ -318,7 +319,7 @@ export function ChatClient({
         return [...prev, { ...created, senderName }];
       });
     } catch {
-      setError("Network error while sending message");
+      toast.error("Network error", "Could not send message.");
       setMessages((prev) =>
         prev.map((m) =>
           m.id === tempId ? { ...m, optimistic: false, failed: true } : m
@@ -338,7 +339,6 @@ export function ChatClient({
     if (!pendingDelete) return;
     const { id: messageId, isOwn } = pendingDelete;
     setPendingDelete(null);
-    setError(null);
 
     const previousMessages = messages;
 
@@ -375,7 +375,6 @@ export function ChatClient({
       if (!res.ok) {
         const payload = await res.json();
         const msg = payload?.error?.message ?? "Failed to delete message";
-        setError(msg);
         toast.error("Action failed", msg);
         if (!isOwn) {
           setSessionHiddenIds((prev) => prev.filter((id) => id !== messageId));
@@ -397,7 +396,6 @@ export function ChatClient({
         }
       }
     } catch {
-      setError("Network error while deleting message");
       toast.error("Network error", "Could not delete message.");
       if (!isOwn) {
         setSessionHiddenIds((prev) => prev.filter((id) => id !== messageId));
@@ -438,12 +436,6 @@ export function ChatClient({
           </Badge>
         </div>
       </div>
-
-      {error && (
-        <div className="mx-4 mt-3 rounded-lg border border-rose-500/25 bg-rose-500/10 px-3 py-2 text-xs text-rose-700 dark:text-rose-400 sm:mx-6">
-          {error}
-        </div>
-      )}
 
       <div className="flex-1 space-y-1.5 overflow-y-auto px-4 py-4 sm:px-6">
           {visibleMessages.length === 0 ? (

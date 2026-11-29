@@ -60,8 +60,6 @@ export function ProfileForm({
   const router = useRouter();
   const { toast } = useToast();
   const [fullName, setFullName] = useState(initialFullName);
-  const [message, setMessage] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
 
   const isDedicatedSuperAdmin = isSuperAdmin && memberships.length === 0;
   const backHref = isDedicatedSuperAdmin ? "/platform" : "/workspace";
@@ -71,8 +69,7 @@ export function ProfileForm({
 
   async function handleSave(e: React.FormEvent) {
     e.preventDefault();
-    setError(null);
-    setMessage("Profile updated.");
+    toast.success("Profile updated");
 
     const supabase = createClient();
     const { error: updateErr } = await supabase
@@ -81,13 +78,10 @@ export function ProfileForm({
       .eq("id", userId);
 
     if (updateErr) {
-      setMessage(null);
-      setError(updateErr.message);
       toast.error("Could not update profile", updateErr.message);
       return;
     }
 
-    toast.success("Profile updated");
     router.refresh();
   }
 
@@ -207,17 +201,6 @@ export function ProfileForm({
                     className="font-mono text-xs"
                   />
                 </div>
-
-                {error && (
-                  <div className="rounded-lg border border-rose-500/25 bg-rose-500/10 px-3 py-2 text-xs text-rose-700 dark:text-rose-400">
-                    {error}
-                  </div>
-                )}
-                {message && (
-                  <div className="rounded-lg border border-emerald-500/25 bg-emerald-500/10 px-3 py-2 text-xs text-emerald-700 dark:text-emerald-400">
-                    {message}
-                  </div>
-                )}
 
                 <Button type="submit">Save changes</Button>
               </form>

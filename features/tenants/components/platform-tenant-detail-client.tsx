@@ -45,8 +45,6 @@ export function PlatformTenantDetailClient({
   const [tenant, setTenant] = useState<Tenant>(initialTenant);
   const [name, setName] = useState(initialTenant.name);
   const [slug, setSlug] = useState(initialTenant.slug);
-  const [message, setMessage] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
 
   const [statusDialogOpen, setStatusDialogOpen] = useState(false);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
@@ -58,8 +56,7 @@ export function PlatformTenantDetailClient({
   async function handleSave(e: React.FormEvent) {
     e.preventDefault();
     const previousTenant = tenant;
-    setError(null);
-    setMessage("Tenant details updated.");
+    toast.success("Tenant details updated");
     setTenant((prev) => ({
       ...prev,
       name: name.trim() || prev.name,
@@ -77,27 +74,24 @@ export function PlatformTenantDetailClient({
       if (!res.ok) {
         const msg = payload?.error?.message ?? "Failed to update tenant";
         setTenant(previousTenant);
-        setMessage(null);
-        setError(msg);
         toast.error("Could not update tenant", msg);
         return;
       }
 
       setTenant(payload.data as Tenant);
-      toast.success("Tenant details updated");
       router.refresh();
     } catch {
       setTenant(previousTenant);
-      setMessage(null);
-      setError("Network error while updating tenant");
       toast.error("Network error", "Could not update tenant.");
     }
   }
 
   async function handleToggleStatus() {
     const previousTenant = tenant;
-    setError(null);
     setStatusDialogOpen(false);
+    toast.success(
+      nextStatus === "suspended" ? "Organization suspended" : "Organization activated"
+    );
     setTenant((prev) => ({ ...prev, status: nextStatus }));
 
     try {
@@ -110,38 +104,36 @@ export function PlatformTenantDetailClient({
       if (!res.ok) {
         const msg = payload?.error?.message ?? "Failed to change tenant status";
         setTenant(previousTenant);
-        setError(msg);
         toast.error("Could not change status", msg);
         return;
       }
       setTenant(payload.data as Tenant);
-      toast.success(
-        nextStatus === "suspended" ? "Organization suspended" : "Organization activated"
-      );
       router.refresh();
     } catch {
       setTenant(previousTenant);
-      setError("Network error while updating status");
       toast.error("Network error", "Could not update tenant status.");
     }
   }
 
   async function handleDelete() {
     setActionLoading(true);
-    setError(null);
     try {
       const res = await fetch(`/api/platform/tenants/${tenant.id}`, {
         method: "DELETE",
       });
       const payload = await res.json();
       if (!res.ok) {
-        setError(payload?.error?.message ?? "Failed to delete tenant");
+        toast.error(
+          "Could not delete tenant",
+          payload?.error?.message ?? "Failed to delete tenant"
+        );
         return;
       }
+      toast.success("Organization deleted");
       router.push("/platform/tenants");
       router.refresh();
     } catch {
-      setError("Network error while deleting tenant");
+      toast.error("Network error", "Could not delete tenant.");
     } finally {
       setActionLoading(false);
     }
@@ -195,17 +187,6 @@ export function PlatformTenantDetailClient({
           </div>
         </div>
       </div>
-
-      {error && (
-        <div className="rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-xs text-destructive">
-          {error}
-        </div>
-      )}
-      {message && (
-        <div className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-xs text-emerald-700 dark:text-emerald-400">
-          {message}
-        </div>
-      )}
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard
