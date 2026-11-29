@@ -4,19 +4,37 @@ A multi-tenant project management and team collaboration SaaS application built 
 
 ---
 
+## Goal, Objectives & Problem Solved
+
+### Problem Statement
+Small organizations and distributed teams often rely on disconnected tools for tracking projects, assigning tasks, managing team roles, and communicating internally—or risk data leaks when multiple organizations share a single application database without strict tenant boundaries.
+
+### Project Goal
+Provide a unified, lightweight, production-minded SaaS platform where multiple organizations can manage their teams, projects, tasks, and internal conversations in one application while guaranteeing **strict tenant-level data isolation** at both the API and PostgreSQL layers.
+
+### Key Objectives
+1. **Strict Multi-Tenancy:** Ensure every organization's projects, tasks, memberships, and messages are isolated via PostgreSQL Row Level Security (RLS), composite foreign keys, and server-side membership checks.
+2. **Role-Based Access Control (RBAC):** Support per-organization `admin` and `member` roles (allowing a user to hold different roles across different organizations) alongside a separate platform-wide `super_admin` role.
+3. **Relational Data Integrity:** Prevent cross-tenant references (such as linking a task to another tenant's project or assigning a task to a non-member) directly at the PostgreSQL schema level.
+4. **Secure Backend APIs:** Validate all inputs with Zod, authenticate every request against Supabase Auth, enforce backend authorization, and return consistent HTTP status codes without leaking internal database errors.
+5. **Realtime Collaboration:** Deliver live, persisted organization messaging using Supabase Realtime (`postgres_changes`) scoped to authorized tenant members.
+
+---
+
 ## Table of Contents
 
-1. [System Architecture](#system-architecture)
-2. [Tech Stack & Key Decisions](#tech-stack--key-decisions)
-3. [Database Schema & ERD](#database-schema--erd)
-4. [Multi-Tenancy, RLS & Cross-Tenant Integrity](#multi-tenancy-rls--cross-tenant-integrity)
-5. [Roles & Permissions](#roles--permissions)
-6. [API Reference](#api-reference)
-7. [Environment Variables](#environment-variables)
-8. [Database Migrations & Seeding](#database-migrations--seeding)
-9. [Running Locally](#running-locally)
-10. [Testing](#testing)
-11. [AI Assistance Disclosure](#ai-assistance-disclosure)
+1. [Goal, Objectives & Problem Solved](#goal-objectives--problem-solved)
+2. [System Architecture](#system-architecture)
+3. [Tech Stack & Key Decisions](#tech-stack--key-decisions)
+4. [Database Schema & ERD](#database-schema--erd)
+5. [Multi-Tenancy, RLS & Cross-Tenant Integrity](#multi-tenancy-rls--cross-tenant-integrity)
+6. [Roles & Permissions](#roles--permissions)
+7. [API Reference](#api-reference)
+8. [Environment Variables](#environment-variables)
+9. [Database Migrations & Seeding](#database-migrations--seeding)
+10. [Running Locally](#running-locally)
+11. [Testing](#testing)
+12. [AI Assistance Disclosure](#ai-assistance-disclosure)
 
 ---
 
