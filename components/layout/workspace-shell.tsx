@@ -185,14 +185,16 @@ export function WorkspaceShell({
             onClick={() => setMobileOpen(false)}
           />
           <aside className="relative z-50 w-64 border-r bg-background">
-            <button
+            <Button
               type="button"
+              variant="ghost"
+              size="icon-xs"
               aria-label="Close navigation"
               onClick={() => setMobileOpen(false)}
-              className="absolute top-3 right-3 rounded-md p-1 text-muted-foreground hover:text-foreground"
+              className="absolute top-3 right-3 text-muted-foreground hover:text-foreground"
             >
               <X className="size-4" />
-            </button>
+            </Button>
             {sidebarContent}
           </aside>
         </div>

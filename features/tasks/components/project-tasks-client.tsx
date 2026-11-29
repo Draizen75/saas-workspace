@@ -7,7 +7,13 @@ import { ArrowLeft, CheckSquare, Plus, Trash2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Select } from "@/components/ui/select";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
@@ -240,28 +246,40 @@ export function ProjectTasksClient({
               <div className="space-y-1.5">
                 <Label htmlFor="task-priority">Priority</Label>
                 <Select
-                  id="task-priority"
                   value={priority}
-                  onChange={(e) => setPriority(e.target.value as TaskPriority)}
+                  onValueChange={(val) => {
+                    if (val) setPriority(val as TaskPriority);
+                  }}
                 >
-                  <option value="low">Low</option>
-                  <option value="medium">Medium</option>
-                  <option value="high">High</option>
+                  <SelectTrigger id="task-priority">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="low">Low</SelectItem>
+                    <SelectItem value="medium">Medium</SelectItem>
+                    <SelectItem value="high">High</SelectItem>
+                  </SelectContent>
                 </Select>
               </div>
               <div className="space-y-1.5">
                 <Label htmlFor="task-assignee">Assignee</Label>
                 <Select
-                  id="task-assignee"
-                  value={assignedTo}
-                  onChange={(e) => setAssignedTo(e.target.value)}
+                  value={assignedTo || "__unassigned__"}
+                  onValueChange={(val) => {
+                    setAssignedTo(val === "__unassigned__" || !val ? "" : val);
+                  }}
                 >
-                  <option value="">Unassigned</option>
-                  {members.map((m) => (
-                    <option key={m.userId} value={m.userId}>
-                      {m.label}
-                    </option>
-                  ))}
+                  <SelectTrigger id="task-assignee">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="__unassigned__">Unassigned</SelectItem>
+                    {members.map((m) => (
+                      <SelectItem key={m.userId} value={m.userId}>
+                        {m.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
                 </Select>
               </div>
               <div>
@@ -375,17 +393,23 @@ export function ProjectTasksClient({
 
                   <div className="flex items-center gap-2 shrink-0 pl-5 sm:pl-0">
                     <Select
-                      aria-label={`Status for ${task.title}`}
                       value={task.status}
                       disabled={!canUpdateStatus}
-                      onChange={(e) =>
-                        handleStatusChange(task, e.target.value as TaskStatus)
-                      }
-                      className="h-8 w-32 text-xs"
+                      onValueChange={(val) => {
+                        if (val) void handleStatusChange(task, val as TaskStatus);
+                      }}
                     >
-                      <option value="todo">To Do</option>
-                      <option value="in_progress">In Progress</option>
-                      <option value="done">Done</option>
+                      <SelectTrigger
+                        aria-label={`Status for ${task.title}`}
+                        className="h-8 w-36 text-xs"
+                      >
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="todo">To Do</SelectItem>
+                        <SelectItem value="in_progress">In Progress</SelectItem>
+                        <SelectItem value="done">Done</SelectItem>
+                      </SelectContent>
                     </Select>
 
                     {isAdmin && (

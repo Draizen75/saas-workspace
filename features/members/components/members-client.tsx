@@ -6,7 +6,13 @@ import { Trash2, UserPlus, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Select } from "@/components/ui/select";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
@@ -228,14 +234,18 @@ export function MembersClient({
               <div className="space-y-1.5">
                 <Label htmlFor="invite-role">Role</Label>
                 <Select
-                  id="invite-role"
                   value={inviteRole}
-                  onChange={(e) =>
-                    setInviteRole(e.target.value as OrganizationRole)
-                  }
+                  onValueChange={(val) => {
+                    if (val) setInviteRole(val as OrganizationRole);
+                  }}
                 >
-                  <option value="member">Member</option>
-                  <option value="admin">Admin</option>
+                  <SelectTrigger id="invite-role">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="member">Member</SelectItem>
+                    <SelectItem value="admin">Admin</SelectItem>
+                  </SelectContent>
                 </Select>
               </div>
               <div>
@@ -285,18 +295,26 @@ export function MembersClient({
                   {canManage ? (
                     <>
                       <Select
-                        aria-label={`Role for ${member.email}`}
                         value={member.role}
-                        onChange={(e) =>
-                          handleRoleChange(
-                            member,
-                            e.target.value as OrganizationRole
-                          )
-                        }
-                        className="h-8 w-28 text-xs"
+                        onValueChange={(val) => {
+                          if (val) {
+                            void handleRoleChange(
+                              member,
+                              val as OrganizationRole
+                            );
+                          }
+                        }}
                       >
-                        <option value="member">member</option>
-                        <option value="admin">admin</option>
+                        <SelectTrigger
+                          aria-label={`Role for ${member.email}`}
+                          className="h-8 w-28 text-xs"
+                        >
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="member">member</SelectItem>
+                          <SelectItem value="admin">admin</SelectItem>
+                        </SelectContent>
                       </Select>
                       <Button
                         variant="ghost"

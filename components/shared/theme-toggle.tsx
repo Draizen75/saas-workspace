@@ -65,18 +65,16 @@ export function ThemeToggle() {
               {ACCENTS.map((item) => {
                 const selected = accent === item.id;
                 return (
-                  <button
+                  <Button
                     key={item.id}
                     type="button"
+                    variant={selected ? "secondary" : "ghost"}
+                    size="sm"
                     onClick={() => {
                       setAccent(item.id);
                       setOpen(false);
                     }}
-                    className={`flex w-full items-center justify-between rounded-lg px-2 py-1.5 text-xs font-medium transition-colors ${
-                      selected
-                        ? "bg-accent text-accent-foreground"
-                        : "hover:bg-muted"
-                    }`}
+                    className="w-full justify-between px-2 text-xs font-medium"
                   >
                     <span className="flex items-center gap-2">
                       <span className={`size-2.5 rounded-full ${item.swatch}`} />
@@ -85,7 +83,7 @@ export function ThemeToggle() {
                     {selected && (
                       <span className="size-1.5 rounded-full bg-primary" />
                     )}
-                  </button>
+                  </Button>
                 );
               })}
             </div>
