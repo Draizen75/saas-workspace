@@ -15,6 +15,8 @@ import type {
 
 export interface ChatMessage extends Message {
   senderName: string;
+  optimistic?: boolean;
+  failed?: boolean;
 }
 
 function getInitials(name: string): string {
@@ -65,14 +67,12 @@ export function ChatClient({
   const [messages, setMessages] = useState<ChatMessage[]>(initialMessages);
   const [sessionHiddenIds, setSessionHiddenIds] = useState<string[]>([]);
   const [content, setContent] = useState("");
-  const [sending, setSending] = useState(false);
   const [realtimeStatus, setRealtimeStatus] = useState<string>("CONNECTING");
   const [error, setError] = useState<string | null>(null);
   const [pendingDelete, setPendingDelete] = useState<{
     id: string;
     isOwn: boolean;
   } | null>(null);
-  const [deleting, setDeleting] = useState(false);
   const bottomRef = useRef<HTMLDivElement | null>(null);
   const hiddenStorageKey = `hidden_msgs:${currentUserId}:${conversation.id}`;
 
@@ -134,15 +134,23 @@ export function ChatClient({
               if (prev.some((m) => m.id === incoming.id)) {
                 return prev;
               }
-              return [
-                ...prev,
-                {
-                  ...incoming,
-                  senderName:
-                    senderNames[incoming.sender_id] ??
-                    incoming.sender_id.slice(0, 8),
-                },
-              ];
+              const nextMsg: ChatMessage = {
+                ...incoming,
+                senderName:
+                  senderNames[incoming.sender_id] ??
+                  incoming.sender_id.slice(0, 8),
+              };
+              if (incoming.sender_id === currentUserId) {
+                const optIdx = prev.findIndex(
+                  (m) => m.optimistic && m.content === incoming.content
+                );
+                if (optIdx !== -1) {
+                  const copy = [...prev];
+                  copy[optIdx] = nextMsg;
+                  return copy;
+                }
+              }
+              return [...prev, nextMsg];
             });
           }
         )
@@ -198,15 +206,32 @@ export function ChatClient({
         void supabase.removeChannel(channel);
       }
     };
-  }, [conversation.id, senderNames]);
+  }, [conversation.id, currentUserId, senderNames]);
 
-  async function handleSend(e: React.FormEvent) {
-    e.preventDefault();
-    const trimmed = content.trim();
-    if (!trimmed) return;
-
-    setSending(true);
+  async function sendMessage(text: string, retryTempId?: string) {
+    const tempId = retryTempId ?? `optimistic-${crypto.randomUUID()}`;
     setError(null);
+
+    if (retryTempId) {
+      setMessages((prev) =>
+        prev.map((m) =>
+          m.id === retryTempId ? { ...m, optimistic: true, failed: false } : m
+        )
+      );
+    } else {
+      setContent("");
+      const optimisticMsg: ChatMessage = {
+        id: tempId,
+        tenant_id: tenantId,
+        conversation_id: conversation.id,
+        sender_id: currentUserId,
+        content: text,
+        created_at: new Date().toISOString(),
+        senderName: senderNames[currentUserId] ?? "You",
+        optimistic: true,
+      };
+      setMessages((prev) => [...prev, optimisticMsg]);
+    }
 
     try {
       const res = await fetch(
@@ -214,13 +239,18 @@ export function ChatClient({
         {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ content: trimmed }),
+          body: JSON.stringify({ content: text }),
         }
       );
 
       const payload = await res.json();
       if (!res.ok) {
         setError(payload?.error?.message ?? "Failed to send message");
+        setMessages((prev) =>
+          prev.map((m) =>
+            m.id === tempId ? { ...m, optimistic: false, failed: true } : m
+          )
+        );
         return;
       }
 
@@ -234,22 +264,68 @@ export function ChatClient({
         "You";
 
       setMessages((prev) => {
-        if (prev.some((m) => m.id === created.id)) return prev;
+        const alreadyInserted = prev.some((m) => m.id === created.id);
+        if (alreadyInserted) {
+          return prev.filter((m) => m.id !== tempId);
+        }
+        const hasTemp = prev.some((m) => m.id === tempId);
+        if (hasTemp) {
+          return prev.map((m) =>
+            m.id === tempId ? { ...created, senderName } : m
+          );
+        }
         return [...prev, { ...created, senderName }];
       });
-      setContent("");
     } catch {
       setError("Network error while sending message");
-    } finally {
-      setSending(false);
+      setMessages((prev) =>
+        prev.map((m) =>
+          m.id === tempId ? { ...m, optimistic: false, failed: true } : m
+        )
+      );
     }
+  }
+
+  function handleSend(e: React.FormEvent) {
+    e.preventDefault();
+    const trimmed = content.trim();
+    if (!trimmed || tenantStatus !== "active") return;
+    void sendMessage(trimmed);
   }
 
   async function confirmDeleteMessage() {
     if (!pendingDelete) return;
     const { id: messageId, isOwn } = pendingDelete;
-    setDeleting(true);
+    setPendingDelete(null);
     setError(null);
+
+    const previousMessages = messages;
+
+    if (!isOwn) {
+      setSessionHiddenIds((prev) =>
+        prev.includes(messageId) ? prev : [...prev, messageId]
+      );
+      try {
+        const raw = window.localStorage.getItem(hiddenStorageKey);
+        const list = raw ? (JSON.parse(raw) as string[]) : [];
+        if (!list.includes(messageId)) {
+          list.push(messageId);
+          window.localStorage.setItem(hiddenStorageKey, JSON.stringify(list));
+        }
+      } catch {
+        // Ignore localStorage quota/availability errors
+      }
+    } else {
+      const optimisticUnsentAt = new Date().toISOString();
+      setMessages((prev) =>
+        prev.map((m) =>
+          m.id === messageId
+            ? { ...m, unsent_at: optimisticUnsentAt, content: "[unsent]" }
+            : m
+        )
+      );
+    }
+
     try {
       const res = await fetch(
         `/api/tenants/${tenantId}/conversations/${conversation.id}/messages/${messageId}`,
@@ -258,44 +334,32 @@ export function ChatClient({
       if (!res.ok) {
         const payload = await res.json();
         setError(payload?.error?.message ?? "Failed to delete message");
-        return;
-      }
-
-      const payload = await res.json();
-
-      if (!isOwn) {
-        setSessionHiddenIds((prev) =>
-          prev.includes(messageId) ? prev : [...prev, messageId]
-        );
-        try {
-          const raw = window.localStorage.getItem(hiddenStorageKey);
-          const list = raw ? (JSON.parse(raw) as string[]) : [];
-          if (!list.includes(messageId)) {
-            list.push(messageId);
-            window.localStorage.setItem(hiddenStorageKey, JSON.stringify(list));
-          }
-        } catch {
-          // Ignore localStorage quota/availability errors
+        if (!isOwn) {
+          setSessionHiddenIds((prev) => prev.filter((id) => id !== messageId));
+        } else {
+          setMessages(previousMessages);
         }
-        setPendingDelete(null);
         return;
       }
 
-      const unsentAt =
-        (payload?.data?.unsent_at as string | undefined) ??
-        new Date().toISOString();
-      setMessages((prev) =>
-        prev.map((m) =>
-          m.id === messageId
-            ? { ...m, unsent_at: unsentAt, content: "[unsent]" }
-            : m
-        )
-      );
-      setPendingDelete(null);
+      if (isOwn) {
+        const payload = await res.json();
+        const unsentAt = payload?.data?.unsent_at as string | undefined;
+        if (unsentAt) {
+          setMessages((prev) =>
+            prev.map((m) =>
+              m.id === messageId ? { ...m, unsent_at: unsentAt } : m
+            )
+          );
+        }
+      }
     } catch {
       setError("Network error while deleting message");
-    } finally {
-      setDeleting(false);
+      if (!isOwn) {
+        setSessionHiddenIds((prev) => prev.filter((id) => id !== messageId));
+      } else {
+        setMessages(previousMessages);
+      }
     }
   }
 
@@ -370,7 +434,10 @@ export function ChatClient({
               const isUnsent = Boolean(msg.unsent_at);
               const author = isOwn ? "You" : msg.senderName;
               const canDelete =
-                tenantStatus === "active" && !(isOwn && isUnsent);
+                tenantStatus === "active" &&
+                !msg.optimistic &&
+                !msg.failed &&
+                !(isOwn && isUnsent);
 
               return (
                 <div key={msg.id}>
@@ -431,10 +498,12 @@ export function ChatClient({
                           </div>
                         ) : (
                           <div
-                            className={`rounded-2xl px-3.5 py-2 text-sm leading-relaxed whitespace-pre-wrap break-words ${
+                            className={`rounded-2xl px-3.5 py-2 text-sm leading-relaxed whitespace-pre-wrap break-words transition-opacity ${
                               isOwn
                                 ? "rounded-tr-xs bg-primary text-primary-foreground"
                                 : "rounded-tl-xs border border-border/70 bg-muted/45 text-foreground"
+                            } ${msg.optimistic ? "opacity-70" : ""} ${
+                              msg.failed ? "border border-rose-500/60" : ""
                             }`}
                           >
                             {msg.content}
@@ -462,6 +531,38 @@ export function ChatClient({
                           </Button>
                         )}
                       </div>
+                      {msg.optimistic && (
+                        <span className="text-[10px] text-muted-foreground">
+                          Sending...
+                        </span>
+                      )}
+                      {msg.failed && (
+                        <div className="flex items-center gap-1 text-[10px] text-rose-500">
+                          <span>Failed to send</span>
+                          <Button
+                            type="button"
+                            variant="link"
+                            size="xs"
+                            onClick={() => void sendMessage(msg.content, msg.id)}
+                            className="h-auto px-1 py-0 text-[10px] text-rose-500"
+                          >
+                            Retry
+                          </Button>
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="xs"
+                            onClick={() =>
+                              setMessages((prev) =>
+                                prev.filter((m) => m.id !== msg.id)
+                              )
+                            }
+                            className="h-auto px-1 py-0 text-[10px] text-muted-foreground hover:text-foreground"
+                          >
+                            Dismiss
+                          </Button>
+                        </div>
+                      )}
                     </div>
                   </div>
                 </div>
@@ -483,13 +584,13 @@ export function ChatClient({
             }
             value={content}
             onChange={(e) => setContent(e.target.value)}
-            disabled={tenantStatus !== "active" || sending}
+            disabled={tenantStatus !== "active"}
             className="bg-background"
           />
           <Button
             type="submit"
             size="icon"
-            disabled={tenantStatus !== "active" || sending || !content.trim()}
+            disabled={tenantStatus !== "active" || !content.trim()}
             aria-label="Send message"
           >
             <Send className="size-4" />
@@ -511,10 +612,7 @@ export function ChatClient({
         confirmLabel={
           pendingDelete?.isOwn ? "Unsend message" : "Delete for me"
         }
-        loading={deleting}
-        onCancel={() => {
-          if (!deleting) setPendingDelete(null);
-        }}
+        onCancel={() => setPendingDelete(null)}
         onConfirm={confirmDeleteMessage}
       />
     </div>
