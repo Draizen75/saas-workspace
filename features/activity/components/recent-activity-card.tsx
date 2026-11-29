@@ -159,7 +159,7 @@ export function RecentActivityCard({
               return (
                 <div
                   key={item.id}
-                  className="flex items-center justify-between gap-3 py-2.5 first:pt-0 last:pb-0"
+                  className="flex flex-col gap-1.5 py-3 first:pt-0 last:pb-0 sm:flex-row sm:items-center sm:justify-between sm:gap-3 sm:py-2.5"
                 >
                   <div className="flex min-w-0 items-center gap-2.5">
                     <Icon className="size-4 shrink-0 text-muted-foreground" />
@@ -182,7 +182,7 @@ export function RecentActivityCard({
                       )}
                     </p>
                   </div>
-                  <div className="flex shrink-0 items-center gap-2">
+                  <div className="flex shrink-0 items-center gap-2 pl-6 sm:pl-0">
                     <Badge variant={actionBadgeVariant(item.action)}>
                       {item.action.replace("_", " ")}
                     </Badge>

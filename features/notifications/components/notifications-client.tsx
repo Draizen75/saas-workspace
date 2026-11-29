@@ -222,11 +222,11 @@ export function NotificationsClient({
                 type="button"
                 variant="ghost"
                 onClick={() => handleItemClick(item)}
-                className={`flex h-auto w-full items-center justify-between gap-4 rounded-none px-5 py-3.5 text-left font-normal ${
+                className={`flex h-auto w-full flex-col items-start gap-2 rounded-none px-4 py-3 text-left font-normal sm:flex-row sm:items-center sm:justify-between sm:gap-4 sm:px-5 sm:py-3.5 ${
                   !item.read_at ? "bg-accent/35" : ""
                 }`}
               >
-                <div className="min-w-0 space-y-0.5">
+                <div className="min-w-0 w-full space-y-0.5 sm:w-auto sm:flex-1">
                   <div className="flex items-center gap-2">
                     {!item.read_at && (
                       <span className="size-2 shrink-0 rounded-full bg-primary" />

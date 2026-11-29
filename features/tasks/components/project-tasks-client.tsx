@@ -708,7 +708,7 @@ export function ProjectTasksClient({
           aria-modal="true"
           aria-labelledby="create-task-title"
         >
-          <Card className="w-full max-w-lg shadow-lg">
+          <Card className="max-h-[90dvh] w-full max-w-lg overflow-y-auto shadow-lg">
             <CardHeader className="flex flex-row items-center justify-between">
               <CardTitle id="create-task-title">New Task</CardTitle>
               <Button
@@ -831,7 +831,7 @@ export function ProjectTasksClient({
           aria-modal="true"
           aria-labelledby="edit-task-title"
         >
-          <Card className="w-full max-w-md p-6 shadow-xl">
+          <Card className="max-h-[90dvh] w-full max-w-md overflow-y-auto p-6 shadow-xl">
             <CardHeader className="flex flex-row items-center justify-between pb-1">
               <CardTitle id="edit-task-title">Edit Task</CardTitle>
               <Button

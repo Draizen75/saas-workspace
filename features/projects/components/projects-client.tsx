@@ -627,7 +627,7 @@ export function ProjectsClient({
           aria-modal="true"
           aria-labelledby="create-project-title"
         >
-          <Card className="w-full max-w-md shadow-lg">
+          <Card className="max-h-[90dvh] w-full max-w-md overflow-y-auto shadow-lg">
             <CardHeader className="flex flex-row items-center justify-between">
               <CardTitle id="create-project-title">Create Project</CardTitle>
               <Button

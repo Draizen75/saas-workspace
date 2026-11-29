@@ -381,7 +381,7 @@ export function MembersClient({
           aria-modal="true"
           aria-labelledby="invite-member-title"
         >
-          <Card className="w-full max-w-md shadow-lg">
+          <Card className="max-h-[90dvh] w-full max-w-md overflow-y-auto shadow-lg">
             <CardHeader className="flex flex-row items-center justify-between">
               <CardTitle id="invite-member-title">
                 Add Registered Member
