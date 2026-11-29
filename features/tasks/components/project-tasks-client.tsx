@@ -595,8 +595,10 @@ export function ProjectTasksClient({
         <Card className="gap-0 overflow-hidden p-0">
           <div className="divide-y divide-border/70">
             {filteredTasks.map((task) => {
+              const isPendingSync = task.id.startsWith("optimistic-");
               const canUpdateStatus =
                 tenantStatus === "active" &&
+                !isPendingSync &&
                 (role === "admin" || task.assigned_to === currentUserId);
 
               const priorityDot =
@@ -682,7 +684,7 @@ export function ProjectTasksClient({
                       </SelectContent>
                     </Select>
 
-                    {isAdmin && (
+                    {isAdmin && !isPendingSync && (
                       <>
                         <Button
                           variant="ghost"

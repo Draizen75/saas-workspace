@@ -62,12 +62,21 @@ export function ProfileForm({
 
   async function handleSave(e: React.FormEvent) {
     e.preventDefault();
+    const trimmedName = fullName.trim();
+    if (trimmedName.length < 2 || trimmedName.length > 100) {
+      toast.error(
+        "Invalid full name",
+        "Full name must be between 2 and 100 characters."
+      );
+      return;
+    }
+
     toast.success("Profile updated");
 
     const supabase = createClient();
     const { error: updateErr } = await supabase
       .from("profiles")
-      .update({ full_name: fullName.trim() })
+      .update({ full_name: trimmedName })
       .eq("id", userId);
 
     if (updateErr) {
@@ -182,6 +191,8 @@ export function ProfileForm({
                     id="profile-name"
                     value={fullName}
                     onChange={(e) => setFullName(e.target.value)}
+                    minLength={2}
+                    maxLength={100}
                     required
                   />
                 </div>

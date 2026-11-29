@@ -284,6 +284,7 @@ export function MembersClient({
             </p>
           ) : (
             filteredMembers.map((member) => {
+              const isPendingSync = member.id.startsWith("optimistic-");
               const displayName =
                 member.fullName || member.email || member.userId;
               return (
@@ -315,7 +316,7 @@ export function MembersClient({
                   </div>
 
                   <div className="flex items-center gap-2 shrink-0 pl-11 sm:pl-0">
-                    {canManage ? (
+                    {canManage && !isPendingSync ? (
                       <>
                         <Select
                           value={member.role}

@@ -453,6 +453,7 @@ export function ProjectsClient({
       ) : (
         <div className="grid gap-3 sm:grid-cols-2">
           {filteredProjects.map((project) => {
+            const isPendingSync = project.id.startsWith("optimistic-");
             const pct =
               project.totalTasks > 0
                 ? Math.round((project.doneTasks / project.totalTasks) * 100)
@@ -460,16 +461,24 @@ export function ProjectsClient({
             return (
               <Card
                 key={project.id}
-                className="justify-between transition-colors hover:border-foreground/25"
+                className={`justify-between transition-colors hover:border-foreground/25 ${
+                  isPendingSync ? "opacity-75" : ""
+                }`}
               >
                 <div className="space-y-3">
                   <div className="flex items-start justify-between gap-2">
-                    <Link
-                      href={`/workspace/${tenantId}/projects/${project.id}`}
-                      className="text-sm font-semibold tracking-tight hover:underline"
-                    >
-                      {project.name}
-                    </Link>
+                    {isPendingSync ? (
+                      <span className="text-sm font-semibold tracking-tight">
+                        {project.name}
+                      </span>
+                    ) : (
+                      <Link
+                        href={`/workspace/${tenantId}/projects/${project.id}`}
+                        className="text-sm font-semibold tracking-tight hover:underline"
+                      >
+                        {project.name}
+                      </Link>
+                    )}
                     <Badge
                       variant={
                         project.status === "active" ? "success" : "outline"
@@ -513,13 +522,19 @@ export function ProjectsClient({
                 </div>
 
                 <div className="flex items-center justify-between border-t border-border/60 pt-3">
-                  <Link
-                    href={`/workspace/${tenantId}/projects/${project.id}`}
-                    className="inline-flex items-center gap-1 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground"
-                  >
-                    Open tasks <ArrowRight className="size-3" />
-                  </Link>
-                  {canManage && (
+                  {isPendingSync ? (
+                    <span className="text-xs text-muted-foreground">
+                      Syncing...
+                    </span>
+                  ) : (
+                    <Link
+                      href={`/workspace/${tenantId}/projects/${project.id}`}
+                      className="inline-flex items-center gap-1 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground"
+                    >
+                      Open tasks <ArrowRight className="size-3" />
+                    </Link>
+                  )}
+                  {canManage && !isPendingSync && (
                     <div className="flex items-center gap-1">
                       <Button
                         variant="ghost"
