@@ -17,8 +17,18 @@ async function PlatformLayoutGuard({
     redirect("/workspace");
   }
 
+  const { count } = await ctx.supabase
+    .from("memberships")
+    .select("id", { count: "exact", head: true })
+    .eq("user_id", ctx.user.id);
+
   return (
-    <PlatformShell userEmail={ctx.user.email ?? ""}>{children}</PlatformShell>
+    <PlatformShell
+      userEmail={ctx.user.email ?? ""}
+      hasWorkspaces={Boolean(count && count > 0)}
+    >
+      {children}
+    </PlatformShell>
   );
 }
 

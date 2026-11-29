@@ -21,9 +21,11 @@ import { ThemeToggle } from "@/components/shared/theme-toggle";
 
 export function PlatformShell({
   userEmail,
+  hasWorkspaces = false,
   children,
 }: {
   userEmail: string;
+  hasWorkspaces?: boolean;
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
@@ -90,15 +92,17 @@ export function PlatformShell({
           </nav>
         </div>
 
-        <div className="border-t border-border/60 pt-4">
-          <Link
-            href="/workspace"
-            className="flex items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-[13px] font-medium text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground"
-          >
-            <ArrowLeft className="size-4 shrink-0" />
-            Workspaces
-          </Link>
-        </div>
+        {hasWorkspaces && (
+          <div className="border-t border-border/60 pt-4">
+            <Link
+              href="/workspace"
+              className="flex items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-[13px] font-medium text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground"
+            >
+              <ArrowLeft className="size-4 shrink-0" />
+              Workspaces
+            </Link>
+          </div>
+        )}
       </div>
 
       <div className="space-y-1 border-t border-border/60 pt-3">
