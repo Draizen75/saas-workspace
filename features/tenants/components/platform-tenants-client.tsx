@@ -3,12 +3,11 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Input } from "@/components/ui/input";
 import { Card } from "@/components/ui/card";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
+import { SearchInput } from "@/components/shared/search-input";
 import { useToast } from "@/components/shared/toast-provider";
 import type { PlatformTenantItem } from "@/features/tenants/lib/platform-data";
 import type { Tenant, TenantStatus } from "@/types/database";
@@ -99,15 +98,12 @@ export function PlatformTenantsClient({
             Registered Tenants ({filteredTenants.length})
           </span>
           <div className="flex flex-wrap items-center gap-2">
-            <div className="relative w-full sm:w-56">
-              <Search className="pointer-events-none absolute top-2.5 left-2.5 size-4 text-muted-foreground" />
-              <Input
-                placeholder="Search name or slug..."
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                className="pl-8"
-              />
-            </div>
+            <SearchInput
+              value={query}
+              onChange={setQuery}
+              placeholder="Search name or slug..."
+              className="w-full sm:w-56"
+            />
             {(["all", "active", "suspended"] as const).map((status) => (
               <Button
                 key={status}

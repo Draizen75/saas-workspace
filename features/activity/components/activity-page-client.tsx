@@ -2,13 +2,14 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { Activity, CheckSquare, FolderKanban, Search } from "lucide-react";
+import { Activity, CheckSquare, FolderKanban } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
+import { Card } from "@/components/ui/card";
 import { StatCard } from "@/components/shared/stat-card";
+import { SearchInput } from "@/components/shared/search-input";
+import { EmptyState } from "@/components/shared/empty-state";
 import { formatRelativeTime } from "@/lib/utils/format";
 import {
   actionBadgeVariant,
@@ -122,15 +123,11 @@ export function ActivityPageClient({
       </div>
 
       <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
-        <div className="relative w-full sm:w-64">
-          <Search className="pointer-events-none absolute top-2.5 left-2.5 size-4 text-muted-foreground" />
-          <Input
-            placeholder="Filter activity..."
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            className="pl-8"
-          />
-        </div>
+        <SearchInput
+          value={query}
+          onChange={setQuery}
+          placeholder="Filter activity..."
+        />
 
         <div className="flex items-center gap-1.5">
           {(
@@ -154,17 +151,11 @@ export function ActivityPageClient({
       </div>
 
       {filteredActivities.length === 0 ? (
-        <Card>
-          <CardContent className="py-12 text-center space-y-2">
-            <div className="mx-auto flex size-10 items-center justify-center rounded-xl border bg-muted/40">
-              <Activity className="size-5 text-muted-foreground" />
-            </div>
-            <p className="text-sm font-medium">No activity found</p>
-            <p className="text-xs text-muted-foreground">
-              Project and task operations in this workspace will appear here in real time.
-            </p>
-          </CardContent>
-        </Card>
+        <EmptyState
+          icon={Activity}
+          title="No activity found"
+          description="Project and task operations in this workspace will appear here in real time."
+        />
       ) : (
         <Card className="gap-0 overflow-hidden p-0">
           <div className="divide-y divide-border/70">

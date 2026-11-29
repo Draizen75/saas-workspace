@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Search, Shield, Trash2, UserPlus, Users, X } from "lucide-react";
+import { Shield, Trash2, UserPlus, Users, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -14,8 +14,10 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card } from "@/components/ui/card";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
+import { ModalDialog } from "@/components/shared/modal-dialog";
+import { SearchInput } from "@/components/shared/search-input";
 import { StatCard } from "@/components/shared/stat-card";
 import { useToast } from "@/components/shared/toast-provider";
 import type { OrganizationRole, TenantStatus } from "@/types/database";
@@ -235,15 +237,12 @@ export function MembersClient({
             Roster ({filteredMembers.length})
           </span>
           <div className="flex flex-wrap items-center gap-2">
-            <div className="relative w-full sm:w-52">
-              <Search className="pointer-events-none absolute top-2.5 left-2.5 size-4 text-muted-foreground" />
-              <Input
-                placeholder="Search members..."
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                className="pl-8"
-              />
-            </div>
+            <SearchInput
+              value={query}
+              onChange={setQuery}
+              placeholder="Search members..."
+              className="w-full sm:w-52"
+            />
             {(["all", "admin", "member"] as const).map((r) => (
               <Button
                 key={r}
@@ -375,76 +374,55 @@ export function MembersClient({
         onCancel={() => setRemoveTarget(null)}
       />
 
-      {canManage && showInvite && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4 backdrop-blur-xs"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="invite-member-title"
-        >
-          <Card className="max-h-[90dvh] w-full max-w-md overflow-y-auto shadow-lg">
-            <CardHeader className="flex flex-row items-center justify-between">
-              <CardTitle id="invite-member-title">
-                Add Registered Member
-              </CardTitle>
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon-xs"
-                aria-label="Close modal"
-                onClick={() => setShowInvite(false)}
-              >
-                <X className="size-4" />
-              </Button>
-            </CardHeader>
-            <CardContent>
-              <form onSubmit={handleInvite} className="space-y-4">
-                <div className="space-y-1.5">
-                  <Label htmlFor="invite-email">Registered user email</Label>
-                  <Input
-                    id="invite-email"
-                    type="email"
-                    placeholder="teammate@company.com"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    required
-                    autoFocus
-                  />
-                </div>
-                <div className="space-y-1.5">
-                  <Label htmlFor="invite-role">Role</Label>
-                  <Select
-                    value={inviteRole}
-                    onValueChange={(val) => {
-                      if (val) setInviteRole(val as OrganizationRole);
-                    }}
-                  >
-                    <SelectTrigger id="invite-role">
-                      <SelectValue>
-                        {inviteRole === "admin" ? "Admin" : "Member"}
-                      </SelectValue>
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="member">Member</SelectItem>
-                      <SelectItem value="admin">Admin</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-                <div className="flex justify-end gap-2">
-                  <Button
-                    type="button"
-                    variant="outline"
-                    onClick={() => setShowInvite(false)}
-                  >
-                    Cancel
-                  </Button>
-                  <Button type="submit">Add to Workspace</Button>
-                </div>
-              </form>
-            </CardContent>
-          </Card>
-        </div>
-      )}
+      <ModalDialog
+        open={canManage && showInvite}
+        title="Add Registered Member"
+        onClose={() => setShowInvite(false)}
+      >
+        <form onSubmit={handleInvite} className="space-y-4">
+          <div className="space-y-1.5">
+            <Label htmlFor="invite-email">Registered user email</Label>
+            <Input
+              id="invite-email"
+              type="email"
+              placeholder="teammate@company.com"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              required
+              autoFocus
+            />
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="invite-role">Role</Label>
+            <Select
+              value={inviteRole}
+              onValueChange={(val) => {
+                if (val) setInviteRole(val as OrganizationRole);
+              }}
+            >
+              <SelectTrigger id="invite-role">
+                <SelectValue>
+                  {inviteRole === "admin" ? "Admin" : "Member"}
+                </SelectValue>
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="member">Member</SelectItem>
+                <SelectItem value="admin">Admin</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="flex justify-end gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setShowInvite(false)}
+            >
+              Cancel
+            </Button>
+            <Button type="submit">Add to Workspace</Button>
+          </div>
+        </form>
+      </ModalDialog>
     </div>
   );
 }

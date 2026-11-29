@@ -9,7 +9,6 @@ import {
   FolderKanban,
   Pencil,
   Plus,
-  Search,
   Trash2,
   X,
 } from "lucide-react";
@@ -18,8 +17,11 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card } from "@/components/ui/card";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
+import { ModalDialog } from "@/components/shared/modal-dialog";
+import { SearchInput } from "@/components/shared/search-input";
+import { EmptyState } from "@/components/shared/empty-state";
 import { useToast } from "@/components/shared/toast-provider";
 import type {
   OrganizationRole,
@@ -358,15 +360,11 @@ export function ProjectsClient({
     <div className="space-y-6">
       {projects.length > 0 && (
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="relative w-full sm:w-64">
-            <Search className="pointer-events-none absolute top-2.5 left-2.5 size-4 text-muted-foreground" />
-            <Input
-              placeholder="Filter projects..."
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              className="pl-8"
-            />
-          </div>
+          <SearchInput
+            value={query}
+            onChange={setQuery}
+            placeholder="Filter projects..."
+          />
           <div className="flex flex-wrap items-center gap-1.5">
             {(["all", "active", "archived"] as const).map((status) => (
               <Button
@@ -431,25 +429,21 @@ export function ProjectsClient({
       )}
 
       {filteredProjects.length === 0 ? (
-        <Card>
-          <CardContent className="py-12 text-center space-y-2">
-            <div className="mx-auto flex size-10 items-center justify-center rounded-xl border bg-muted/40">
-              <FolderKanban className="size-5 text-muted-foreground" />
-            </div>
-            <p className="text-sm font-medium">
-              {projects.length === 0
-                ? "No projects yet"
-                : "No projects match your filter"}
-            </p>
-            <p className="text-xs text-muted-foreground">
-              {projects.length === 0
-                ? canManage
-                  ? "Click New Project to create your first initiative."
-                  : "Ask an organization administrator to create a project."
-                : "Try clearing the search or status filter."}
-            </p>
-          </CardContent>
-        </Card>
+        <EmptyState
+          icon={FolderKanban}
+          title={
+            projects.length === 0
+              ? "No projects yet"
+              : "No projects match your filter"
+          }
+          description={
+            projects.length === 0
+              ? canManage
+                ? "Click New Project to create your first initiative."
+                : "Ask an organization administrator to create a project."
+              : "Try clearing the search or status filter."
+          }
+        />
       ) : (
         <div className="grid gap-3 sm:grid-cols-2">
           {filteredProjects.map((project) => {
@@ -568,63 +562,42 @@ export function ProjectsClient({
         </div>
       )}
 
-      {editTarget && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4 backdrop-blur-xs"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="edit-project-title"
-        >
-          <Card className="w-full max-w-md p-6 shadow-xl">
-            <CardHeader className="flex flex-row items-center justify-between pb-1">
-              <CardTitle id="edit-project-title">Edit Project</CardTitle>
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon-xs"
-                onClick={() => setEditTarget(null)}
-                aria-label="Close edit modal"
-              >
-                <X className="size-4" />
-              </Button>
-            </CardHeader>
-            <CardContent>
-              <form onSubmit={handleSaveEdit} className="space-y-4">
-                <div className="space-y-1.5">
-                  <Label htmlFor="edit-proj-name">Project name</Label>
-                  <Input
-                    id="edit-proj-name"
-                    value={editName}
-                    onChange={(e) => setEditName(e.target.value)}
-                    required
-                  />
-                </div>
-                <div className="space-y-1.5">
-                  <Label htmlFor="edit-proj-desc">Description</Label>
-                  <Textarea
-                    id="edit-proj-desc"
-                    value={editDesc}
-                    onChange={(e) => setEditDesc(e.target.value)}
-                    rows={3}
-                  />
-                </div>
-                <div className="flex justify-end gap-2 pt-2">
-                  <Button
-                    type="button"
-                    variant="outline"
-                    onClick={() => setEditTarget(null)}
-                  >
-                    Cancel
-                  </Button>
-                  <Button type="submit">
-                    Save Changes
-                  </Button>
-                </div>
-              </form>
-            </CardContent>
-          </Card>
-        </div>
-      )}
+      <ModalDialog
+        open={Boolean(editTarget)}
+        title="Edit Project"
+        onClose={() => setEditTarget(null)}
+      >
+        <form onSubmit={handleSaveEdit} className="space-y-4">
+          <div className="space-y-1.5">
+            <Label htmlFor="edit-proj-name">Project name</Label>
+            <Input
+              id="edit-proj-name"
+              value={editName}
+              onChange={(e) => setEditName(e.target.value)}
+              required
+            />
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="edit-proj-desc">Description</Label>
+            <Textarea
+              id="edit-proj-desc"
+              value={editDesc}
+              onChange={(e) => setEditDesc(e.target.value)}
+              rows={3}
+            />
+          </div>
+          <div className="flex justify-end gap-2 pt-2">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setEditTarget(null)}
+            >
+              Cancel
+            </Button>
+            <Button type="submit">Save Changes</Button>
+          </div>
+        </form>
+      </ModalDialog>
 
       <ConfirmDialog
         open={Boolean(deleteTarget)}
@@ -635,64 +608,45 @@ export function ProjectsClient({
         onCancel={() => setDeleteTarget(null)}
       />
 
-      {canManage && showCreate && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4 backdrop-blur-xs"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="create-project-title"
-        >
-          <Card className="max-h-[90dvh] w-full max-w-md overflow-y-auto shadow-lg">
-            <CardHeader className="flex flex-row items-center justify-between">
-              <CardTitle id="create-project-title">Create Project</CardTitle>
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon-xs"
-                aria-label="Close modal"
-                onClick={() => setShowCreate(false)}
-              >
-                <X className="size-4" />
-              </Button>
-            </CardHeader>
-            <CardContent>
-              <form onSubmit={handleCreate} className="space-y-4">
-                <div className="space-y-1.5">
-                  <Label htmlFor="project-name">Project name</Label>
-                  <Input
-                    id="project-name"
-                    placeholder="Q4 Platform Launch"
-                    value={name}
-                    onChange={(e) => setName(e.target.value)}
-                    required
-                    autoFocus
-                  />
-                </div>
-                <div className="space-y-1.5">
-                  <Label htmlFor="project-desc">Description</Label>
-                  <Textarea
-                    id="project-desc"
-                    placeholder="Brief scope and objectives..."
-                    value={description}
-                    onChange={(e) => setDescription(e.target.value)}
-                    rows={3}
-                  />
-                </div>
-                <div className="flex justify-end gap-2">
-                  <Button
-                    type="button"
-                    variant="outline"
-                    onClick={() => setShowCreate(false)}
-                  >
-                    Cancel
-                  </Button>
-                  <Button type="submit">Create Project</Button>
-                </div>
-              </form>
-            </CardContent>
-          </Card>
-        </div>
-      )}
+      <ModalDialog
+        open={canManage && showCreate}
+        title="Create Project"
+        onClose={() => setShowCreate(false)}
+      >
+        <form onSubmit={handleCreate} className="space-y-4">
+          <div className="space-y-1.5">
+            <Label htmlFor="project-name">Project name</Label>
+            <Input
+              id="project-name"
+              placeholder="Q4 Platform Launch"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              required
+              autoFocus
+            />
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="project-desc">Description</Label>
+            <Textarea
+              id="project-desc"
+              placeholder="Brief scope and objectives..."
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              rows={3}
+            />
+          </div>
+          <div className="flex justify-end gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setShowCreate(false)}
+            >
+              Cancel
+            </Button>
+            <Button type="submit">Create Project</Button>
+          </div>
+        </form>
+      </ModalDialog>
     </div>
   );
 }

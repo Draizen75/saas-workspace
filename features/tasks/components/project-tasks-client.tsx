@@ -13,7 +13,6 @@ import {
   ListTodo,
   Pencil,
   Plus,
-  Search,
   Trash2,
   X,
 } from "lucide-react";
@@ -29,9 +28,12 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card } from "@/components/ui/card";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
+import { ModalDialog } from "@/components/shared/modal-dialog";
 import { StatCard } from "@/components/shared/stat-card";
+import { SearchInput } from "@/components/shared/search-input";
+import { EmptyState } from "@/components/shared/empty-state";
 import { useToast } from "@/components/shared/toast-provider";
 import type {
   OrganizationRole,
@@ -531,15 +533,12 @@ export function ProjectTasksClient({
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <div className="relative w-full sm:w-48">
-              <Search className="pointer-events-none absolute top-2.5 left-2.5 size-4 text-muted-foreground" />
-              <Input
-                placeholder="Search tasks..."
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                className="h-8 pl-8 text-xs"
-              />
-            </div>
+            <SearchInput
+              value={query}
+              onChange={setQuery}
+              placeholder="Search tasks..."
+              className="w-full sm:w-48"
+            />
             <Select
               value={priorityFilter}
               onValueChange={(val) => {
@@ -572,25 +571,21 @@ export function ProjectTasksClient({
       )}
 
       {filteredTasks.length === 0 ? (
-        <Card>
-          <CardContent className="py-12 text-center space-y-2">
-            <div className="mx-auto flex size-10 items-center justify-center rounded-xl border bg-muted/40">
-              <CheckSquare className="size-5 text-muted-foreground" />
-            </div>
-            <p className="text-sm font-medium">
-              {tasks.length === 0
-                ? "No tasks in this project"
-                : "No tasks match this filter"}
-            </p>
-            <p className="text-xs text-muted-foreground">
-              {tasks.length === 0
-                ? isAdmin
-                  ? "Click Add Task to create the first task."
-                  : "No tasks have been created yet."
-                : "Try selecting another filter or clearing your search."}
-            </p>
-          </CardContent>
-        </Card>
+        <EmptyState
+          icon={CheckSquare}
+          title={
+            tasks.length === 0
+              ? "No tasks in this project"
+              : "No tasks match this filter"
+          }
+          description={
+            tasks.length === 0
+              ? isAdmin
+                ? "Click Add Task to create the first task."
+                : "No tasks have been created yet."
+              : "Try selecting another filter or clearing your search."
+          }
+        />
       ) : (
         <Card className="gap-0 overflow-hidden p-0">
           <div className="divide-y divide-border/70">
@@ -721,28 +716,13 @@ export function ProjectTasksClient({
         onCancel={() => setDeleteTarget(null)}
       />
 
-      {isAdmin && showCreate && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4 backdrop-blur-xs"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="create-task-title"
-        >
-          <Card className="max-h-[90dvh] w-full max-w-lg overflow-y-auto shadow-lg">
-            <CardHeader className="flex flex-row items-center justify-between">
-              <CardTitle id="create-task-title">New Task</CardTitle>
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon-xs"
-                aria-label="Close modal"
-                onClick={() => setShowCreate(false)}
-              >
-                <X className="size-4" />
-              </Button>
-            </CardHeader>
-            <CardContent>
-              <form onSubmit={handleCreateTask} className="space-y-4">
+      <ModalDialog
+        open={isAdmin && showCreate}
+        title="New Task"
+        maxWidth="lg"
+        onClose={() => setShowCreate(false)}
+      >
+        <form onSubmit={handleCreateTask} className="space-y-4">
                 <div className="space-y-1.5">
                   <Label htmlFor="task-title">Title</Label>
                   <Input
@@ -839,33 +819,14 @@ export function ProjectTasksClient({
                   <Button type="submit">Create Task</Button>
                 </div>
               </form>
-            </CardContent>
-          </Card>
-        </div>
-      )}
+      </ModalDialog>
 
-      {editTarget && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4 backdrop-blur-xs"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="edit-task-title"
-        >
-          <Card className="max-h-[90dvh] w-full max-w-md overflow-y-auto p-6 shadow-xl">
-            <CardHeader className="flex flex-row items-center justify-between pb-1">
-              <CardTitle id="edit-task-title">Edit Task</CardTitle>
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon-xs"
-                onClick={() => setEditTarget(null)}
-                aria-label="Close edit modal"
-              >
-                <X className="size-4" />
-              </Button>
-            </CardHeader>
-            <CardContent>
-              <form onSubmit={handleSaveEdit} className="space-y-4">
+      <ModalDialog
+        open={Boolean(editTarget)}
+        title="Edit Task"
+        onClose={() => setEditTarget(null)}
+      >
+        <form onSubmit={handleSaveEdit} className="space-y-4">
                 <div className="space-y-1.5">
                   <Label htmlFor="edit-task-name">Title</Label>
                   <Input
@@ -985,10 +946,7 @@ export function ProjectTasksClient({
                   </Button>
                 </div>
               </form>
-            </CardContent>
-          </Card>
-        </div>
-      )}
+      </ModalDialog>
     </div>
   );
 }

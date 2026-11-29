@@ -9,11 +9,9 @@ import {
   FolderKanban,
   LogOut,
   Plus,
-  Search,
   Shield,
   User,
   Users,
-  X,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -22,14 +20,10 @@ import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { ThemeToggle } from "@/components/shared/theme-toggle";
 import { StatCard } from "@/components/shared/stat-card";
+import { ModalDialog } from "@/components/shared/modal-dialog";
+import { SearchInput } from "@/components/shared/search-input";
+import { EmptyState } from "@/components/shared/empty-state";
 import { getInitials } from "@/lib/utils/format";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
 import type { OrganizationRole, Tenant } from "@/types/database";
 
 export interface WorkspaceCardItem extends Tenant {
@@ -211,15 +205,11 @@ export function TenantSelectorClient({
 
         {tenants.length > 0 && (
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="relative w-full sm:w-64">
-              <Search className="pointer-events-none absolute top-2.5 left-2.5 size-4 text-muted-foreground" />
-              <Input
-                placeholder="Search organizations..."
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                className="bg-background pl-8"
-              />
-            </div>
+            <SearchInput
+              value={query}
+              onChange={setQuery}
+              placeholder="Search organizations..."
+            />
             <div className="flex items-center gap-1.5">
               {(["all", "admin", "member"] as const).map((r) => (
                 <Button
@@ -237,24 +227,20 @@ export function TenantSelectorClient({
         )}
 
         {filteredTenants.length === 0 ? (
-          <Card>
-            <CardContent className="py-14 text-center space-y-3">
-              <div className="mx-auto flex size-11 items-center justify-center rounded-xl border bg-accent/50 text-primary">
-                <Building2 className="size-5" />
-              </div>
-              <div className="space-y-1">
-                <p className="text-sm font-medium">
-                  {tenants.length === 0
-                    ? "No organizations yet"
-                    : "No organizations match your filter"}
-                </p>
-                <p className="mx-auto max-w-sm text-xs text-muted-foreground">
-                  {tenants.length === 0
-                    ? "Create your first organization workspace to start managing projects, tasks, and team chat."
-                    : "Try clearing your search or role filter."}
-                </p>
-              </div>
-              {tenants.length === 0 && (
+          <EmptyState
+            icon={Building2}
+            title={
+              tenants.length === 0
+                ? "No organizations yet"
+                : "No organizations match your filter"
+            }
+            description={
+              tenants.length === 0
+                ? "Create your first organization workspace to start managing projects, tasks, and team chat."
+                : "Try clearing your search or role filter."
+            }
+            action={
+              tenants.length === 0 ? (
                 <Button
                   size="sm"
                   className="gap-1.5"
@@ -263,9 +249,9 @@ export function TenantSelectorClient({
                   <Plus className="size-4" />
                   Create Organization
                 </Button>
-              )}
-            </CardContent>
-          </Card>
+              ) : undefined
+            }
+          />
         ) : (
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {filteredTenants.map((tenant) => (
@@ -331,84 +317,60 @@ export function TenantSelectorClient({
         )}
       </main>
 
-      {modalOpen && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4 backdrop-blur-xs"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="create-org-title"
-        >
-          <Card className="w-full max-w-md p-6 shadow-xl">
-            <CardHeader className="flex flex-row items-start justify-between gap-2 pb-1">
-              <div className="space-y-1">
-                <CardTitle id="create-org-title" className="text-base">
-                  Create Organization
-                </CardTitle>
-                <CardDescription>
-                  Start a new isolated tenant workspace. You will be its Admin.
-                </CardDescription>
-              </div>
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon-xs"
-                onClick={() => setModalOpen(false)}
-                aria-label="Close modal"
-              >
-                <X className="size-4" />
-              </Button>
-            </CardHeader>
-            <CardContent>
-              <form onSubmit={handleCreateTenant} className="space-y-4">
-                <div className="space-y-1.5">
-                  <Label htmlFor="org-name">Organization name</Label>
-                  <Input
-                    id="org-name"
-                    placeholder="Acme Studio"
-                    value={name}
-                    onChange={(e) => handleNameChange(e.target.value)}
-                    autoFocus
-                    required
-                  />
-                </div>
-                <div className="space-y-1.5">
-                  <Label htmlFor="org-slug">Workspace handle (slug)</Label>
-                  <Input
-                    id="org-slug"
-                    placeholder="acme-studio"
-                    value={slug}
-                    onChange={(e) => setSlug(e.target.value.toLowerCase())}
-                    required
-                  />
-                  <p className="text-[11px] text-muted-foreground">
-                    Unique handle: <span className="font-mono">@{slug || "acme-studio"}</span>
-                  </p>
-                </div>
+      <ModalDialog
+        open={modalOpen}
+        title="Create Organization"
+        description="Start a new isolated tenant workspace. You will be its Admin."
+        onClose={() => setModalOpen(false)}
+      >
+        <form onSubmit={handleCreateTenant} className="space-y-4">
+          <div className="space-y-1.5">
+            <Label htmlFor="org-name">Organization name</Label>
+            <Input
+              id="org-name"
+              placeholder="Acme Studio"
+              value={name}
+              onChange={(e) => handleNameChange(e.target.value)}
+              autoFocus
+              required
+            />
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="org-slug">Workspace handle (slug)</Label>
+            <Input
+              id="org-slug"
+              placeholder="acme-studio"
+              value={slug}
+              onChange={(e) => setSlug(e.target.value.toLowerCase())}
+              required
+            />
+            <p className="text-[11px] text-muted-foreground">
+              Unique handle:{" "}
+              <span className="font-mono">@{slug || "acme-studio"}</span>
+            </p>
+          </div>
 
-                {error && (
-                  <div className="rounded-lg border border-rose-500/25 bg-rose-500/10 px-3 py-2 text-xs text-rose-700 dark:text-rose-400">
-                    {error}
-                  </div>
-                )}
+          {error && (
+            <div className="rounded-lg border border-rose-500/25 bg-rose-500/10 px-3 py-2 text-xs text-rose-700 dark:text-rose-400">
+              {error}
+            </div>
+          )}
 
-                <div className="flex justify-end gap-2 pt-2">
-                  <Button
-                    type="button"
-                    variant="outline"
-                    onClick={() => setModalOpen(false)}
-                    disabled={submitting}
-                  >
-                    Cancel
-                  </Button>
-                  <Button type="submit" disabled={submitting}>
-                    {submitting ? "Creating..." : "Create Organization"}
-                  </Button>
-                </div>
-              </form>
-            </CardContent>
-          </Card>
-        </div>
-      )}
+          <div className="flex justify-end gap-2 pt-2">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setModalOpen(false)}
+              disabled={submitting}
+            >
+              Cancel
+            </Button>
+            <Button type="submit" disabled={submitting}>
+              {submitting ? "Creating..." : "Create Organization"}
+            </Button>
+          </div>
+        </form>
+      </ModalDialog>
     </div>
   );
 }

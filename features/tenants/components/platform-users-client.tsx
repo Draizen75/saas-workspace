@@ -2,12 +2,12 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Search, Shield } from "lucide-react";
+import { Shield } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Card } from "@/components/ui/card";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
+import { SearchInput } from "@/components/shared/search-input";
 import { useToast } from "@/components/shared/toast-provider";
 import type { PlatformUserItem } from "@/features/tenants/lib/platform-data";
 
@@ -96,15 +96,11 @@ export function PlatformUsersClient({
           <span className="text-xs font-semibold tracking-wider text-muted-foreground uppercase">
             Registered Users ({filteredUsers.length})
           </span>
-          <div className="relative w-full sm:w-64">
-            <Search className="pointer-events-none absolute top-2.5 left-2.5 size-4 text-muted-foreground" />
-            <Input
-              placeholder="Search user name or email..."
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              className="pl-8"
-            />
-          </div>
+          <SearchInput
+            value={query}
+            onChange={setQuery}
+            placeholder="Search user name or email..."
+          />
         </div>
         <div className="divide-y divide-border/70">
           {filteredUsers.length === 0 ? (

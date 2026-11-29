@@ -6,8 +6,9 @@ import { Bell, CheckCheck } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Card, CardContent } from "@/components/ui/card";
+import { Card } from "@/components/ui/card";
 import { StatCard } from "@/components/shared/stat-card";
+import { EmptyState } from "@/components/shared/empty-state";
 import { useToast } from "@/components/shared/toast-provider";
 import { formatRelativeTime } from "@/lib/utils/format";
 import type { AppNotification } from "@/types/database";
@@ -189,21 +190,15 @@ export function NotificationsClient({
       </div>
 
       {visibleNotifications.length === 0 ? (
-        <Card>
-          <CardContent className="py-12 text-center space-y-2">
-            <div className="mx-auto flex size-10 items-center justify-center rounded-xl border bg-muted/40">
-              <Bell className="size-5 text-muted-foreground" />
-            </div>
-            <p className="text-sm font-medium">
-              {filter === "unread"
-                ? "No unread notifications"
-                : "No notifications yet"}
-            </p>
-            <p className="text-xs text-muted-foreground">
-              Targeted updates like task assignments and status changes will appear here.
-            </p>
-          </CardContent>
-        </Card>
+        <EmptyState
+          icon={Bell}
+          title={
+            filter === "unread"
+              ? "No unread notifications"
+              : "No notifications yet"
+          }
+          description="Targeted updates like task assignments and status changes will appear here."
+        />
       ) : (
         <Card className="gap-0 overflow-hidden p-0">
           <div className="divide-y divide-border/70">
