@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import { loadPlatformData } from "@/features/tenants/lib/platform-data";
 import { PlatformUsersClient } from "@/features/tenants/components/platform-users-client";
-import { ListPageSkeleton } from "@/components/shared/page-skeletons";
+import { PlatformListSkeleton } from "@/components/shared/page-skeletons";
 
 export const instant = false;
 
@@ -17,7 +17,7 @@ async function PlatformUsersLoader() {
 
 export default function PlatformUsersPage() {
   return (
-    <Suspense fallback={<ListPageSkeleton rows={5} />}>
+    <Suspense fallback={<PlatformListSkeleton rows={5} />}>
       <PlatformUsersLoader />
     </Suspense>
   );

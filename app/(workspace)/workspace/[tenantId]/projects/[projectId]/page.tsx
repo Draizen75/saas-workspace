@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { requirePageTenantMember } from "@/lib/authorization/page-guard";
-import { ListPageSkeleton } from "@/components/shared/page-skeletons";
+import { ProjectTasksSkeleton } from "@/components/shared/page-skeletons";
 import {
   ProjectTasksClient,
   type MemberOption,
@@ -67,7 +67,7 @@ export default function ProjectDetailsPage({
   params: Promise<{ tenantId: string; projectId: string }>;
 }) {
   return (
-    <Suspense fallback={<ListPageSkeleton rows={5} />}>
+    <Suspense fallback={<ProjectTasksSkeleton />}>
       <ProjectDetailsLoader params={params} />
     </Suspense>
   );

@@ -5,7 +5,7 @@ import {
   ProfileForm,
   type ProfileMembershipItem,
 } from "@/features/authentication/components/profile-form";
-import { FormPageSkeleton } from "@/components/shared/page-skeletons";
+import { ProfileSkeleton } from "@/components/shared/page-skeletons";
 import type { OrganizationRole, TenantStatus } from "@/types/database";
 
 export const instant = false;
@@ -59,13 +59,7 @@ async function ProfileLoader() {
 
 export default function ProfilePage() {
   return (
-    <Suspense
-      fallback={
-        <div className="mx-auto max-w-4xl px-4 py-10 sm:px-6">
-          <FormPageSkeleton />
-        </div>
-      }
-    >
+    <Suspense fallback={<ProfileSkeleton />}>
       <ProfileLoader />
     </Suspense>
   );
