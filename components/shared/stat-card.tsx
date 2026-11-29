@@ -27,14 +27,14 @@ export function StatCard({
           : "h-full"
       }
     >
-      <CardHeader className="flex flex-row items-center justify-between pb-1">
-        <CardTitle className="text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">
+      <CardHeader className="flex flex-row items-center justify-between gap-2 pb-1">
+        <CardTitle className="min-w-0 truncate text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">
           {label}
         </CardTitle>
         <Icon className={`size-4 shrink-0 ${iconClassName}`} />
       </CardHeader>
       <CardContent>
-        <div className="text-2xl font-semibold tracking-tight tabular-nums">
+        <div className="text-xl font-semibold tracking-tight tabular-nums sm:text-2xl">
           {value}
         </div>
         {sub && <p className="mt-0.5 text-xs text-muted-foreground">{sub}</p>}

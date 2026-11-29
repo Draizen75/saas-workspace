@@ -35,7 +35,7 @@ export function OverviewContentSkeleton({ cards = 4 }: { cards?: number }) {
   return (
     <div className="space-y-6">
       <div
-        className={`grid gap-4 sm:grid-cols-2 ${
+        className={`grid grid-cols-2 gap-3 sm:gap-4 ${
           cards === 4 ? "lg:grid-cols-4" : "lg:grid-cols-3"
         }`}
       >
@@ -77,7 +77,7 @@ export function ListContentSkeleton({
   return (
     <div className="space-y-6">
       <div
-        className={`grid gap-4 sm:grid-cols-2 ${
+        className={`grid grid-cols-2 gap-3 sm:gap-4 ${
           cards === 4 ? "lg:grid-cols-4" : "lg:grid-cols-3"
         }`}
       >
@@ -125,7 +125,7 @@ export function DashboardSkeleton({ cards = 3 }: { cards?: number }) {
         <Skeleton className="h-4 w-72 max-w-full" />
       </div>
       <div
-        className={`grid gap-4 sm:grid-cols-2 ${
+        className={`grid grid-cols-2 gap-3 sm:gap-4 ${
           cards === 4 ? "lg:grid-cols-4" : "lg:grid-cols-3"
         }`}
       >
