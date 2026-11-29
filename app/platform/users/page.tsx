@@ -5,8 +5,13 @@ import { PlatformUsersClient } from "@/features/tenants/components/platform-user
 export const instant = false;
 
 async function PlatformUsersLoader() {
-  const { users } = await loadPlatformData();
-  return <PlatformUsersClient initialUsers={users} />;
+  const { users, currentUserId } = await loadPlatformData();
+  return (
+    <PlatformUsersClient
+      initialUsers={users}
+      currentUserId={currentUserId}
+    />
+  );
 }
 
 export default function PlatformUsersPage() {
