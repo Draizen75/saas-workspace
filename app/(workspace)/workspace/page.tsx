@@ -46,6 +46,10 @@ async function WorkspaceSelectorLoader() {
     })
     .filter((item): item is Tenant & { role: OrganizationRole } => item !== null);
 
+  if (current.isSuperAdmin && tenants.length === 0) {
+    redirect("/platform");
+  }
+
   return (
     <TenantSelectorClient
       initialTenants={tenants}
