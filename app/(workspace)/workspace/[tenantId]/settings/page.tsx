@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { requirePageTenantMember } from "@/lib/authorization/page-guard";
+import { FormPageSkeleton } from "@/components/shared/page-skeletons";
 import { TenantSettingsForm } from "@/features/tenants/components/tenant-settings-form";
 
 async function SettingsLoader({
@@ -18,11 +19,7 @@ export default function TenantSettingsPage({
   params: Promise<{ tenantId: string }>;
 }) {
   return (
-    <Suspense
-      fallback={
-        <div className="text-sm text-muted-foreground">Loading settings...</div>
-      }
-    >
+    <Suspense fallback={<FormPageSkeleton />}>
       <SettingsLoader params={params} />
     </Suspense>
   );

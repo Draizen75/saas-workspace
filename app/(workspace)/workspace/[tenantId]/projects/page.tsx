@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { requirePageTenantMember } from "@/lib/authorization/page-guard";
+import { ListPageSkeleton } from "@/components/shared/page-skeletons";
 import { ProjectsClient } from "@/features/projects/components/projects-client";
 import type { Project } from "@/types/database";
 
@@ -33,11 +34,7 @@ export default function ProjectsPage({
   params: Promise<{ tenantId: string }>;
 }) {
   return (
-    <Suspense
-      fallback={
-        <div className="text-sm text-muted-foreground">Loading projects...</div>
-      }
-    >
+    <Suspense fallback={<ListPageSkeleton rows={4} />}>
       <ProjectsLoader params={params} />
     </Suspense>
   );

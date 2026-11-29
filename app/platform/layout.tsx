@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { requireSuperAdmin } from "@/lib/authorization/rbac";
 import { PlatformShell } from "@/components/layout/platform-shell";
+import { ShellSkeleton } from "@/components/shared/page-skeletons";
 
 export const instant = false;
 
@@ -38,13 +39,7 @@ export default function PlatformLayout({
   children: React.ReactNode;
 }) {
   return (
-    <Suspense
-      fallback={
-        <div className="flex min-h-screen items-center justify-center text-sm text-muted-foreground">
-          Loading platform console...
-        </div>
-      }
-    >
+    <Suspense fallback={<ShellSkeleton />}>
       <PlatformLayoutGuard>{children}</PlatformLayoutGuard>
     </Suspense>
   );

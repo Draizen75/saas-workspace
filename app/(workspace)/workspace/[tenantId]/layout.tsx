@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import { getCurrentUserProfile } from "@/lib/auth/session";
 import { requirePageTenantMember } from "@/lib/authorization/page-guard";
 import { WorkspaceShell } from "@/components/layout/workspace-shell";
+import { ShellSkeleton } from "@/components/shared/page-skeletons";
 
 export const instant = false;
 
@@ -37,13 +38,7 @@ export default function TenantLayout({
   params: Promise<{ tenantId: string }>;
 }) {
   return (
-    <Suspense
-      fallback={
-        <div className="flex min-h-screen items-center justify-center text-sm text-muted-foreground">
-          Loading workspace...
-        </div>
-      }
-    >
+    <Suspense fallback={<ShellSkeleton />}>
       <TenantLayoutGuard params={params}>{children}</TenantLayoutGuard>
     </Suspense>
   );

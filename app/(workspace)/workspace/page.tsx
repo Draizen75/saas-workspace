@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { getCurrentUserProfile } from "@/lib/auth/session";
+import { WorkspaceSelectorSkeleton } from "@/components/shared/page-skeletons";
 import {
   TenantSelectorClient,
   type WorkspaceCardItem,
@@ -89,13 +90,7 @@ async function WorkspaceSelectorLoader() {
 
 export default function WorkspacePage() {
   return (
-    <Suspense
-      fallback={
-        <div className="flex min-h-screen items-center justify-center text-sm text-muted-foreground">
-          Loading workspaces...
-        </div>
-      }
-    >
+    <Suspense fallback={<WorkspaceSelectorSkeleton />}>
       <WorkspaceSelectorLoader />
     </Suspense>
   );

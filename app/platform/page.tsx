@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import Link from "next/link";
+import { DashboardSkeleton } from "@/components/shared/page-skeletons";
 import {
   ArrowRight,
   Building2,
@@ -176,11 +177,7 @@ async function PlatformOverviewLoader() {
 
 export default function PlatformOverviewPage() {
   return (
-    <Suspense
-      fallback={
-        <div className="text-sm text-muted-foreground">Loading overview...</div>
-      }
-    >
+    <Suspense fallback={<DashboardSkeleton cards={4} />}>
       <PlatformOverviewLoader />
     </Suspense>
   );

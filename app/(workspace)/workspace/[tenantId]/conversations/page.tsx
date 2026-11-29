@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { requirePageTenantMember } from "@/lib/authorization/page-guard";
+import { ChatSkeleton } from "@/components/shared/page-skeletons";
 import {
   ChatClient,
   type ChatMessage,
@@ -76,13 +77,7 @@ export default function ConversationsPage({
   params: Promise<{ tenantId: string }>;
 }) {
   return (
-    <Suspense
-      fallback={
-        <div className="text-sm text-muted-foreground">
-          Loading conversation...
-        </div>
-      }
-    >
+    <Suspense fallback={<ChatSkeleton />}>
       <ConversationsLoader params={params} />
     </Suspense>
   );

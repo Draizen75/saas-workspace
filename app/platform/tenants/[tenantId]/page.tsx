@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { loadPlatformTenantDetail } from "@/features/tenants/lib/platform-data";
 import { PlatformTenantDetailClient } from "@/features/tenants/components/platform-tenant-detail-client";
+import { DashboardSkeleton } from "@/components/shared/page-skeletons";
 
 export const instant = false;
 
@@ -27,13 +28,7 @@ export default function PlatformTenantDetailPage({
   params: Promise<{ tenantId: string }>;
 }) {
   return (
-    <Suspense
-      fallback={
-        <div className="text-sm text-muted-foreground">
-          Loading tenant details...
-        </div>
-      }
-    >
+    <Suspense fallback={<DashboardSkeleton cards={4} />}>
       <TenantDetailLoader params={params} />
     </Suspense>
   );

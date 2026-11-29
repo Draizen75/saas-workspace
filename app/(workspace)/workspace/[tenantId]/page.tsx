@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import Link from "next/link";
+import { DashboardSkeleton } from "@/components/shared/page-skeletons";
 import {
   ArrowRight,
   CheckSquare,
@@ -304,13 +305,7 @@ export default function TenantDashboardPage({
   params: Promise<{ tenantId: string }>;
 }) {
   return (
-    <Suspense
-      fallback={
-        <div className="text-sm text-muted-foreground">
-          Loading dashboard...
-        </div>
-      }
-    >
+    <Suspense fallback={<DashboardSkeleton cards={3} />}>
       <DashboardContent params={params} />
     </Suspense>
   );

@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { requirePageTenantMember } from "@/lib/authorization/page-guard";
+import { ListPageSkeleton } from "@/components/shared/page-skeletons";
 import {
   MembersClient,
   type MemberItem,
@@ -57,11 +58,7 @@ export default function MembersPage({
   params: Promise<{ tenantId: string }>;
 }) {
   return (
-    <Suspense
-      fallback={
-        <div className="text-sm text-muted-foreground">Loading members...</div>
-      }
-    >
+    <Suspense fallback={<ListPageSkeleton rows={4} />}>
       <MembersLoader params={params} />
     </Suspense>
   );

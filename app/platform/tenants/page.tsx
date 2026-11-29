@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { loadPlatformData } from "@/features/tenants/lib/platform-data";
 import { PlatformTenantsClient } from "@/features/tenants/components/platform-tenants-client";
+import { ListPageSkeleton } from "@/components/shared/page-skeletons";
 
 export const instant = false;
 
@@ -11,11 +12,7 @@ async function PlatformTenantsLoader() {
 
 export default function PlatformTenantsPage() {
   return (
-    <Suspense
-      fallback={
-        <div className="text-sm text-muted-foreground">Loading tenants...</div>
-      }
-    >
+    <Suspense fallback={<ListPageSkeleton rows={5} />}>
       <PlatformTenantsLoader />
     </Suspense>
   );
