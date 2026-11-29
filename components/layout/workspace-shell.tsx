@@ -225,17 +225,12 @@ export function WorkspaceShell({
           </div>
           <div className="flex shrink-0 items-center gap-2">
             <ThemeToggle />
-            <Badge
-              variant={tenant.status === "active" ? "success" : "destructive"}
-            >
-              <span
-                className={cn(
-                  "size-1.5 rounded-full",
-                  tenant.status === "active" ? "bg-emerald-500" : "bg-rose-500"
-                )}
-              />
-              {tenant.status}
-            </Badge>
+            {tenant.status === "suspended" && (
+              <Badge variant="destructive">
+                <span className="size-1.5 rounded-full bg-rose-500" />
+                {tenant.status}
+              </Badge>
+            )}
             <Badge variant={role === "admin" ? "default" : "secondary"}>
               {role}
             </Badge>
