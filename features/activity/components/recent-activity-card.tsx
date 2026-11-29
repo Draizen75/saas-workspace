@@ -127,9 +127,17 @@ export function RecentActivityCard({
             <Activity className="size-4" />
             Recent Activity
           </span>
-          <Badge variant="outline" className="tabular-nums">
-            Live
-          </Badge>
+          <div className="flex items-center gap-2.5">
+            <Badge variant="outline" className="tabular-nums">
+              Live
+            </Badge>
+            <Link
+              href={`/workspace/${tenantId}/activity`}
+              className="text-xs font-medium text-muted-foreground hover:text-foreground"
+            >
+              View all
+            </Link>
+          </div>
         </CardTitle>
         <CardDescription>
           Real-time log of project and task operations in this workspace.
