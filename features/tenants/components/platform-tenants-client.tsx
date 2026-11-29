@@ -11,6 +11,7 @@ import {
   PauseCircle,
   Search,
   Shield,
+  Users,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -20,17 +21,32 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import type { Tenant, TenantStatus } from "@/types/database";
 
+export interface PlatformTenantItem extends Tenant {
+  memberCount: number;
+}
+
+export interface PlatformUserItem {
+  id: string;
+  email: string;
+  fullName: string;
+  createdAt: string;
+  orgCount: number;
+}
+
 export function PlatformTenantsClient({
   initialTenants,
+  initialUsers,
 }: {
-  initialTenants: Tenant[];
+  initialTenants: PlatformTenantItem[];
+  initialUsers: PlatformUserItem[];
 }) {
   const router = useRouter();
-  const [tenants, setTenants] = useState<Tenant[]>(initialTenants);
+  const [tenants, setTenants] = useState<PlatformTenantItem[]>(initialTenants);
   const [query, setQuery] = useState("");
+  const [userQuery, setUserQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<"all" | TenantStatus>("all");
   const [target, setTarget] = useState<{
-    tenant: Tenant;
+    tenant: PlatformTenantItem;
     nextStatus: TenantStatus;
   } | null>(null);
   const [updating, setUpdating] = useState(false);
@@ -47,6 +63,16 @@ export function PlatformTenantsClient({
       t.name.toLowerCase().includes(q) ||
       t.slug.toLowerCase().includes(q) ||
       t.id.toLowerCase().includes(q)
+    );
+  });
+
+  const filteredUsers = initialUsers.filter((u) => {
+    const q = userQuery.trim().toLowerCase();
+    if (!q) return true;
+    return (
+      u.fullName.toLowerCase().includes(q) ||
+      u.email.toLowerCase().includes(q) ||
+      u.id.toLowerCase().includes(q)
     );
   });
 
@@ -77,7 +103,9 @@ export function PlatformTenantsClient({
 
       setTenants((prev) =>
         prev.map((t) =>
-          t.id === target.tenant.id ? (payload.data as Tenant) : t
+          t.id === target.tenant.id
+            ? { ...(payload.data as Tenant), memberCount: t.memberCount }
+            : t
         )
       );
       setTarget(null);
@@ -123,11 +151,11 @@ export function PlatformTenantsClient({
             Platform Governance
           </h1>
           <p className="text-sm text-muted-foreground">
-            Monitor all registered organizations and manage tenant status.
+            Monitor all registered organizations, member counts, and platform users.
           </p>
         </div>
 
-        <div className="grid gap-4 sm:grid-cols-3">
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <Card>
             <CardHeader className="flex flex-row items-center justify-between pb-1">
               <CardTitle className="text-sm font-medium text-muted-foreground">
@@ -159,6 +187,19 @@ export function PlatformTenantsClient({
             </CardHeader>
             <CardContent>
               <div className="text-2xl font-semibold">{suspendedCount}</div>
+            </CardContent>
+          </Card>
+          <Card>
+            <CardHeader className="flex flex-row items-center justify-between pb-1">
+              <CardTitle className="text-sm font-medium text-muted-foreground">
+                Registered Users
+              </CardTitle>
+              <Users className="size-4 text-muted-foreground" />
+            </CardHeader>
+            <CardContent>
+              <div className="text-2xl font-semibold">
+                {initialUsers.length}
+              </div>
             </CardContent>
           </Card>
         </div>
@@ -216,7 +257,7 @@ export function PlatformTenantsClient({
                     className="flex flex-col justify-between gap-3 py-3 first:pt-0 last:pb-0 sm:flex-row sm:items-center"
                   >
                     <div className="min-w-0">
-                      <div className="flex items-center gap-2">
+                      <div className="flex flex-wrap items-center gap-2">
                         <p className="truncate font-medium">{tenant.name}</p>
                         <Badge
                           variant={
@@ -226,6 +267,10 @@ export function PlatformTenantsClient({
                           }
                         >
                           {tenant.status}
+                        </Badge>
+                        <Badge variant="outline">
+                          {tenant.memberCount}{" "}
+                          {tenant.memberCount === 1 ? "member" : "members"}
                         </Badge>
                       </div>
                       <p className="truncate text-xs text-muted-foreground">
@@ -245,6 +290,54 @@ export function PlatformTenantsClient({
                   </div>
                 );
               })
+            )}
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader className="gap-4 sm:flex-row sm:items-center sm:justify-between">
+            <CardTitle>
+              Global Users ({filteredUsers.length})
+            </CardTitle>
+            <div className="relative w-full sm:w-64">
+              <Search className="pointer-events-none absolute top-2.5 left-2.5 size-4 text-muted-foreground" />
+              <Input
+                placeholder="Search user name or email..."
+                value={userQuery}
+                onChange={(e) => setUserQuery(e.target.value)}
+                className="pl-8"
+              />
+            </div>
+          </CardHeader>
+          <CardContent className="divide-y">
+            {filteredUsers.length === 0 ? (
+              <p className="py-8 text-center text-sm text-muted-foreground">
+                No users match your search.
+              </p>
+            ) : (
+              filteredUsers.map((u) => (
+                <div
+                  key={u.id}
+                  className="flex flex-col justify-between gap-2 py-3 first:pt-0 last:pb-0 sm:flex-row sm:items-center"
+                >
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-medium">
+                      {u.fullName || u.email || u.id}
+                    </p>
+                    <p className="truncate text-xs text-muted-foreground">
+                      {u.email || "No email"} · {u.id}
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-2 shrink-0">
+                    <Badge variant="secondary">
+                      {u.orgCount} {u.orgCount === 1 ? "org" : "orgs"}
+                    </Badge>
+                    <span className="text-xs text-muted-foreground">
+                      Joined {new Date(u.createdAt).toLocaleDateString()}
+                    </span>
+                  </div>
+                </div>
+              ))
             )}
           </CardContent>
         </Card>
