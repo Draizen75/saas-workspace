@@ -156,7 +156,7 @@ export function PlatformShell({
       {/* Main Content */}
       <div className="flex min-w-0 flex-1 flex-col bg-background">
         <header className="sticky top-0 z-20 flex h-12 items-center justify-between border-b border-border/70 bg-background/95 px-4 backdrop-blur-xs sm:px-6">
-          <div className="flex items-center gap-2">
+          <div className="flex shrink-0 items-center gap-2">
             <Button
               variant="ghost"
               size="icon-sm"
@@ -170,7 +170,7 @@ export function PlatformShell({
               Platform Administration
             </span>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex shrink-0 items-center gap-2">
             <ThemeToggle />
             <Badge>super_admin</Badge>
           </div>

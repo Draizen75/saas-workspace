@@ -225,7 +225,7 @@ export function ProjectTasksClient({
           <CardContent>
             <form
               onSubmit={handleCreateTask}
-              className="grid gap-3 sm:grid-cols-4 sm:items-end"
+              className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 sm:items-end"
             >
               <div className="space-y-1.5 sm:col-span-2">
                 <Label htmlFor="task-title">Title</Label>

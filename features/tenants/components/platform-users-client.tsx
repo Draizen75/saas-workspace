@@ -141,7 +141,7 @@ export function PlatformUsersClient({
                       </p>
                     </div>
                   </div>
-                  <div className="flex items-center gap-2 shrink-0 pl-11 sm:pl-0">
+                  <div className="flex flex-wrap items-center gap-2 shrink-0 pl-11 sm:pl-0">
                     <Badge variant="secondary" className="tabular-nums">
                       {u.orgCount} {u.orgCount === 1 ? "org" : "orgs"}
                     </Badge>

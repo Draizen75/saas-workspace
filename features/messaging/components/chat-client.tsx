@@ -156,7 +156,7 @@ export function ChatClient({
   }
 
   return (
-    <div className="flex h-[calc(100vh-8rem)] flex-col gap-4">
+    <div className="flex h-[calc(100dvh-7.5rem)] min-h-[420px] flex-col gap-4 sm:h-[calc(100dvh-8.5rem)]">
       <div className="flex items-start justify-between gap-2">
         <div>
           <h1 className="flex items-center gap-1.5 text-2xl font-semibold tracking-[-0.02em]">

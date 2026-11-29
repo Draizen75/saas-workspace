@@ -215,7 +215,7 @@ export function WorkspaceShell({
               {tenant.name}
             </span>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex shrink-0 items-center gap-2">
             <ThemeToggle />
             <Badge
               variant={tenant.status === "active" ? "success" : "destructive"}
