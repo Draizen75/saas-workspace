@@ -1,7 +1,10 @@
 import { Suspense } from "react";
 import { requirePageTenantMember } from "@/lib/authorization/page-guard";
 import { ListPageSkeleton } from "@/components/shared/page-skeletons";
-import { ProjectsClient } from "@/features/projects/components/projects-client";
+import {
+  ProjectsClient,
+  type ProjectWithCounts,
+} from "@/features/projects/components/projects-client";
 import type { Project } from "@/types/database";
 
 async function ProjectsLoader({
@@ -12,18 +15,43 @@ async function ProjectsLoader({
   const { tenantId } = await params;
   const { supabase, tenant, role } = await requirePageTenantMember(tenantId);
 
-  const { data } = await supabase
-    .from("projects")
-    .select("*")
-    .eq("tenant_id", tenantId)
-    .order("created_at", { ascending: false });
+  const [{ data: projectRows }, { data: taskRows }] = await Promise.all([
+    supabase
+      .from("projects")
+      .select("*")
+      .eq("tenant_id", tenantId)
+      .order("created_at", { ascending: false }),
+    supabase
+      .from("tasks")
+      .select("project_id, status")
+      .eq("tenant_id", tenantId),
+  ]);
+
+  const counts = new Map<string, { total: number; done: number }>();
+  for (const t of taskRows ?? []) {
+    const cur = counts.get(t.project_id) ?? { total: 0, done: 0 };
+    cur.total += 1;
+    if (t.status === "done") cur.done += 1;
+    counts.set(t.project_id, cur);
+  }
+
+  const projects: ProjectWithCounts[] = ((projectRows ?? []) as Project[]).map(
+    (p) => {
+      const c = counts.get(p.id) ?? { total: 0, done: 0 };
+      return {
+        ...p,
+        totalTasks: c.total,
+        doneTasks: c.done,
+      };
+    }
+  );
 
   return (
     <ProjectsClient
       tenantId={tenantId}
       tenantStatus={tenant.status}
       role={role}
-      initialProjects={(data ?? []) as Project[]}
+      initialProjects={projects}
     />
   );
 }

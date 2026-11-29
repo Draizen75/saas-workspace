@@ -22,6 +22,7 @@ async function MembersLoader({
       `
       id,
       user_id,
+      created_at,
       role:roles ( name ),
       profile:profiles ( email, full_name )
     `
@@ -38,6 +39,7 @@ async function MembersLoader({
       email: profObj?.email ?? "",
       fullName: profObj?.full_name ?? "",
       role: (roleObj?.name as OrganizationRole) ?? "member",
+      createdAt: m.created_at,
     };
   });
 

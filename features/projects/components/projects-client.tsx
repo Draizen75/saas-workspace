@@ -3,7 +3,15 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowRight, FolderKanban, Plus, Search, Trash2, X } from "lucide-react";
+import {
+  ArrowRight,
+  FolderKanban,
+  Pencil,
+  Plus,
+  Search,
+  Trash2,
+  X,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -18,6 +26,11 @@ import type {
   TenantStatus,
 } from "@/types/database";
 
+export interface ProjectWithCounts extends Project {
+  totalTasks: number;
+  doneTasks: number;
+}
+
 export function ProjectsClient({
   tenantId,
   tenantStatus,
@@ -27,10 +40,11 @@ export function ProjectsClient({
   tenantId: string;
   tenantStatus: TenantStatus;
   role: OrganizationRole;
-  initialProjects: Project[];
+  initialProjects: ProjectWithCounts[];
 }) {
   const router = useRouter();
-  const [projects, setProjects] = useState<Project[]>(initialProjects);
+  const [projects, setProjects] =
+    useState<ProjectWithCounts[]>(initialProjects);
   const [showCreate, setShowCreate] = useState(false);
   const [query, setQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<"all" | ProjectStatus>("all");
@@ -38,7 +52,15 @@ export function ProjectsClient({
   const [description, setDescription] = useState("");
   const [creating, setCreating] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [deleteTarget, setDeleteTarget] = useState<Project | null>(null);
+
+  const [editTarget, setEditTarget] = useState<ProjectWithCounts | null>(null);
+  const [editName, setEditName] = useState("");
+  const [editDesc, setEditDesc] = useState("");
+  const [savingEdit, setSavingEdit] = useState(false);
+
+  const [deleteTarget, setDeleteTarget] = useState<ProjectWithCounts | null>(
+    null
+  );
   const [deleting, setDeleting] = useState(false);
 
   const canManage = role === "admin" && tenantStatus === "active";
@@ -71,7 +93,11 @@ export function ProjectsClient({
         return;
       }
 
-      setProjects((prev) => [payload.data as Project, ...prev]);
+      const created = payload.data as Project;
+      setProjects((prev) => [
+        { ...created, totalTasks: 0, doneTasks: 0 },
+        ...prev,
+      ]);
       setName("");
       setDescription("");
       setShowCreate(false);
@@ -83,7 +109,51 @@ export function ProjectsClient({
     }
   }
 
-  async function handleToggleStatus(project: Project) {
+  function openEditModal(project: ProjectWithCounts) {
+    setError(null);
+    setEditTarget(project);
+    setEditName(project.name);
+    setEditDesc(project.description);
+  }
+
+  async function handleSaveEdit(e: React.FormEvent) {
+    e.preventDefault();
+    if (!editTarget) return;
+    setSavingEdit(true);
+    setError(null);
+
+    try {
+      const res = await fetch(
+        `/api/tenants/${tenantId}/projects/${editTarget.id}`,
+        {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ name: editName, description: editDesc }),
+        }
+      );
+      const payload = await res.json();
+      if (!res.ok) {
+        setError(payload?.error?.message ?? "Failed to update project");
+        return;
+      }
+      const updated = payload.data as Project;
+      setProjects((prev) =>
+        prev.map((p) =>
+          p.id === editTarget.id
+            ? { ...updated, totalTasks: p.totalTasks, doneTasks: p.doneTasks }
+            : p
+        )
+      );
+      setEditTarget(null);
+      router.refresh();
+    } catch {
+      setError("Network error while updating project");
+    } finally {
+      setSavingEdit(false);
+    }
+  }
+
+  async function handleToggleStatus(project: ProjectWithCounts) {
     setError(null);
     const nextStatus = project.status === "active" ? "archived" : "active";
     try {
@@ -100,8 +170,13 @@ export function ProjectsClient({
         setError(payload?.error?.message ?? "Failed to update project status");
         return;
       }
+      const updated = payload.data as Project;
       setProjects((prev) =>
-        prev.map((p) => (p.id === project.id ? (payload.data as Project) : p))
+        prev.map((p) =>
+          p.id === project.id
+            ? { ...updated, totalTasks: p.totalTasks, doneTasks: p.doneTasks }
+            : p
+        )
       );
       router.refresh();
     } catch {
@@ -264,72 +339,163 @@ export function ProjectsClient({
         </Card>
       ) : (
         <div className="grid gap-3 sm:grid-cols-2">
-          {filteredProjects.map((project) => (
-            <Card
-              key={project.id}
-              className="justify-between transition-colors hover:border-foreground/25"
-            >
-              <div className="space-y-2">
-                <div className="flex items-start justify-between gap-2">
+          {filteredProjects.map((project) => {
+            const pct =
+              project.totalTasks > 0
+                ? Math.round((project.doneTasks / project.totalTasks) * 100)
+                : 0;
+            return (
+              <Card
+                key={project.id}
+                className="justify-between transition-colors hover:border-foreground/25"
+              >
+                <div className="space-y-3">
+                  <div className="flex items-start justify-between gap-2">
+                    <Link
+                      href={`/workspace/${tenantId}/projects/${project.id}`}
+                      className="text-sm font-semibold tracking-tight hover:underline"
+                    >
+                      {project.name}
+                    </Link>
+                    <Badge
+                      variant={
+                        project.status === "active" ? "success" : "outline"
+                      }
+                    >
+                      <span
+                        className={`size-1.5 rounded-full ${
+                          project.status === "active"
+                            ? "bg-emerald-500"
+                            : "bg-muted-foreground"
+                        }`}
+                      />
+                      {project.status}
+                    </Badge>
+                  </div>
+
+                  {project.description ? (
+                    <p className="line-clamp-2 text-xs leading-relaxed text-muted-foreground">
+                      {project.description}
+                    </p>
+                  ) : (
+                    <p className="text-xs text-muted-foreground/60">
+                      No description provided
+                    </p>
+                  )}
+
+                  <div className="space-y-1.5">
+                    <div className="flex items-center justify-between text-[11px] text-muted-foreground tabular-nums">
+                      <span>
+                        {project.doneTasks} / {project.totalTasks} tasks done
+                      </span>
+                      <span>{pct}%</span>
+                    </div>
+                    <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted">
+                      <div
+                        className="h-full rounded-full bg-primary transition-all"
+                        style={{ width: `${pct}%` }}
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                <div className="flex items-center justify-between border-t border-border/60 pt-3">
                   <Link
                     href={`/workspace/${tenantId}/projects/${project.id}`}
-                    className="text-sm font-semibold tracking-tight hover:underline"
+                    className="inline-flex items-center gap-1 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground"
                   >
-                    {project.name}
+                    Open tasks <ArrowRight className="size-3" />
                   </Link>
-                  <Badge
-                    variant={project.status === "active" ? "success" : "outline"}
-                  >
-                    <span
-                      className={`size-1.5 rounded-full ${
-                        project.status === "active"
-                          ? "bg-emerald-500"
-                          : "bg-muted-foreground"
-                      }`}
-                    />
-                    {project.status}
-                  </Badge>
+                  {canManage && (
+                    <div className="flex items-center gap-1">
+                      <Button
+                        variant="ghost"
+                        size="icon-xs"
+                        onClick={() => openEditModal(project)}
+                        aria-label={`Edit ${project.name}`}
+                      >
+                        <Pencil className="size-3.5 text-muted-foreground" />
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="xs"
+                        onClick={() => handleToggleStatus(project)}
+                      >
+                        {project.status === "active" ? "Archive" : "Reopen"}
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="icon-xs"
+                        onClick={() => setDeleteTarget(project)}
+                        aria-label={`Delete ${project.name}`}
+                      >
+                        <Trash2 className="size-3.5 text-destructive" />
+                      </Button>
+                    </div>
+                  )}
                 </div>
-                {project.description ? (
-                  <p className="line-clamp-2 text-xs leading-relaxed text-muted-foreground">
-                    {project.description}
-                  </p>
-                ) : (
-                  <p className="text-xs text-muted-foreground/60">
-                    No description provided
-                  </p>
-                )}
-              </div>
+              </Card>
+            );
+          })}
+        </div>
+      )}
 
-              <div className="flex items-center justify-between border-t border-border/60 pt-3">
-                <Link
-                  href={`/workspace/${tenantId}/projects/${project.id}`}
-                  className="inline-flex items-center gap-1 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground"
-                >
-                  Open tasks <ArrowRight className="size-3" />
-                </Link>
-                {canManage && (
-                  <div className="flex items-center gap-1">
-                    <Button
-                      variant="ghost"
-                      size="xs"
-                      onClick={() => handleToggleStatus(project)}
-                    >
-                      {project.status === "active" ? "Archive" : "Reopen"}
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      size="icon-xs"
-                      onClick={() => setDeleteTarget(project)}
-                      aria-label={`Delete ${project.name}`}
-                    >
-                      <Trash2 className="size-3.5 text-destructive" />
-                    </Button>
-                  </div>
-                )}
-              </div>
-            </Card>
-          ))}
+      {editTarget && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4 backdrop-blur-xs"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="edit-project-title"
+        >
+          <Card className="w-full max-w-md p-6 shadow-xl">
+            <CardHeader className="flex flex-row items-center justify-between pb-1">
+              <CardTitle id="edit-project-title">Edit Project</CardTitle>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon-xs"
+                onClick={() => setEditTarget(null)}
+                aria-label="Close edit modal"
+              >
+                <X className="size-4" />
+              </Button>
+            </CardHeader>
+            <CardContent>
+              <form onSubmit={handleSaveEdit} className="space-y-4">
+                <div className="space-y-1.5">
+                  <Label htmlFor="edit-proj-name">Project name</Label>
+                  <Input
+                    id="edit-proj-name"
+                    value={editName}
+                    onChange={(e) => setEditName(e.target.value)}
+                    required
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="edit-proj-desc">Description</Label>
+                  <Textarea
+                    id="edit-proj-desc"
+                    value={editDesc}
+                    onChange={(e) => setEditDesc(e.target.value)}
+                    rows={3}
+                  />
+                </div>
+                <div className="flex justify-end gap-2 pt-2">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => setEditTarget(null)}
+                    disabled={savingEdit}
+                  >
+                    Cancel
+                  </Button>
+                  <Button type="submit" disabled={savingEdit}>
+                    {savingEdit ? "Saving..." : "Save Changes"}
+                  </Button>
+                </div>
+              </form>
+            </CardContent>
+          </Card>
         </div>
       )}
 

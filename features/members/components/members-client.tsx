@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Trash2, UserPlus, X } from "lucide-react";
+import { Search, Shield, Trash2, UserPlus, Users, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -16,6 +16,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
+import { StatCard } from "@/components/shared/stat-card";
 import type { OrganizationRole, TenantStatus } from "@/types/database";
 
 export interface MemberItem {
@@ -24,6 +25,7 @@ export interface MemberItem {
   email: string;
   fullName: string;
   role: OrganizationRole;
+  createdAt?: string;
 }
 
 function getInitials(label: string): string {
@@ -49,6 +51,8 @@ export function MembersClient({
 }) {
   const router = useRouter();
   const [members, setMembers] = useState<MemberItem[]>(initialMembers);
+  const [query, setQuery] = useState("");
+  const [roleFilter, setRoleFilter] = useState<"all" | OrganizationRole>("all");
   const [showInvite, setShowInvite] = useState(false);
   const [email, setEmail] = useState("");
   const [inviteRole, setInviteRole] = useState<OrganizationRole>("member");
@@ -58,6 +62,20 @@ export function MembersClient({
   const [removing, setRemoving] = useState(false);
 
   const canManage = currentRole === "admin" && tenantStatus === "active";
+
+  const adminCount = members.filter((m) => m.role === "admin").length;
+  const memberCount = members.filter((m) => m.role === "member").length;
+
+  const filteredMembers = members.filter((m) => {
+    if (roleFilter !== "all" && m.role !== roleFilter) return false;
+    const q = query.trim().toLowerCase();
+    if (!q) return true;
+    return (
+      m.fullName.toLowerCase().includes(q) ||
+      m.email.toLowerCase().includes(q) ||
+      m.userId.toLowerCase().includes(q)
+    );
+  });
 
   async function handleInvite(e: React.FormEvent) {
     e.preventDefault();
@@ -86,6 +104,7 @@ export function MembersClient({
           (m: {
             id: string;
             user_id: string;
+            created_at?: string;
             role: { name: OrganizationRole } | { name: OrganizationRole }[];
             profile:
               | { email: string | null; full_name: string }
@@ -101,6 +120,7 @@ export function MembersClient({
               email: profObj?.email ?? "",
               fullName: profObj?.full_name ?? "",
               role: roleObj?.name ?? "member",
+              createdAt: m.created_at,
             };
           }
         );
@@ -204,6 +224,17 @@ export function MembersClient({
         )}
       </div>
 
+      <div className="grid gap-4 sm:grid-cols-3">
+        <StatCard label="Total Members" value={members.length} icon={Users} />
+        <StatCard
+          label="Admins"
+          value={adminCount}
+          icon={Shield}
+          iconClassName="text-primary"
+        />
+        <StatCard label="Members" value={memberCount} icon={Users} />
+      </div>
+
       {error && (
         <div className="rounded-lg border border-rose-500/25 bg-rose-500/10 px-3 py-2 text-xs text-rose-700 dark:text-rose-400">
           {error}
@@ -251,7 +282,12 @@ export function MembersClient({
                 </Select>
               </div>
               <div>
-                <Button type="submit" size="sm" disabled={inviting} className="w-full">
+                <Button
+                  type="submit"
+                  size="sm"
+                  disabled={inviting}
+                  className="w-full"
+                >
                   {inviting ? "Adding..." : "Add to Workspace"}
                 </Button>
               </div>
@@ -261,85 +297,118 @@ export function MembersClient({
       )}
 
       <Card className="gap-0 overflow-hidden p-0">
-        <div className="flex items-center justify-between border-b border-border/70 px-5 py-3.5">
+        <div className="flex flex-col justify-between gap-3 border-b border-border/70 px-5 py-3.5 sm:flex-row sm:items-center">
           <span className="text-xs font-semibold tracking-wider text-muted-foreground uppercase">
-            Roster ({members.length})
+            Roster ({filteredMembers.length})
           </span>
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="relative w-full sm:w-52">
+              <Search className="pointer-events-none absolute top-2.5 left-2.5 size-4 text-muted-foreground" />
+              <Input
+                placeholder="Search members..."
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                className="pl-8"
+              />
+            </div>
+            {(["all", "admin", "member"] as const).map((r) => (
+              <Button
+                key={r}
+                type="button"
+                size="xs"
+                variant={roleFilter === r ? "default" : "outline"}
+                onClick={() => setRoleFilter(r)}
+              >
+                {r === "all" ? "All" : r === "admin" ? "Admins" : "Members"}
+              </Button>
+            ))}
+          </div>
         </div>
         <div className="divide-y divide-border/70">
-          {members.map((member) => {
-            const displayName = member.fullName || member.email || member.userId;
-            return (
-              <div
-                key={member.id}
-                className="flex flex-col justify-between gap-3 px-5 py-3.5 sm:flex-row sm:items-center"
-              >
-                <div className="flex min-w-0 items-center gap-3">
-                  <div className="flex size-8 shrink-0 items-center justify-center rounded-full bg-secondary text-[11px] font-semibold text-secondary-foreground">
-                    {getInitials(displayName)}
+          {filteredMembers.length === 0 ? (
+            <p className="py-10 text-center text-sm text-muted-foreground">
+              No members match your filter.
+            </p>
+          ) : (
+            filteredMembers.map((member) => {
+              const displayName =
+                member.fullName || member.email || member.userId;
+              return (
+                <div
+                  key={member.id}
+                  className="flex flex-col justify-between gap-3 px-5 py-3.5 sm:flex-row sm:items-center"
+                >
+                  <div className="flex min-w-0 items-center gap-3">
+                    <div className="flex size-8 shrink-0 items-center justify-center rounded-full bg-secondary text-[11px] font-semibold text-secondary-foreground">
+                      {getInitials(displayName)}
+                    </div>
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-medium">
+                        {displayName}
+                        {member.userId === currentUserId && (
+                          <span className="ml-2 text-xs text-muted-foreground">
+                            (You)
+                          </span>
+                        )}
+                      </p>
+                      <p className="truncate text-xs text-muted-foreground">
+                        {member.email}
+                        {member.createdAt &&
+                          ` · Joined ${new Date(
+                            member.createdAt
+                          ).toLocaleDateString()}`}
+                      </p>
+                    </div>
                   </div>
-                  <div className="min-w-0">
-                    <p className="truncate text-sm font-medium">
-                      {displayName}
-                      {member.userId === currentUserId && (
-                        <span className="ml-2 text-xs text-muted-foreground">
-                          (You)
-                        </span>
-                      )}
-                    </p>
-                    <p className="truncate text-xs text-muted-foreground">
-                      {member.email}
-                    </p>
-                  </div>
-                </div>
 
-                <div className="flex items-center gap-2 shrink-0 pl-11 sm:pl-0">
-                  {canManage ? (
-                    <>
-                      <Select
-                        value={member.role}
-                        onValueChange={(val) => {
-                          if (val) {
-                            void handleRoleChange(
-                              member,
-                              val as OrganizationRole
-                            );
-                          }
-                        }}
-                      >
-                        <SelectTrigger
-                          aria-label={`Role for ${member.email}`}
-                          className="h-8 w-28 text-xs"
+                  <div className="flex items-center gap-2 shrink-0 pl-11 sm:pl-0">
+                    {canManage ? (
+                      <>
+                        <Select
+                          value={member.role}
+                          onValueChange={(val) => {
+                            if (val) {
+                              void handleRoleChange(
+                                member,
+                                val as OrganizationRole
+                              );
+                            }
+                          }}
                         >
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="member">member</SelectItem>
-                          <SelectItem value="admin">admin</SelectItem>
-                        </SelectContent>
-                      </Select>
-                      <Button
-                        variant="ghost"
-                        size="icon-sm"
-                        onClick={() => setRemoveTarget(member)}
-                        aria-label={`Remove ${member.email}`}
+                          <SelectTrigger
+                            aria-label={`Role for ${member.email}`}
+                            className="h-8 w-28 text-xs"
+                          >
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="member">member</SelectItem>
+                            <SelectItem value="admin">admin</SelectItem>
+                          </SelectContent>
+                        </Select>
+                        <Button
+                          variant="ghost"
+                          size="icon-sm"
+                          onClick={() => setRemoveTarget(member)}
+                          aria-label={`Remove ${member.email}`}
+                        >
+                          <Trash2 className="size-3.5 text-destructive" />
+                        </Button>
+                      </>
+                    ) : (
+                      <Badge
+                        variant={
+                          member.role === "admin" ? "default" : "secondary"
+                        }
                       >
-                        <Trash2 className="size-3.5 text-destructive" />
-                      </Button>
-                    </>
-                  ) : (
-                    <Badge
-                      variant={
-                        member.role === "admin" ? "default" : "secondary"
-                      }
-                    >
-                      {member.role}
-                    </Badge>
-                  )}
+                        {member.role}
+                      </Badge>
+                    )}
+                  </div>
                 </div>
-              </div>
-            );
-          })}
+              );
+            })
+          )}
         </div>
       </Card>
 

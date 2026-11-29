@@ -13,7 +13,8 @@ async function ConversationsLoader({
   params: Promise<{ tenantId: string }>;
 }) {
   const { tenantId } = await params;
-  const { supabase, tenant, user } = await requirePageTenantMember(tenantId);
+  const { supabase, tenant, user, role } =
+    await requirePageTenantMember(tenantId);
 
   const [{ data: conversation }, { data: memberships }] = await Promise.all([
     supabase
@@ -65,6 +66,8 @@ async function ConversationsLoader({
       tenantStatus={tenant.status}
       conversation={conversation as Conversation}
       currentUserId={user.id}
+      currentRole={role}
+      memberCount={memberships?.length ?? 0}
       initialMessages={initialMessages}
       senderNames={senderNames}
     />

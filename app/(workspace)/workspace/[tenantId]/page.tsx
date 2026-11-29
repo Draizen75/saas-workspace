@@ -1,8 +1,8 @@
 import { Suspense } from "react";
 import Link from "next/link";
-import { DashboardSkeleton } from "@/components/shared/page-skeletons";
 import {
   ArrowRight,
+  CheckCircle2,
   CheckSquare,
   FolderKanban,
   MessageSquare,
@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import { requirePageTenantMember } from "@/lib/authorization/page-guard";
 import { StatCard } from "@/components/shared/stat-card";
+import { DashboardSkeleton } from "@/components/shared/page-skeletons";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -36,6 +37,7 @@ async function DashboardContent({
     { count: projectCount },
     { count: taskCount },
     { count: openTaskCount },
+    { count: doneTaskCount },
     { count: memberCount },
     { data: recentProjects },
     { data: myTasks },
@@ -53,6 +55,11 @@ async function DashboardContent({
       .select("id", { count: "exact", head: true })
       .eq("tenant_id", tenantId)
       .neq("status", "done"),
+    supabase
+      .from("tasks")
+      .select("id", { count: "exact", head: true })
+      .eq("tenant_id", tenantId)
+      .eq("status", "done"),
     supabase
       .from("memberships")
       .select("id", { count: "exact", head: true })
@@ -73,6 +80,11 @@ async function DashboardContent({
       .limit(5),
   ]);
 
+  const totalTasks = taskCount ?? 0;
+  const completedTasks = doneTaskCount ?? 0;
+  const completionPct =
+    totalTasks > 0 ? Math.round((completedTasks / totalTasks) * 100) : 0;
+
   const stats = [
     {
       label: "Projects",
@@ -83,9 +95,17 @@ async function DashboardContent({
     {
       label: "Open Tasks",
       value: openTaskCount ?? 0,
-      sub: `${taskCount ?? 0} total`,
+      sub: `${totalTasks} total`,
       href: `/workspace/${tenantId}/projects`,
       icon: CheckSquare,
+    },
+    {
+      label: "Completed",
+      value: completedTasks,
+      sub: `${completionPct}% done`,
+      href: `/workspace/${tenantId}/projects`,
+      icon: CheckCircle2,
+      iconClassName: "text-emerald-600",
     },
     {
       label: "Members",
@@ -141,7 +161,7 @@ async function DashboardContent({
         )}
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-3">
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {stats.map((stat) => (
           <StatCard
             key={stat.label}
@@ -149,6 +169,7 @@ async function DashboardContent({
             value={stat.value}
             sub={stat.sub}
             icon={stat.icon}
+            iconClassName={stat.iconClassName}
             href={stat.href}
           />
         ))}
@@ -162,7 +183,9 @@ async function DashboardContent({
                 <CheckSquare className="size-4" />
                 My Open Tasks
               </span>
-              <Badge variant="outline">{assignedTasks.length}</Badge>
+              <Badge variant="outline" className="tabular-nums">
+                {assignedTasks.length}
+              </Badge>
             </CardTitle>
             <CardDescription>
               Tasks currently assigned to you across this organization.
@@ -174,7 +197,7 @@ async function DashboardContent({
                 No open tasks assigned to you right now.
               </p>
             ) : (
-              <div className="divide-y">
+              <div className="divide-y divide-border/70">
                 {assignedTasks.map((task) => (
                   <Link
                     key={task.id}
@@ -231,7 +254,7 @@ async function DashboardContent({
                 No projects created yet.
               </p>
             ) : (
-              <div className="divide-y">
+              <div className="divide-y divide-border/70">
                 {projectsList.map((proj) => (
                   <Link
                     key={proj.id}
@@ -295,7 +318,7 @@ export default function TenantDashboardPage({
   params: Promise<{ tenantId: string }>;
 }) {
   return (
-    <Suspense fallback={<DashboardSkeleton cards={3} />}>
+    <Suspense fallback={<DashboardSkeleton cards={4} />}>
       <DashboardContent params={params} />
     </Suspense>
   );

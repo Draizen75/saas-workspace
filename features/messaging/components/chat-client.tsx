@@ -1,13 +1,18 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Hash, Send } from "lucide-react";
+import { Hash, Send, Trash2, Users } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
-import type { Conversation, Message, TenantStatus } from "@/types/database";
+import type {
+  Conversation,
+  Message,
+  OrganizationRole,
+  TenantStatus,
+} from "@/types/database";
 
 export interface ChatMessage extends Message {
   senderName: string;
@@ -41,6 +46,8 @@ export function ChatClient({
   tenantStatus,
   conversation,
   currentUserId,
+  currentRole,
+  memberCount,
   initialMessages,
   senderNames,
 }: {
@@ -48,6 +55,8 @@ export function ChatClient({
   tenantStatus: TenantStatus;
   conversation: Conversation;
   currentUserId: string;
+  currentRole: OrganizationRole;
+  memberCount: number;
   initialMessages: ChatMessage[];
   senderNames: Record<string, string>;
 }) {
@@ -106,6 +115,21 @@ export function ChatClient({
                 },
               ];
             });
+          }
+        )
+        .on(
+          "postgres_changes",
+          {
+            event: "DELETE",
+            schema: "public",
+            table: "messages",
+            filter: `conversation_id=eq.${conversation.id}`,
+          },
+          (payload) => {
+            const deletedId = (payload.old as { id?: string })?.id;
+            if (deletedId) {
+              setMessages((prev) => prev.filter((m) => m.id !== deletedId));
+            }
           }
         )
         .subscribe((status) => {
@@ -170,9 +194,27 @@ export function ChatClient({
     }
   }
 
+  async function handleDeleteMessage(messageId: string) {
+    setError(null);
+    try {
+      const res = await fetch(
+        `/api/tenants/${tenantId}/conversations/${conversation.id}/messages/${messageId}`,
+        { method: "DELETE" }
+      );
+      if (!res.ok) {
+        const payload = await res.json();
+        setError(payload?.error?.message ?? "Failed to delete message");
+        return;
+      }
+      setMessages((prev) => prev.filter((m) => m.id !== messageId));
+    } catch {
+      setError("Network error while deleting message");
+    }
+  }
+
   return (
     <div className="flex h-[calc(100dvh-7.5rem)] min-h-[420px] flex-col gap-4 sm:h-[calc(100dvh-8.5rem)]">
-      <div className="flex items-start justify-between gap-2">
+      <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
           <h1 className="flex items-center gap-0.5 text-2xl font-semibold tracking-[-0.02em]">
             <Hash className="size-5 text-muted-foreground" />
@@ -182,18 +224,24 @@ export function ChatClient({
             Organization-wide realtime channel persisted in PostgreSQL.
           </p>
         </div>
-        <Badge
-          variant={realtimeStatus === "SUBSCRIBED" ? "success" : "secondary"}
-        >
-          <span
-            className={`size-1.5 rounded-full ${
-              realtimeStatus === "SUBSCRIBED"
-                ? "bg-emerald-500 animate-pulse"
-                : "bg-muted-foreground"
-            }`}
-          />
-          {realtimeStatus === "SUBSCRIBED" ? "Live" : realtimeStatus}
-        </Badge>
+        <div className="flex items-center gap-2">
+          <Badge variant="outline" className="tabular-nums">
+            <Users className="size-3" />
+            {memberCount} {memberCount === 1 ? "member" : "members"}
+          </Badge>
+          <Badge
+            variant={realtimeStatus === "SUBSCRIBED" ? "success" : "secondary"}
+          >
+            <span
+              className={`size-1.5 rounded-full ${
+                realtimeStatus === "SUBSCRIBED"
+                  ? "bg-emerald-500 animate-pulse"
+                  : "bg-muted-foreground"
+              }`}
+            />
+            {realtimeStatus === "SUBSCRIBED" ? "Live" : realtimeStatus}
+          </Badge>
+        </div>
       </div>
 
       {error && (
@@ -234,6 +282,9 @@ export function ChatClient({
 
               const isOwn = msg.sender_id === currentUserId;
               const author = isOwn ? "You" : msg.senderName;
+              const canDelete =
+                tenantStatus === "active" &&
+                (isOwn || currentRole === "admin");
 
               return (
                 <div key={msg.id}>
@@ -248,7 +299,7 @@ export function ChatClient({
                   )}
 
                   <div
-                    className={`flex items-start gap-2.5 ${
+                    className={`group flex items-start gap-2.5 ${
                       isOwn ? "flex-row-reverse" : ""
                     } ${isGrouped ? "mt-0.5" : "mt-3"}`}
                   >
@@ -278,13 +329,31 @@ export function ChatClient({
                         </span>
                       )}
                       <div
-                        className={`rounded-2xl px-3.5 py-2 text-sm leading-relaxed whitespace-pre-wrap break-words ${
-                          isOwn
-                            ? "rounded-tr-xs bg-primary text-primary-foreground"
-                            : "rounded-tl-xs border border-border/70 bg-muted/45 text-foreground"
+                        className={`flex items-center gap-1.5 ${
+                          isOwn ? "flex-row-reverse" : ""
                         }`}
                       >
-                        {msg.content}
+                        <div
+                          className={`rounded-2xl px-3.5 py-2 text-sm leading-relaxed whitespace-pre-wrap break-words ${
+                            isOwn
+                              ? "rounded-tr-xs bg-primary text-primary-foreground"
+                              : "rounded-tl-xs border border-border/70 bg-muted/45 text-foreground"
+                          }`}
+                        >
+                          {msg.content}
+                        </div>
+                        {canDelete && (
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon-xs"
+                            onClick={() => handleDeleteMessage(msg.id)}
+                            aria-label="Delete message"
+                            className="opacity-0 transition-opacity group-hover:opacity-100 focus:opacity-100"
+                          >
+                            <Trash2 className="size-3 text-muted-foreground hover:text-destructive" />
+                          </Button>
+                        )}
                       </div>
                     </div>
                   </div>
