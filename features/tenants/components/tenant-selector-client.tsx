@@ -21,6 +21,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { ThemeToggle } from "@/components/shared/theme-toggle";
+import { StatCard } from "@/components/shared/stat-card";
 import {
   Card,
   CardContent,
@@ -196,45 +197,23 @@ export function TenantSelectorClient({
         </div>
 
         <div className="grid gap-4 sm:grid-cols-3">
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between pb-1">
-              <CardTitle className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
-                Total Workspaces
-              </CardTitle>
-              <Building2 className="size-4 text-primary" />
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-semibold tabular-nums">
-                {tenants.length}
-              </div>
-            </CardContent>
-          </Card>
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between pb-1">
-              <CardTitle className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
-                Admin Role
-              </CardTitle>
-              <Shield className="size-4 text-primary" />
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-semibold tabular-nums">
-                {adminCount}
-              </div>
-            </CardContent>
-          </Card>
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between pb-1">
-              <CardTitle className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
-                Member Role
-              </CardTitle>
-              <Users className="size-4 text-muted-foreground" />
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-semibold tabular-nums">
-                {memberCount}
-              </div>
-            </CardContent>
-          </Card>
+          <StatCard
+            label="Total Workspaces"
+            value={tenants.length}
+            icon={Building2}
+            iconClassName="text-primary"
+          />
+          <StatCard
+            label="Admin Role"
+            value={adminCount}
+            icon={Shield}
+            iconClassName="text-primary"
+          />
+          <StatCard
+            label="Member Role"
+            value={memberCount}
+            icon={Users}
+          />
         </div>
 
         {tenants.length > 0 && (

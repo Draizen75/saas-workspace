@@ -9,6 +9,7 @@ import {
   Users,
 } from "lucide-react";
 import { loadPlatformData } from "@/features/tenants/lib/platform-data";
+import { StatCard } from "@/components/shared/stat-card";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
@@ -25,7 +26,7 @@ async function PlatformOverviewLoader() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-semibold tracking-tight">
+        <h1 className="text-2xl font-semibold tracking-[-0.02em]">
           Platform Overview
         </h1>
         <p className="text-sm text-muted-foreground">
@@ -34,61 +35,32 @@ async function PlatformOverviewLoader() {
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <Link href="/platform/tenants">
-          <Card className="transition-colors hover:border-foreground/30">
-            <CardHeader className="flex flex-row items-center justify-between pb-1">
-              <CardTitle className="text-sm font-medium text-muted-foreground">
-                Total Tenants
-              </CardTitle>
-              <Building2 className="size-4 text-muted-foreground" />
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-semibold">{tenants.length}</div>
-            </CardContent>
-          </Card>
-        </Link>
-
-        <Link href="/platform/tenants">
-          <Card className="transition-colors hover:border-foreground/30">
-            <CardHeader className="flex flex-row items-center justify-between pb-1">
-              <CardTitle className="text-sm font-medium text-muted-foreground">
-                Active
-              </CardTitle>
-              <CheckCircle2 className="size-4 text-emerald-600" />
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-semibold">{activeCount}</div>
-            </CardContent>
-          </Card>
-        </Link>
-
-        <Link href="/platform/tenants">
-          <Card className="transition-colors hover:border-foreground/30">
-            <CardHeader className="flex flex-row items-center justify-between pb-1">
-              <CardTitle className="text-sm font-medium text-muted-foreground">
-                Suspended
-              </CardTitle>
-              <PauseCircle className="size-4 text-destructive" />
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-semibold">{suspendedCount}</div>
-            </CardContent>
-          </Card>
-        </Link>
-
-        <Link href="/platform/users">
-          <Card className="transition-colors hover:border-foreground/30">
-            <CardHeader className="flex flex-row items-center justify-between pb-1">
-              <CardTitle className="text-sm font-medium text-muted-foreground">
-                Global Users
-              </CardTitle>
-              <Users className="size-4 text-muted-foreground" />
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-semibold">{users.length}</div>
-            </CardContent>
-          </Card>
-        </Link>
+        <StatCard
+          label="Total Tenants"
+          value={tenants.length}
+          icon={Building2}
+          href="/platform/tenants"
+        />
+        <StatCard
+          label="Active"
+          value={activeCount}
+          icon={CheckCircle2}
+          iconClassName="text-emerald-600"
+          href="/platform/tenants"
+        />
+        <StatCard
+          label="Suspended"
+          value={suspendedCount}
+          icon={PauseCircle}
+          iconClassName="text-destructive"
+          href="/platform/tenants"
+        />
+        <StatCard
+          label="Global Users"
+          value={users.length}
+          icon={Users}
+          href="/platform/users"
+        />
       </div>
 
       <div className="grid gap-4 lg:grid-cols-2">

@@ -23,6 +23,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
+import { StatCard } from "@/components/shared/stat-card";
 import type {
   PlatformTenantMemberItem,
   PlatformTenantMetrics,
@@ -141,7 +142,7 @@ export function PlatformTenantDetailClient({
         <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
           <div>
             <div className="flex items-center gap-2">
-              <h1 className="text-2xl font-semibold tracking-tight">
+              <h1 className="text-2xl font-semibold tracking-[-0.02em]">
                 {tenant.name}
               </h1>
               <Badge
@@ -188,50 +189,26 @@ export function PlatformTenantDetailClient({
       )}
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between pb-1">
-            <CardTitle className="text-sm font-medium text-muted-foreground">
-              Members
-            </CardTitle>
-            <Users className="size-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-semibold">{metrics.memberCount}</div>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between pb-1">
-            <CardTitle className="text-sm font-medium text-muted-foreground">
-              Projects
-            </CardTitle>
-            <FolderKanban className="size-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-semibold">{metrics.projectCount}</div>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between pb-1">
-            <CardTitle className="text-sm font-medium text-muted-foreground">
-              Tasks
-            </CardTitle>
-            <CheckSquare className="size-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-semibold">{metrics.taskCount}</div>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between pb-1">
-            <CardTitle className="text-sm font-medium text-muted-foreground">
-              Messages
-            </CardTitle>
-            <MessageSquare className="size-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-semibold">{metrics.messageCount}</div>
-          </CardContent>
-        </Card>
+        <StatCard
+          label="Members"
+          value={metrics.memberCount}
+          icon={Users}
+        />
+        <StatCard
+          label="Projects"
+          value={metrics.projectCount}
+          icon={FolderKanban}
+        />
+        <StatCard
+          label="Tasks"
+          value={metrics.taskCount}
+          icon={CheckSquare}
+        />
+        <StatCard
+          label="Messages"
+          value={metrics.messageCount}
+          icon={MessageSquare}
+        />
       </div>
 
       <div className="grid gap-6 lg:grid-cols-2">

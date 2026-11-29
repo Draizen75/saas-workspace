@@ -11,6 +11,7 @@ import {
   Users,
 } from "lucide-react";
 import { requirePageTenantMember } from "@/lib/authorization/page-guard";
+import { StatCard } from "@/components/shared/stat-card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -108,7 +109,7 @@ async function DashboardContent({
       <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
         <div>
           <div className="flex items-center gap-2">
-            <h1 className="text-2xl font-semibold tracking-tight">
+            <h1 className="text-2xl font-semibold tracking-[-0.02em]">
               {tenant.name}
             </h1>
             <Badge variant={role === "admin" ? "default" : "secondary"}>
@@ -141,27 +142,16 @@ async function DashboardContent({
       </div>
 
       <div className="grid gap-4 sm:grid-cols-3">
-        {stats.map((stat) => {
-          const Icon = stat.icon;
-          return (
-            <Link key={stat.label} href={stat.href}>
-              <Card className="transition-colors hover:border-foreground/30">
-                <CardHeader className="flex flex-row items-center justify-between pb-1">
-                  <CardTitle className="text-sm font-medium text-muted-foreground">
-                    {stat.label}
-                  </CardTitle>
-                  <Icon className="size-4 text-muted-foreground" />
-                </CardHeader>
-                <CardContent>
-                  <div className="text-2xl font-semibold">{stat.value}</div>
-                  {stat.sub && (
-                    <p className="text-xs text-muted-foreground">{stat.sub}</p>
-                  )}
-                </CardContent>
-              </Card>
-            </Link>
-          );
-        })}
+        {stats.map((stat) => (
+          <StatCard
+            key={stat.label}
+            label={stat.label}
+            value={stat.value}
+            sub={stat.sub}
+            icon={stat.icon}
+            href={stat.href}
+          />
+        ))}
       </div>
 
       <div className="grid gap-4 lg:grid-cols-2">
