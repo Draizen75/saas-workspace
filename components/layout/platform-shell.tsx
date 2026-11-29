@@ -102,12 +102,11 @@ export function PlatformShell({
       </div>
 
       <div className="space-y-1 border-t border-border/60 pt-3">
-        <div className="flex items-center justify-between gap-2 px-2 py-1">
-          <span className="truncate text-xs font-medium">{userEmail}</span>
-          <div className="flex items-center gap-2">
-            <ThemeToggle />
-            <Badge>super_admin</Badge>
-          </div>
+        <div className="px-2 py-1">
+          <p className="truncate text-xs font-medium text-foreground">
+            {userEmail}
+          </p>
+          <p className="text-[10px] text-muted-foreground">Platform operator</p>
         </div>
         <Button
           variant="ghost"
