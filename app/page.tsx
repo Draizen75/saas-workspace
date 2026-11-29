@@ -16,8 +16,11 @@ import {
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
+import { Card } from "@/components/ui/card";
 import { ThemeToggle } from "@/components/shared/theme-toggle";
+import { InteractiveHeroPreview } from "@/components/landing/interactive-hero-preview";
+import { Reveal } from "@/components/landing/reveal";
+import { SecurityFlowSimulator } from "@/components/landing/security-flow-simulator";
 
 const features = [
   {
@@ -139,7 +142,12 @@ export default function HomePage() {
           />
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute -top-24 right-1/4 h-72 w-72 rounded-full bg-primary/10 blur-3xl"
+            className="pointer-events-none absolute -top-24 right-1/4 h-72 w-72 rounded-full bg-primary/12 blur-3xl animate-float-slow"
+          />
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute -bottom-24 left-1/5 h-64 w-64 rounded-full bg-primary/8 blur-3xl animate-float-slow"
+            style={{ animationDelay: "3s" }}
           />
 
           <div className="relative mx-auto grid max-w-6xl items-center gap-10 px-4 py-14 sm:px-6 sm:py-20 lg:grid-cols-12 lg:gap-12 lg:py-24">
@@ -161,16 +169,23 @@ export default function HomePage() {
 
               <div className="flex flex-col gap-3 pt-1 sm:flex-row sm:flex-wrap sm:items-center">
                 <Link href="/workspace" className="w-full sm:w-auto">
-                  <Button size="lg" className="w-full gap-2 sm:w-auto">
+                  <Button
+                    size="lg"
+                    className="group relative w-full gap-2 overflow-hidden sm:w-auto"
+                  >
+                    <span
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-y-0 w-1/2 -skew-x-12 bg-white/20 opacity-0 transition-opacity group-hover:opacity-100 animate-shimmer-sweep"
+                    />
                     Open Workspace
-                    <ArrowRight className="size-4" />
+                    <ArrowRight className="size-4 transition-transform duration-200 group-hover:translate-x-0.5" />
                   </Button>
                 </Link>
                 <Link href="/register" className="w-full sm:w-auto">
                   <Button
                     variant="outline"
                     size="lg"
-                    className="w-full bg-background sm:w-auto"
+                    className="w-full bg-background transition-colors hover:border-primary/40 sm:w-auto"
                   >
                     Create Account
                   </Button>
@@ -193,114 +208,48 @@ export default function HomePage() {
               </div>
             </div>
 
-            {/* Product Preview Card */}
+            {/* Interactive Product Preview Card */}
             <div className="lg:col-span-5">
-              <Card className="overflow-hidden border-border/80 bg-background/95 p-0 shadow-xl">
-                <div className="flex items-center justify-between border-b border-border/70 bg-muted/30 px-4 py-3">
-                  <div className="flex items-center gap-2">
-                    <div className="flex size-6 items-center justify-center rounded-md bg-primary text-[10px] font-bold text-primary-foreground">
-                      AC
-                    </div>
-                    <div>
-                      <p className="text-xs font-semibold leading-tight">
-                        Acme Engineering
-                      </p>
-                      <p className="text-[10px] text-muted-foreground">
-                        /acme-eng · Tenant Isolated
-                      </p>
-                    </div>
-                  </div>
-                  <Badge variant="success" className="gap-1">
-                    <span className="size-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                    Live
-                  </Badge>
-                </div>
-
-                <CardContent className="space-y-4 p-4">
-                  <div className="grid grid-cols-2 gap-2.5">
-                    <div className="rounded-lg border border-border/70 bg-muted/20 p-3">
-                      <p className="text-[10px] font-semibold tracking-wider text-muted-foreground uppercase">
-                        Active Projects
-                      </p>
-                      <p className="mt-1 text-xl font-semibold tabular-nums">
-                        12
-                      </p>
-                    </div>
-                    <div className="rounded-lg border border-border/70 bg-muted/20 p-3">
-                      <p className="text-[10px] font-semibold tracking-wider text-muted-foreground uppercase">
-                        Completion
-                      </p>
-                      <p className="mt-1 text-xl font-semibold tabular-nums">
-                        84%
-                      </p>
-                    </div>
-                  </div>
-
-                  <div className="space-y-2">
-                    <p className="text-[10px] font-semibold tracking-wider text-muted-foreground uppercase">
-                      Realtime Stream
-                    </p>
-                    <div className="space-y-2 rounded-lg border border-border/70 p-3 text-xs">
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="truncate font-medium">
-                          RLS isolation tests passing
-                        </span>
-                        <Badge variant="success">Done</Badge>
-                      </div>
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="truncate font-medium">
-                          Realtime #general channel
-                        </span>
-                        <Badge variant="secondary">Synced</Badge>
-                      </div>
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="truncate font-medium">
-                          Cross-tenant FK guard
-                        </span>
-                        <Badge variant="outline">Enforced</Badge>
-                      </div>
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
+              <InteractiveHeroPreview />
             </div>
           </div>
         </section>
 
         {/* Features Grid */}
         <section id="features" className="mx-auto max-w-6xl px-4 py-16 sm:px-6 sm:py-20">
-          <div className="max-w-2xl space-y-2">
-            <Badge variant="secondary" className="gap-1">
-              <Layers className="size-3" />
-              Core Capabilities
-            </Badge>
-            <h2 className="text-2xl font-semibold tracking-[-0.02em] sm:text-3xl">
-              Everything your organization needs in one isolated workspace
-            </h2>
-            <p className="text-sm text-muted-foreground sm:text-base">
-              Designed for clarity, speed, and strict data boundaries across
-              every role.
-            </p>
-          </div>
+          <Reveal>
+            <div className="max-w-2xl space-y-2">
+              <Badge variant="secondary" className="gap-1">
+                <Layers className="size-3" />
+                Core Capabilities
+              </Badge>
+              <h2 className="text-2xl font-semibold tracking-[-0.02em] sm:text-3xl">
+                Everything your organization needs in one isolated workspace
+              </h2>
+              <p className="text-sm text-muted-foreground sm:text-base">
+                Designed for clarity, speed, and strict data boundaries across
+                every role.
+              </p>
+            </div>
+          </Reveal>
 
           <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {features.map((item) => {
+            {features.map((item, idx) => {
               const Icon = item.icon;
               return (
-                <Card
-                  key={item.title}
-                  className="border-border/80 bg-card/80 p-5 transition-colors hover:border-foreground/20"
-                >
-                  <div className="flex size-9 items-center justify-center rounded-lg border border-border/70 bg-muted/40 text-primary">
-                    <Icon className="size-4" />
-                  </div>
-                  <h3 className="mt-3 text-sm font-semibold tracking-tight">
-                    {item.title}
-                  </h3>
-                  <p className="mt-1.5 text-xs leading-relaxed text-muted-foreground">
-                    {item.description}
-                  </p>
-                </Card>
+                <Reveal key={item.title} delayMs={idx * 65}>
+                  <Card className="group h-full border-border/80 bg-card/80 p-5 transition-all duration-300 hover:-translate-y-1 hover:border-primary/40 hover:shadow-md">
+                    <div className="flex size-9 items-center justify-center rounded-lg border border-border/70 bg-muted/40 text-primary transition-transform duration-300 group-hover:scale-105 group-hover:bg-primary/10">
+                      <Icon className="size-4" />
+                    </div>
+                    <h3 className="mt-3 text-sm font-semibold tracking-tight">
+                      {item.title}
+                    </h3>
+                    <p className="mt-1.5 text-xs leading-relaxed text-muted-foreground">
+                      {item.description}
+                    </p>
+                  </Card>
+                </Reveal>
               );
             })}
           </div>
@@ -312,44 +261,53 @@ export default function HomePage() {
           className="border-y border-border/60 bg-muted/25 py-16 sm:py-20"
         >
           <div id="architecture" className="mx-auto max-w-6xl px-4 sm:px-6">
-            <div className="max-w-2xl space-y-2">
-              <Badge variant="outline" className="gap-1 bg-background">
-                <ShieldCheck className="size-3 text-emerald-500" />
-                Defense in Depth
-              </Badge>
-              <h2 className="text-2xl font-semibold tracking-[-0.02em] sm:text-3xl">
-                Built around verifiable multi-tenant security
-              </h2>
-              <p className="text-sm text-muted-foreground sm:text-base">
-                Authorization is enforced at every layer—Edge Proxy, Server
-                Components, REST APIs, and PostgreSQL Row-Level Security.
-              </p>
-            </div>
+            <Reveal>
+              <div className="max-w-2xl space-y-2">
+                <Badge variant="outline" className="gap-1 bg-background">
+                  <ShieldCheck className="size-3 text-emerald-500" />
+                  Defense in Depth
+                </Badge>
+                <h2 className="text-2xl font-semibold tracking-[-0.02em] sm:text-3xl">
+                  Built around verifiable multi-tenant security
+                </h2>
+                <p className="text-sm text-muted-foreground sm:text-base">
+                  Authorization is enforced at every layer—Edge Proxy, Server
+                  Components, REST APIs, and PostgreSQL Row-Level Security.
+                </p>
+              </div>
+            </Reveal>
 
             <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {securityPillars.map((pillar) => {
+              {securityPillars.map((pillar, idx) => {
                 const Icon = pillar.icon;
                 return (
-                  <Card key={pillar.title} className="bg-background p-5">
-                    <div className="flex size-9 items-center justify-center rounded-lg bg-accent text-accent-foreground">
-                      <Icon className="size-4" />
-                    </div>
-                    <h3 className="mt-3 text-sm font-semibold tracking-tight">
-                      {pillar.title}
-                    </h3>
-                    <p className="mt-1.5 text-xs leading-relaxed text-muted-foreground">
-                      {pillar.description}
-                    </p>
-                  </Card>
+                  <Reveal key={pillar.title} delayMs={idx * 80}>
+                    <Card className="group h-full bg-background p-5 transition-all duration-300 hover:-translate-y-1 hover:border-primary/40 hover:shadow-md">
+                      <div className="flex size-9 items-center justify-center rounded-lg bg-accent text-accent-foreground transition-transform duration-300 group-hover:scale-105">
+                        <Icon className="size-4" />
+                      </div>
+                      <h3 className="mt-3 text-sm font-semibold tracking-tight">
+                        {pillar.title}
+                      </h3>
+                      <p className="mt-1.5 text-xs leading-relaxed text-muted-foreground">
+                        {pillar.description}
+                      </p>
+                    </Card>
+                  </Reveal>
                 );
               })}
             </div>
+
+            <Reveal delayMs={160}>
+              <SecurityFlowSimulator />
+            </Reveal>
           </div>
         </section>
 
         {/* CTA Banner */}
         <section className="mx-auto max-w-6xl px-4 py-14 sm:px-6 sm:py-16">
-          <Card className="flex flex-col items-start justify-between gap-6 border-border/80 bg-muted/30 p-6 sm:flex-row sm:items-center sm:p-8">
+          <Reveal>
+            <Card className="flex flex-col items-start justify-between gap-6 border-border/80 bg-muted/30 p-6 transition-colors hover:border-primary/30 sm:flex-row sm:items-center sm:p-8">
             <div className="space-y-1.5">
               <h2 className="text-xl font-semibold tracking-tight sm:text-2xl">
                 Ready to collaborate in your workspace?
@@ -371,6 +329,7 @@ export default function HomePage() {
               </Link>
             </div>
           </Card>
+          </Reveal>
         </section>
       </main>
 
