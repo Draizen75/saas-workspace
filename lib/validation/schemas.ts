@@ -120,8 +120,37 @@ export const sendMessageSchema = z.object({
     .max(4000, "Message must be at most 4000 characters"),
 });
 
-export const platformUpdateTenantSchema = z.object({
-  status: z.enum(["active", "suspended"]),
+export const platformUpdateTenantSchema = z
+  .object({
+    name: z
+      .string()
+      .trim()
+      .min(2, "Organization name must be at least 2 characters")
+      .max(100, "Organization name must be at most 100 characters")
+      .optional(),
+    slug: z
+      .string()
+      .trim()
+      .toLowerCase()
+      .min(2)
+      .max(64)
+      .regex(
+        /^[a-z0-9]+(?:-[a-z0-9]+)*$/,
+        "Slug may only contain lowercase letters, numbers, and single hyphens"
+      )
+      .optional(),
+    status: z.enum(["active", "suspended"]).optional(),
+  })
+  .refine(
+    (data) =>
+      data.name !== undefined ||
+      data.slug !== undefined ||
+      data.status !== undefined,
+    { message: "At least one field must be provided" }
+  );
+
+export const platformSetSuperAdminSchema = z.object({
+  isSuperAdmin: z.boolean(),
 });
 
 /**

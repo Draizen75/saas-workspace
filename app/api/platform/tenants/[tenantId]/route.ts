@@ -7,6 +7,64 @@ import {
   platformUpdateTenantSchema,
 } from "@/lib/validation/schemas";
 
+export async function GET(
+  _request: NextRequest,
+  context: { params: Promise<{ tenantId: string }> }
+) {
+  try {
+    const { tenantId: rawTenantId } = await context.params;
+    const tenantId = parseUuidParam(rawTenantId, "tenantId");
+
+    const { supabase } = await requireSuperAdmin();
+
+    const [{ data: tenant, error }, { data: members }, { data: metricsRows }] =
+      await Promise.all([
+        supabase
+          .from("tenants")
+          .select("*")
+          .eq("id", tenantId)
+          .maybeSingle(),
+        supabase
+          .from("memberships")
+          .select(
+            `
+            id,
+            user_id,
+            created_at,
+            role:roles ( name ),
+            profile:profiles ( email, full_name )
+          `
+          )
+          .eq("tenant_id", tenantId)
+          .order("created_at", { ascending: true }),
+        supabase.rpc("platform_get_tenant_metrics", { p_tenant_id: tenantId }),
+      ]);
+
+    if (error) throw error;
+    if (!tenant) throw new NotFoundError("Tenant not found");
+
+    const metrics = Array.isArray(metricsRows) ? metricsRows[0] : metricsRows;
+
+    return NextResponse.json(
+      {
+        data: {
+          tenant,
+          members: members ?? [],
+          metrics: metrics ?? {
+            member_count: members?.length ?? 0,
+            project_count: 0,
+            task_count: 0,
+            message_count: 0,
+          },
+        },
+      },
+      { status: 200 }
+    );
+  } catch (error) {
+    return handleApiError(error);
+  }
+}
+
 export async function PATCH(
   request: NextRequest,
   context: { params: Promise<{ tenantId: string }> }
@@ -18,9 +76,14 @@ export async function PATCH(
     const { supabase } = await requireSuperAdmin();
     const body = await parseJsonBody(request, platformUpdateTenantSchema);
 
+    const updates: Record<string, string> = {};
+    if (body.name !== undefined) updates.name = body.name;
+    if (body.slug !== undefined) updates.slug = body.slug;
+    if (body.status !== undefined) updates.status = body.status;
+
     const { data, error } = await supabase
       .from("tenants")
-      .update({ status: body.status })
+      .update(updates)
       .eq("id", tenantId)
       .select("*")
       .maybeSingle();
@@ -29,6 +92,32 @@ export async function PATCH(
     if (!data) throw new NotFoundError("Tenant not found");
 
     return NextResponse.json({ data }, { status: 200 });
+  } catch (error) {
+    return handleApiError(error);
+  }
+}
+
+export async function DELETE(
+  _request: NextRequest,
+  context: { params: Promise<{ tenantId: string }> }
+) {
+  try {
+    const { tenantId: rawTenantId } = await context.params;
+    const tenantId = parseUuidParam(rawTenantId, "tenantId");
+
+    const { supabase } = await requireSuperAdmin();
+
+    const { data, error } = await supabase
+      .from("tenants")
+      .delete()
+      .eq("id", tenantId)
+      .select("id")
+      .maybeSingle();
+
+    if (error) throw error;
+    if (!data) throw new NotFoundError("Tenant not found");
+
+    return NextResponse.json({ data: { deleted: true } }, { status: 200 });
   } catch (error) {
     return handleApiError(error);
   }

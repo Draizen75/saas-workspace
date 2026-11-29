@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -133,37 +134,49 @@ export function PlatformTenantsClient({
                   key={tenant.id}
                   className="flex flex-col justify-between gap-3 py-3 first:pt-0 last:pb-0 sm:flex-row sm:items-center"
                 >
-                  <div className="min-w-0">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <p className="truncate font-medium">{tenant.name}</p>
-                      <Badge
-                        variant={
-                          tenant.status === "active"
-                            ? "success"
-                            : "destructive"
-                        }
-                      >
-                        {tenant.status}
-                      </Badge>
-                      <Badge variant="outline">
-                        {tenant.memberCount}{" "}
-                        {tenant.memberCount === 1 ? "member" : "members"}
-                      </Badge>
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <Link
+                          href={`/platform/tenants/${tenant.id}`}
+                          className="truncate font-medium hover:underline"
+                        >
+                          {tenant.name}
+                        </Link>
+                        <Badge
+                          variant={
+                            tenant.status === "active"
+                              ? "success"
+                              : "destructive"
+                          }
+                        >
+                          {tenant.status}
+                        </Badge>
+                        <Badge variant="outline">
+                          {tenant.memberCount}{" "}
+                          {tenant.memberCount === 1 ? "member" : "members"}
+                        </Badge>
+                      </div>
+                      <p className="truncate text-xs text-muted-foreground">
+                        /{tenant.slug} · {tenant.id}
+                      </p>
                     </div>
-                    <p className="truncate text-xs text-muted-foreground">
-                      /{tenant.slug} · {tenant.id}
-                    </p>
-                  </div>
 
-                  <Button
-                    variant={
-                      tenant.status === "active" ? "destructive" : "outline"
-                    }
-                    size="sm"
-                    onClick={() => setTarget({ tenant, nextStatus })}
-                  >
-                    {tenant.status === "active" ? "Suspend" : "Activate"}
-                  </Button>
+                  <div className="flex items-center gap-2 shrink-0">
+                    <Link href={`/platform/tenants/${tenant.id}`}>
+                      <Button variant="ghost" size="sm">
+                        Inspect
+                      </Button>
+                    </Link>
+                    <Button
+                      variant={
+                        tenant.status === "active" ? "destructive" : "outline"
+                      }
+                      size="sm"
+                      onClick={() => setTarget({ tenant, nextStatus })}
+                    >
+                      {tenant.status === "active" ? "Suspend" : "Activate"}
+                    </Button>
+                  </div>
                 </div>
               );
             })
