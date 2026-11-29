@@ -1,0 +1,161 @@
+import { NextRequest, NextResponse } from "next/server";
+import {
+  requireActiveTenantAdmin,
+  requireActiveTenantMember,
+  requireTenantMember,
+} from "@/lib/authorization/rbac";
+import {
+  ForbiddenError,
+  handleApiError,
+  NotFoundError,
+} from "@/lib/errors/app-error";
+import {
+  parseJsonBody,
+  parseUuidParam,
+  updateTaskSchema,
+} from "@/lib/validation/schemas";
+
+export async function GET(
+  _request: NextRequest,
+  context: {
+    params: Promise<{ tenantId: string; projectId: string; taskId: string }>;
+  }
+) {
+  try {
+    const {
+      tenantId: rawTenantId,
+      projectId: rawProjectId,
+      taskId: rawTaskId,
+    } = await context.params;
+    const tenantId = parseUuidParam(rawTenantId, "tenantId");
+    const projectId = parseUuidParam(rawProjectId, "projectId");
+    const taskId = parseUuidParam(rawTaskId, "taskId");
+
+    const { supabase } = await requireTenantMember(tenantId);
+
+    const { data, error } = await supabase
+      .from("tasks")
+      .select("*")
+      .eq("tenant_id", tenantId)
+      .eq("project_id", projectId)
+      .eq("id", taskId)
+      .maybeSingle();
+
+    if (error) throw error;
+    if (!data) throw new NotFoundError("Task not found");
+
+    return NextResponse.json({ data }, { status: 200 });
+  } catch (error) {
+    return handleApiError(error);
+  }
+}
+
+export async function PATCH(
+  request: NextRequest,
+  context: {
+    params: Promise<{ tenantId: string; projectId: string; taskId: string }>;
+  }
+) {
+  try {
+    const {
+      tenantId: rawTenantId,
+      projectId: rawProjectId,
+      taskId: rawTaskId,
+    } = await context.params;
+    const tenantId = parseUuidParam(rawTenantId, "tenantId");
+    const projectId = parseUuidParam(rawProjectId, "projectId");
+    const taskId = parseUuidParam(rawTaskId, "taskId");
+
+    const { supabase, user, role } = await requireActiveTenantMember(tenantId);
+    const body = await parseJsonBody(request, updateTaskSchema);
+
+    const { data: existing, error: existingErr } = await supabase
+      .from("tasks")
+      .select("*")
+      .eq("tenant_id", tenantId)
+      .eq("project_id", projectId)
+      .eq("id", taskId)
+      .maybeSingle();
+
+    if (existingErr) throw existingErr;
+    if (!existing) throw new NotFoundError("Task not found");
+
+    // Members can only update the status of tasks assigned to them.
+    if (role !== "admin") {
+      if (existing.assigned_to !== user.id) {
+        throw new ForbiddenError("You can only update tasks assigned to you");
+      }
+      const hasAdminOnlyFields =
+        body.title !== undefined ||
+        body.description !== undefined ||
+        body.priority !== undefined ||
+        body.assigned_to !== undefined ||
+        body.due_date !== undefined;
+
+      if (hasAdminOnlyFields) {
+        throw new ForbiddenError(
+          "Only organization administrators can modify task metadata or assignment"
+        );
+      }
+    }
+
+    const updates: Record<string, string | null> = {};
+    if (body.title !== undefined) updates.title = body.title;
+    if (body.description !== undefined) updates.description = body.description;
+    if (body.status !== undefined) updates.status = body.status;
+    if (body.priority !== undefined) updates.priority = body.priority;
+    if (body.assigned_to !== undefined) updates.assigned_to = body.assigned_to;
+    if (body.due_date !== undefined) updates.due_date = body.due_date;
+
+    const { data, error } = await supabase
+      .from("tasks")
+      .update(updates)
+      .eq("tenant_id", tenantId)
+      .eq("project_id", projectId)
+      .eq("id", taskId)
+      .select("*")
+      .single();
+
+    if (error) throw error;
+
+    return NextResponse.json({ data }, { status: 200 });
+  } catch (error) {
+    return handleApiError(error);
+  }
+}
+
+export async function DELETE(
+  _request: NextRequest,
+  context: {
+    params: Promise<{ tenantId: string; projectId: string; taskId: string }>;
+  }
+) {
+  try {
+    const {
+      tenantId: rawTenantId,
+      projectId: rawProjectId,
+      taskId: rawTaskId,
+    } = await context.params;
+    const tenantId = parseUuidParam(rawTenantId, "tenantId");
+    const projectId = parseUuidParam(rawProjectId, "projectId");
+    const taskId = parseUuidParam(rawTaskId, "taskId");
+
+    const { supabase } = await requireActiveTenantAdmin(tenantId);
+
+    const { data, error } = await supabase
+      .from("tasks")
+      .delete()
+      .eq("tenant_id", tenantId)
+      .eq("project_id", projectId)
+      .eq("id", taskId)
+      .select("id")
+      .maybeSingle();
+
+    if (error) throw error;
+    if (!data) throw new NotFoundError("Task not found");
+
+    return NextResponse.json({ data: { deleted: true } }, { status: 200 });
+  } catch (error) {
+    return handleApiError(error);
+  }
+}

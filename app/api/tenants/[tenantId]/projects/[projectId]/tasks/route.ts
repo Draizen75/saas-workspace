@@ -1,0 +1,97 @@
+import { NextRequest, NextResponse } from "next/server";
+import {
+  requireActiveTenantAdmin,
+  requireTenantMember,
+} from "@/lib/authorization/rbac";
+import { handleApiError, NotFoundError } from "@/lib/errors/app-error";
+import {
+  createTaskSchema,
+  parseJsonBody,
+  parseUuidParam,
+} from "@/lib/validation/schemas";
+
+export async function GET(
+  _request: NextRequest,
+  context: { params: Promise<{ tenantId: string; projectId: string }> }
+) {
+  try {
+    const { tenantId: rawTenantId, projectId: rawProjectId } =
+      await context.params;
+    const tenantId = parseUuidParam(rawTenantId, "tenantId");
+    const projectId = parseUuidParam(rawProjectId, "projectId");
+
+    const { supabase } = await requireTenantMember(tenantId);
+
+    // Ensure project belongs to this tenant
+    const { data: project, error: projectErr } = await supabase
+      .from("projects")
+      .select("id")
+      .eq("tenant_id", tenantId)
+      .eq("id", projectId)
+      .maybeSingle();
+
+    if (projectErr) throw projectErr;
+    if (!project) throw new NotFoundError("Project not found");
+
+    const { data, error } = await supabase
+      .from("tasks")
+      .select("*")
+      .eq("tenant_id", tenantId)
+      .eq("project_id", projectId)
+      .order("created_at", { ascending: false });
+
+    if (error) throw error;
+
+    return NextResponse.json({ data: data ?? [] }, { status: 200 });
+  } catch (error) {
+    return handleApiError(error);
+  }
+}
+
+export async function POST(
+  request: NextRequest,
+  context: { params: Promise<{ tenantId: string; projectId: string }> }
+) {
+  try {
+    const { tenantId: rawTenantId, projectId: rawProjectId } =
+      await context.params;
+    const tenantId = parseUuidParam(rawTenantId, "tenantId");
+    const projectId = parseUuidParam(rawProjectId, "projectId");
+
+    const { supabase, user } = await requireActiveTenantAdmin(tenantId);
+    const body = await parseJsonBody(request, createTaskSchema);
+
+    // Verify project exists in this tenant before insert
+    const { data: project, error: projectErr } = await supabase
+      .from("projects")
+      .select("id")
+      .eq("tenant_id", tenantId)
+      .eq("id", projectId)
+      .maybeSingle();
+
+    if (projectErr) throw projectErr;
+    if (!project) throw new NotFoundError("Project not found");
+
+    const { data, error } = await supabase
+      .from("tasks")
+      .insert({
+        tenant_id: tenantId,
+        project_id: projectId,
+        title: body.title,
+        description: body.description,
+        status: body.status,
+        priority: body.priority,
+        assigned_to: body.assigned_to,
+        due_date: body.due_date,
+        created_by: user.id,
+      })
+      .select("*")
+      .single();
+
+    if (error) throw error;
+
+    return NextResponse.json({ data }, { status: 201 });
+  } catch (error) {
+    return handleApiError(error);
+  }
+}
