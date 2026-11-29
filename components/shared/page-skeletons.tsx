@@ -164,15 +164,15 @@ export function WorkspaceSelectorSkeleton() {
 
 export function ChatSkeleton() {
   return (
-    <div className="flex h-[calc(100dvh-7.5rem)] min-h-[420px] flex-col gap-4 sm:h-[calc(100dvh-8.5rem)]">
-      <div className="flex items-start justify-between">
+    <div className="flex min-h-0 flex-1 flex-col bg-background">
+      <div className="flex items-center justify-between border-b border-border/70 px-4 py-3 sm:px-6">
         <div className="space-y-2">
           <Skeleton className="h-7 w-32" />
           <Skeleton className="h-4 w-64 max-w-full" />
         </div>
         <Skeleton className="h-6 w-16 rounded-full" />
       </div>
-      <div className="flex flex-1 flex-col justify-between rounded-xl border border-border/80 bg-card p-5">
+      <div className="flex flex-1 flex-col justify-between p-4 sm:px-6">
         <div className="space-y-4">
           <div className="flex items-start gap-2.5">
             <Skeleton className="size-7 rounded-full" />
@@ -187,7 +187,9 @@ export function ChatSkeleton() {
             <Skeleton className="h-14 w-64 rounded-2xl" />
           </div>
         </div>
-        <Skeleton className="h-10 w-full rounded-lg" />
+      </div>
+      <div className="border-t border-border/70 bg-muted/20 px-4 py-3 sm:px-6">
+        <Skeleton className="h-9 w-full rounded-lg" />
       </div>
     </div>
   );

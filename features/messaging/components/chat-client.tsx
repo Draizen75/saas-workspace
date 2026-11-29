@@ -6,7 +6,6 @@ import { createClient } from "@/lib/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
-import { Card } from "@/components/ui/card";
 import type {
   Conversation,
   Message,
@@ -213,14 +212,14 @@ export function ChatClient({
   }
 
   return (
-    <div className="flex h-[calc(100dvh-7.5rem)] min-h-[420px] flex-col gap-4 sm:h-[calc(100dvh-8.5rem)]">
-      <div className="flex flex-wrap items-start justify-between gap-2">
+    <div className="flex min-h-0 flex-1 flex-col bg-background">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/70 px-4 py-3 sm:px-6">
         <div>
-          <h1 className="flex items-center gap-0.5 text-2xl font-semibold tracking-[-0.02em]">
+          <h1 className="flex items-center gap-0.5 text-xl font-semibold tracking-[-0.02em] sm:text-2xl">
             <Hash className="size-5 text-muted-foreground" />
             <span>{conversation.name}</span>
           </h1>
-          <p className="text-sm text-muted-foreground">
+          <p className="text-xs text-muted-foreground sm:text-sm">
             Organization-wide realtime channel persisted in PostgreSQL.
           </p>
         </div>
@@ -245,13 +244,12 @@ export function ChatClient({
       </div>
 
       {error && (
-        <div className="rounded-lg border border-rose-500/25 bg-rose-500/10 px-3 py-2 text-xs text-rose-700 dark:text-rose-400">
+        <div className="mx-4 mt-3 rounded-lg border border-rose-500/25 bg-rose-500/10 px-3 py-2 text-xs text-rose-700 dark:text-rose-400 sm:mx-6">
           {error}
         </div>
       )}
 
-      <Card className="flex min-h-0 flex-1 flex-col gap-0 overflow-hidden p-0">
-        <div className="flex-1 space-y-1.5 overflow-y-auto px-4 py-4 sm:px-5">
+      <div className="flex-1 space-y-1.5 overflow-y-auto px-4 py-4 sm:px-6">
           {messages.length === 0 ? (
             <div className="flex h-full flex-col items-center justify-center gap-1.5 text-center">
               <div className="flex size-10 items-center justify-center rounded-xl border bg-muted/40 text-muted-foreground">
@@ -366,7 +364,7 @@ export function ChatClient({
 
         <form
           onSubmit={handleSend}
-          className="flex items-center gap-2 border-t border-border/70 bg-muted/20 p-3"
+          className="flex items-center gap-2 border-t border-border/70 bg-muted/20 px-4 py-3 sm:px-6"
         >
           <Input
             placeholder={
@@ -388,7 +386,6 @@ export function ChatClient({
             <Send className="size-4" />
           </Button>
         </form>
-      </Card>
     </div>
   );
 }
