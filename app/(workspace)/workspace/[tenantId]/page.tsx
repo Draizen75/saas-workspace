@@ -39,10 +39,7 @@ async function DashboardContent({
 
   const [
     { count: projectCount },
-    { count: taskCount },
-    { count: openTaskCount },
-    { count: doneTaskCount },
-    { count: memberCount },
+    { data: taskStatusRows },
     { data: recentProjects },
     { data: myTasks },
     { data: activityRows },
@@ -52,24 +49,7 @@ async function DashboardContent({
       .from("projects")
       .select("id", { count: "exact", head: true })
       .eq("tenant_id", tenantId),
-    supabase
-      .from("tasks")
-      .select("id", { count: "exact", head: true })
-      .eq("tenant_id", tenantId),
-    supabase
-      .from("tasks")
-      .select("id", { count: "exact", head: true })
-      .eq("tenant_id", tenantId)
-      .neq("status", "done"),
-    supabase
-      .from("tasks")
-      .select("id", { count: "exact", head: true })
-      .eq("tenant_id", tenantId)
-      .eq("status", "done"),
-    supabase
-      .from("memberships")
-      .select("id", { count: "exact", head: true })
-      .eq("tenant_id", tenantId),
+    supabase.from("tasks").select("status").eq("tenant_id", tenantId),
     supabase
       .from("projects")
       .select("id, name, status")
@@ -96,6 +76,7 @@ async function DashboardContent({
       .eq("tenant_id", tenantId),
   ]);
 
+  const memberCount = membershipRows?.length ?? 0;
   const memberNames: Record<string, string> = {};
   for (const m of membershipRows ?? []) {
     const profile = Array.isArray(m.profile) ? m.profile[0] : m.profile;
@@ -112,8 +93,12 @@ async function DashboardContent({
       : "System",
   }));
 
-  const totalTasks = taskCount ?? 0;
-  const completedTasks = doneTaskCount ?? 0;
+  const totalTasks = taskStatusRows?.length ?? 0;
+  let completedTasks = 0;
+  for (const row of taskStatusRows ?? []) {
+    if (row.status === "done") completedTasks += 1;
+  }
+  const openTaskCount = totalTasks - completedTasks;
   const completionPct =
     totalTasks > 0 ? Math.round((completedTasks / totalTasks) * 100) : 0;
 

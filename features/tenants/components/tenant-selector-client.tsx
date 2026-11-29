@@ -22,6 +22,7 @@ import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { ThemeToggle } from "@/components/shared/theme-toggle";
 import { StatCard } from "@/components/shared/stat-card";
+import { getInitials } from "@/lib/utils/format";
 import {
   Card,
   CardContent,
@@ -35,14 +36,6 @@ export interface WorkspaceCardItem extends Tenant {
   role: OrganizationRole;
   memberCount: number;
   projectCount: number;
-}
-
-function getInitials(name: string): string {
-  const parts = name.trim().split(/\s+/);
-  if (parts.length >= 2) {
-    return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
-  }
-  return name.slice(0, 2).toUpperCase();
 }
 
 export function TenantSelectorClient({

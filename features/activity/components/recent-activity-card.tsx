@@ -12,49 +12,15 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import type { ActivityAction, ActivityLog } from "@/types/database";
+import { formatRelativeTime } from "@/lib/utils/format";
+import {
+  actionBadgeVariant,
+  actionLabel,
+} from "@/features/activity/lib/activity-ui";
+import type { ActivityLog } from "@/types/database";
 
 export interface ActivityFeedItem extends ActivityLog {
   actorName: string;
-}
-
-function actionLabel(action: ActivityAction): string {
-  switch (action) {
-    case "created":
-      return "created";
-    case "status_changed":
-      return "updated status on";
-    case "deleted":
-      return "deleted";
-    default:
-      return "updated";
-  }
-}
-
-function actionBadgeVariant(
-  action: ActivityAction
-): "success" | "destructive" | "warning" | "secondary" {
-  switch (action) {
-    case "created":
-      return "success";
-    case "deleted":
-      return "destructive";
-    case "status_changed":
-      return "warning";
-    default:
-      return "secondary";
-  }
-}
-
-function formatRelativeTime(iso: string): string {
-  const diffMs = Date.now() - new Date(iso).getTime();
-  const mins = Math.floor(diffMs / 60000);
-  if (mins < 1) return "just now";
-  if (mins < 60) return `${mins}m ago`;
-  const hrs = Math.floor(mins / 60);
-  if (hrs < 24) return `${hrs}h ago`;
-  const days = Math.floor(hrs / 24);
-  return `${days}d ago`;
 }
 
 export function RecentActivityCard({

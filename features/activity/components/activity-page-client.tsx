@@ -9,46 +9,13 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { StatCard } from "@/components/shared/stat-card";
+import { formatRelativeTime } from "@/lib/utils/format";
+import {
+  actionBadgeVariant,
+  actionLabel,
+} from "@/features/activity/lib/activity-ui";
 import type { ActivityFeedItem } from "@/features/activity/components/recent-activity-card";
-import type { ActivityAction, ActivityEntityType, ActivityLog } from "@/types/database";
-
-function actionLabel(action: ActivityAction): string {
-  switch (action) {
-    case "created":
-      return "created";
-    case "status_changed":
-      return "updated status on";
-    case "deleted":
-      return "deleted";
-    default:
-      return "updated";
-  }
-}
-
-function actionBadgeVariant(
-  action: ActivityAction
-): "success" | "destructive" | "warning" | "secondary" {
-  switch (action) {
-    case "created":
-      return "success";
-    case "deleted":
-      return "destructive";
-    case "status_changed":
-      return "warning";
-    default:
-      return "secondary";
-  }
-}
-
-function formatRelativeTime(iso: string): string {
-  const diffMs = Date.now() - new Date(iso).getTime();
-  const mins = Math.floor(diffMs / 60000);
-  if (mins < 1) return "just now";
-  if (mins < 60) return `${mins}m ago`;
-  const hrs = Math.floor(mins / 60);
-  if (hrs < 24) return `${hrs}h ago`;
-  return `${Math.floor(hrs / 24)}d ago`;
-}
+import type { ActivityEntityType, ActivityLog } from "@/types/database";
 
 export function ActivityPageClient({
   tenantId,

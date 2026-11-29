@@ -6,17 +6,8 @@ import { Bell, CheckCheck } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { formatRelativeTime } from "@/lib/utils/format";
 import type { AppNotification } from "@/types/database";
-
-function formatRelativeTime(iso: string): string {
-  const diffMs = Date.now() - new Date(iso).getTime();
-  const mins = Math.floor(diffMs / 60000);
-  if (mins < 1) return "just now";
-  if (mins < 60) return `${mins}m`;
-  const hrs = Math.floor(mins / 60);
-  if (hrs < 24) return `${hrs}h`;
-  return `${Math.floor(hrs / 24)}d`;
-}
 
 export function NotificationBell({
   tenantId,
@@ -233,7 +224,7 @@ export function NotificationBell({
                       <span className="truncate">{item.title}</span>
                     </span>
                     <span className="shrink-0 text-[10px] text-muted-foreground tabular-nums">
-                      {formatRelativeTime(item.created_at)}
+                      {formatRelativeTime(item.created_at, true)}
                     </span>
                   </div>
                   {item.body && (

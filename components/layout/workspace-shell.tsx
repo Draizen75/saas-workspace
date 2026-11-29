@@ -21,6 +21,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { ThemeToggle } from "@/components/shared/theme-toggle";
 import { NotificationBell } from "@/components/layout/notification-bell";
+import { getInitials } from "@/lib/utils/format";
 import type { OrganizationRole, Tenant } from "@/types/database";
 
 interface WorkspaceShellProps {
@@ -30,14 +31,6 @@ interface WorkspaceShellProps {
   userEmail: string;
   isSuperAdmin: boolean;
   children: React.ReactNode;
-}
-
-function getInitials(value: string): string {
-  const parts = value.trim().split(/\s+/);
-  if (parts.length >= 2) {
-    return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
-  }
-  return value.slice(0, 2).toUpperCase();
 }
 
 export function WorkspaceShell({

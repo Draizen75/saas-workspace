@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
@@ -91,7 +91,10 @@ export function ProjectTasksClient({
   );
 
   const isAdmin = role === "admin" && tenantStatus === "active";
-  const memberLookup = new Map(members.map((m) => [m.userId, m.label]));
+  const memberLookup = useMemo(
+    () => new Map(members.map((m) => [m.userId, m.label])),
+    [members]
+  );
 
   useEffect(() => {
     const supabase = createClient();
@@ -178,31 +181,46 @@ export function ProjectTasksClient({
     };
   }, [project.id]);
 
-  const todoCount = tasks.filter((t) => t.status === "todo").length;
-  const inProgressCount = tasks.filter(
-    (t) => t.status === "in_progress"
-  ).length;
-  const doneCount = tasks.filter((t) => t.status === "done").length;
+  const { todoCount, inProgressCount, doneCount, filterCounts } = useMemo(() => {
+    let todo = 0;
+    let inProgress = 0;
+    let done = 0;
+    let mine = 0;
 
-  const filteredTasks = tasks.filter((t) => {
-    if (filter === "mine" && t.assigned_to !== currentUserId) return false;
-    if (filter === "open" && t.status === "done") return false;
-    if (filter === "done" && t.status !== "done") return false;
-    if (priorityFilter !== "all" && t.priority !== priorityFilter) return false;
+    for (const t of tasks) {
+      if (t.status === "todo") todo += 1;
+      else if (t.status === "in_progress") inProgress += 1;
+      else if (t.status === "done") done += 1;
+      if (t.assigned_to === currentUserId) mine += 1;
+    }
+
+    return {
+      todoCount: todo,
+      inProgressCount: inProgress,
+      doneCount: done,
+      filterCounts: {
+        all: tasks.length,
+        mine,
+        open: tasks.length - done,
+        done,
+      },
+    };
+  }, [tasks, currentUserId]);
+
+  const filteredTasks = useMemo(() => {
     const q = query.trim().toLowerCase();
-    if (!q) return true;
-    return (
-      t.title.toLowerCase().includes(q) ||
-      t.description.toLowerCase().includes(q)
-    );
-  });
-
-  const filterCounts = {
-    all: tasks.length,
-    mine: tasks.filter((t) => t.assigned_to === currentUserId).length,
-    open: tasks.filter((t) => t.status !== "done").length,
-    done: doneCount,
-  };
+    return tasks.filter((t) => {
+      if (filter === "mine" && t.assigned_to !== currentUserId) return false;
+      if (filter === "open" && t.status === "done") return false;
+      if (filter === "done" && t.status !== "done") return false;
+      if (priorityFilter !== "all" && t.priority !== priorityFilter) return false;
+      if (!q) return true;
+      return (
+        t.title.toLowerCase().includes(q) ||
+        t.description.toLowerCase().includes(q)
+      );
+    });
+  }, [tasks, filter, priorityFilter, query, currentUserId]);
 
   async function handleCreateTask(e: React.FormEvent) {
     e.preventDefault();

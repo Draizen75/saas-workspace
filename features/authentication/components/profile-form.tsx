@@ -17,6 +17,7 @@ import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { ThemeToggle } from "@/components/shared/theme-toggle";
 import { useToast } from "@/components/shared/toast-provider";
+import { getInitials } from "@/lib/utils/format";
 import {
   Card,
   CardContent,
@@ -32,14 +33,6 @@ export interface ProfileMembershipItem {
   tenantSlug: string;
   tenantStatus: TenantStatus;
   role: OrganizationRole;
-}
-
-function getInitials(value: string): string {
-  const parts = value.trim().split(/\s+/);
-  if (parts.length >= 2) {
-    return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
-  }
-  return value.slice(0, 2).toUpperCase();
 }
 
 export function ProfileForm({

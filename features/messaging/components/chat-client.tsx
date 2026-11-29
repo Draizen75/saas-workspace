@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import { useToast } from "@/components/shared/toast-provider";
+import { getInitials } from "@/lib/utils/format";
 import type {
   Conversation,
   Message,
@@ -18,14 +19,6 @@ export interface ChatMessage extends Message {
   senderName: string;
   optimistic?: boolean;
   failed?: boolean;
-}
-
-function getInitials(name: string): string {
-  const parts = name.trim().split(/\s+/);
-  if (parts.length >= 2) {
-    return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
-  }
-  return name.slice(0, 2).toUpperCase();
 }
 
 function formatDayLabel(iso: string): string {
