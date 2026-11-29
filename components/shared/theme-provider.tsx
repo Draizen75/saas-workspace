@@ -81,19 +81,27 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     applyThemeToDom(mode, accent);
   }, [mode, accent]);
 
-  const setMode = useCallback((nextMode: ThemeMode) => {
-    window.localStorage.setItem(MODE_KEY, nextMode);
-    window.dispatchEvent(new Event(THEME_EVENT));
-  }, []);
+  const setMode = useCallback(
+    (nextMode: ThemeMode) => {
+      window.localStorage.setItem(MODE_KEY, nextMode);
+      applyThemeToDom(nextMode, accent);
+      window.dispatchEvent(new Event(THEME_EVENT));
+    },
+    [accent]
+  );
 
   const toggleMode = useCallback(() => {
     setMode(mode === "dark" ? "light" : "dark");
   }, [mode, setMode]);
 
-  const setAccent = useCallback((nextAccent: AccentTheme) => {
-    window.localStorage.setItem(ACCENT_KEY, nextAccent);
-    window.dispatchEvent(new Event(THEME_EVENT));
-  }, []);
+  const setAccent = useCallback(
+    (nextAccent: AccentTheme) => {
+      window.localStorage.setItem(ACCENT_KEY, nextAccent);
+      applyThemeToDom(mode, nextAccent);
+      window.dispatchEvent(new Event(THEME_EVENT));
+    },
+    [mode]
+  );
 
   return (
     <ThemeContext.Provider

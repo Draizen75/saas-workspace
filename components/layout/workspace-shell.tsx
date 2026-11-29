@@ -112,7 +112,7 @@ export function WorkspaceShell({
                   className={cn(
                     "flex items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-[13px] font-medium transition-all",
                     active
-                      ? "border border-border/80 bg-background text-foreground shadow-[0_1px_2px_0_rgb(0_0_0_/_0.04)]"
+                      ? "border border-primary/25 bg-accent text-accent-foreground shadow-[0_1px_2px_0_rgb(0_0_0_/_0.04)]"
                       : "border border-transparent text-muted-foreground hover:bg-muted/60 hover:text-foreground"
                   )}
                 >
