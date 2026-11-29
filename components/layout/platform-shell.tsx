@@ -106,12 +106,17 @@ export function PlatformShell({
       </div>
 
       <div className="space-y-1 border-t border-border/60 pt-3">
-        <div className="px-2 py-1">
+        <Link
+          href="/workspace/profile"
+          className="block rounded-lg px-2 py-1.5 transition-colors hover:bg-muted/60"
+        >
           <p className="truncate text-xs font-medium text-foreground">
             {userEmail}
           </p>
-          <p className="text-[10px] text-muted-foreground">Platform operator</p>
-        </div>
+          <p className="text-[10px] text-muted-foreground">
+            Profile &amp; settings
+          </p>
+        </Link>
         <Button
           variant="ghost"
           size="sm"
