@@ -16,7 +16,7 @@ export function BrandLogo({ size = 28, className }: BrandLogoProps) {
       alt="SaaS Workspace logo"
       width={size}
       height={size}
-      className={cn("shrink-0 rounded-lg object-cover shadow-xs", className)}
+      className={cn("shrink-0 object-contain", className)}
       priority
     />
   );
