@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, CheckSquare, Plus, Trash2, X } from "lucide-react";
+import { ArrowLeft, CheckSquare, Pencil, Plus, Trash2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -58,6 +58,12 @@ export function ProjectTasksClient({
   const [error, setError] = useState<string | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<Task | null>(null);
   const [deleting, setDeleting] = useState(false);
+  const [editTarget, setEditTarget] = useState<Task | null>(null);
+  const [editTitle, setEditTitle] = useState("");
+  const [editPriority, setEditPriority] = useState<TaskPriority>("medium");
+  const [editAssignee, setEditAssignee] = useState<string>("");
+  const [editStatus, setEditStatus] = useState<TaskStatus>("todo");
+  const [savingEdit, setSavingEdit] = useState(false);
   const [filter, setFilter] = useState<"all" | "mine" | "open" | "done">("all");
 
   const isAdmin = role === "admin" && tenantStatus === "active";
@@ -136,6 +142,52 @@ export function ProjectTasksClient({
       router.refresh();
     } catch {
       setError("Network error while updating task");
+    }
+  }
+
+  function openEditModal(task: Task) {
+    setError(null);
+    setEditTarget(task);
+    setEditTitle(task.title);
+    setEditPriority(task.priority);
+    setEditAssignee(task.assigned_to ?? "");
+    setEditStatus(task.status);
+  }
+
+  async function handleSaveEdit(e: React.FormEvent) {
+    e.preventDefault();
+    if (!editTarget) return;
+    setSavingEdit(true);
+    setError(null);
+
+    try {
+      const res = await fetch(
+        `/api/tenants/${tenantId}/projects/${project.id}/tasks/${editTarget.id}`,
+        {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            title: editTitle,
+            priority: editPriority,
+            assigned_to: editAssignee || null,
+            status: editStatus,
+          }),
+        }
+      );
+      const payload = await res.json();
+      if (!res.ok) {
+        setError(payload?.error?.message ?? "Failed to update task");
+        return;
+      }
+      setTasks((prev) =>
+        prev.map((t) => (t.id === editTarget.id ? (payload.data as Task) : t))
+      );
+      setEditTarget(null);
+      router.refresh();
+    } catch {
+      setError("Network error while updating task");
+    } finally {
+      setSavingEdit(false);
     }
   }
 
@@ -429,14 +481,24 @@ export function ProjectTasksClient({
                     </Select>
 
                     {isAdmin && (
-                      <Button
-                        variant="ghost"
-                        size="icon-sm"
-                        onClick={() => setDeleteTarget(task)}
-                        aria-label={`Delete ${task.title}`}
-                      >
-                        <Trash2 className="size-3.5 text-destructive" />
-                      </Button>
+                      <>
+                        <Button
+                          variant="ghost"
+                          size="icon-sm"
+                          onClick={() => openEditModal(task)}
+                          aria-label={`Edit ${task.title}`}
+                        >
+                          <Pencil className="size-3.5 text-muted-foreground" />
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="icon-sm"
+                          onClick={() => setDeleteTarget(task)}
+                          aria-label={`Delete ${task.title}`}
+                        >
+                          <Trash2 className="size-3.5 text-destructive" />
+                        </Button>
+                      </>
                     )}
                   </div>
                 </div>
@@ -455,6 +517,133 @@ export function ProjectTasksClient({
         onConfirm={handleDeleteTask}
         onCancel={() => setDeleteTarget(null)}
       />
+
+      {editTarget && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4 backdrop-blur-xs"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="edit-task-title"
+        >
+          <Card className="w-full max-w-md p-6 shadow-xl">
+            <CardHeader className="flex flex-row items-center justify-between pb-1">
+              <CardTitle id="edit-task-title">Edit Task</CardTitle>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon-xs"
+                onClick={() => setEditTarget(null)}
+                aria-label="Close edit modal"
+              >
+                <X className="size-4" />
+              </Button>
+            </CardHeader>
+            <CardContent>
+              <form onSubmit={handleSaveEdit} className="space-y-4">
+                <div className="space-y-1.5">
+                  <Label htmlFor="edit-task-name">Title</Label>
+                  <Input
+                    id="edit-task-name"
+                    value={editTitle}
+                    onChange={(e) => setEditTitle(e.target.value)}
+                    required
+                  />
+                </div>
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <div className="space-y-1.5">
+                    <Label htmlFor="edit-task-priority">Priority</Label>
+                    <Select
+                      value={editPriority}
+                      onValueChange={(val) => {
+                        if (val) setEditPriority(val as TaskPriority);
+                      }}
+                    >
+                      <SelectTrigger id="edit-task-priority">
+                        <SelectValue>
+                          {editPriority === "low"
+                            ? "Low"
+                            : editPriority === "medium"
+                              ? "Medium"
+                              : "High"}
+                        </SelectValue>
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="low">Low</SelectItem>
+                        <SelectItem value="medium">Medium</SelectItem>
+                        <SelectItem value="high">High</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label htmlFor="edit-task-status">Status</Label>
+                    <Select
+                      value={editStatus}
+                      onValueChange={(val) => {
+                        if (val) setEditStatus(val as TaskStatus);
+                      }}
+                    >
+                      <SelectTrigger id="edit-task-status">
+                        <SelectValue>
+                          {editStatus === "todo"
+                            ? "To Do"
+                            : editStatus === "in_progress"
+                              ? "In Progress"
+                              : "Done"}
+                        </SelectValue>
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="todo">To Do</SelectItem>
+                        <SelectItem value="in_progress">In Progress</SelectItem>
+                        <SelectItem value="done">Done</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="edit-task-assignee">Assignee</Label>
+                  <Select
+                    value={editAssignee || "__unassigned__"}
+                    onValueChange={(val) => {
+                      setEditAssignee(
+                        val === "__unassigned__" || !val ? "" : val
+                      );
+                    }}
+                  >
+                    <SelectTrigger id="edit-task-assignee">
+                      <SelectValue>
+                        {editAssignee
+                          ? memberLookup.get(editAssignee) ?? "Member"
+                          : "Unassigned"}
+                      </SelectValue>
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="__unassigned__">Unassigned</SelectItem>
+                      {members.map((m) => (
+                        <SelectItem key={m.userId} value={m.userId}>
+                          {m.label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="flex justify-end gap-2 pt-2">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => setEditTarget(null)}
+                    disabled={savingEdit}
+                  >
+                    Cancel
+                  </Button>
+                  <Button type="submit" disabled={savingEdit}>
+                    {savingEdit ? "Saving..." : "Save Changes"}
+                  </Button>
+                </div>
+              </form>
+            </CardContent>
+          </Card>
+        </div>
+      )}
     </div>
   );
 }
