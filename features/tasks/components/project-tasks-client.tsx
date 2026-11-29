@@ -488,107 +488,6 @@ export function ProjectTasksClient({
         </div>
       )}
 
-      {isAdmin && showCreate && (
-        <Card>
-          <CardHeader>
-            <CardTitle>New Task</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <form onSubmit={handleCreateTask} className="space-y-4">
-              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 sm:items-end">
-                <div className="space-y-1.5 sm:col-span-2">
-                  <Label htmlFor="task-title">Title</Label>
-                  <Input
-                    id="task-title"
-                    placeholder="Implement RLS integration tests"
-                    value={title}
-                    onChange={(e) => setTitle(e.target.value)}
-                    required
-                  />
-                </div>
-                <div className="space-y-1.5">
-                  <Label htmlFor="task-priority">Priority</Label>
-                  <Select
-                    value={priority}
-                    onValueChange={(val) => {
-                      if (val) setPriority(val as TaskPriority);
-                    }}
-                  >
-                    <SelectTrigger id="task-priority">
-                      <SelectValue>
-                        {priority === "low"
-                          ? "Low"
-                          : priority === "medium"
-                            ? "Medium"
-                            : "High"}
-                      </SelectValue>
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="low">Low</SelectItem>
-                      <SelectItem value="medium">Medium</SelectItem>
-                      <SelectItem value="high">High</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-                <div className="space-y-1.5">
-                  <Label htmlFor="task-assignee">Assignee</Label>
-                  <Select
-                    value={assignedTo || "__unassigned__"}
-                    onValueChange={(val) => {
-                      setAssignedTo(val === "__unassigned__" || !val ? "" : val);
-                    }}
-                  >
-                    <SelectTrigger id="task-assignee">
-                      <SelectValue>
-                        {assignedTo
-                          ? memberLookup.get(assignedTo) ?? "Member"
-                          : "Unassigned"}
-                      </SelectValue>
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="__unassigned__">Unassigned</SelectItem>
-                      {members.map((m) => (
-                        <SelectItem key={m.userId} value={m.userId}>
-                          {m.label}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-              </div>
-
-              <div className="grid gap-3 sm:grid-cols-4">
-                <div className="space-y-1.5 sm:col-span-3">
-                  <Label htmlFor="task-desc">Description</Label>
-                  <Textarea
-                    id="task-desc"
-                    placeholder="Acceptance criteria or notes..."
-                    value={description}
-                    onChange={(e) => setDescription(e.target.value)}
-                    rows={2}
-                  />
-                </div>
-                <div className="space-y-1.5">
-                  <Label htmlFor="task-due">Due date</Label>
-                  <Input
-                    id="task-due"
-                    type="date"
-                    value={dueDate}
-                    onChange={(e) => setDueDate(e.target.value)}
-                  />
-                </div>
-              </div>
-
-              <div>
-                <Button type="submit" size="sm">
-                  Create Task
-                </Button>
-              </div>
-            </form>
-          </CardContent>
-        </Card>
-      )}
-
       {tasks.length > 0 && (
         <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
           <div className="flex flex-wrap items-center gap-1.5">
@@ -803,6 +702,129 @@ export function ProjectTasksClient({
         onConfirm={handleDeleteTask}
         onCancel={() => setDeleteTarget(null)}
       />
+
+      {isAdmin && showCreate && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4 backdrop-blur-xs"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="create-task-title"
+        >
+          <Card className="w-full max-w-lg shadow-lg">
+            <CardHeader className="flex flex-row items-center justify-between">
+              <CardTitle id="create-task-title">New Task</CardTitle>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon-xs"
+                aria-label="Close modal"
+                onClick={() => setShowCreate(false)}
+              >
+                <X className="size-4" />
+              </Button>
+            </CardHeader>
+            <CardContent>
+              <form onSubmit={handleCreateTask} className="space-y-4">
+                <div className="space-y-1.5">
+                  <Label htmlFor="task-title">Title</Label>
+                  <Input
+                    id="task-title"
+                    placeholder="Implement RLS integration tests"
+                    value={title}
+                    onChange={(e) => setTitle(e.target.value)}
+                    required
+                    autoFocus
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="task-desc">Description</Label>
+                  <Textarea
+                    id="task-desc"
+                    placeholder="Acceptance criteria or notes..."
+                    value={description}
+                    onChange={(e) => setDescription(e.target.value)}
+                    rows={3}
+                  />
+                </div>
+                <div className="grid gap-3 sm:grid-cols-3">
+                  <div className="space-y-1.5">
+                    <Label htmlFor="task-priority">Priority</Label>
+                    <Select
+                      value={priority}
+                      onValueChange={(val) => {
+                        if (val) setPriority(val as TaskPriority);
+                      }}
+                    >
+                      <SelectTrigger id="task-priority">
+                        <SelectValue>
+                          {priority === "low"
+                            ? "Low"
+                            : priority === "medium"
+                              ? "Medium"
+                              : "High"}
+                        </SelectValue>
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="low">Low</SelectItem>
+                        <SelectItem value="medium">Medium</SelectItem>
+                        <SelectItem value="high">High</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label htmlFor="task-assignee">Assignee</Label>
+                    <Select
+                      value={assignedTo || "__unassigned__"}
+                      onValueChange={(val) => {
+                        setAssignedTo(
+                          val === "__unassigned__" || !val ? "" : val
+                        );
+                      }}
+                    >
+                      <SelectTrigger id="task-assignee">
+                        <SelectValue>
+                          {assignedTo
+                            ? memberLookup.get(assignedTo) ?? "Member"
+                            : "Unassigned"}
+                        </SelectValue>
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="__unassigned__">
+                          Unassigned
+                        </SelectItem>
+                        {members.map((m) => (
+                          <SelectItem key={m.userId} value={m.userId}>
+                            {m.label}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label htmlFor="task-due">Due date</Label>
+                    <Input
+                      id="task-due"
+                      type="date"
+                      value={dueDate}
+                      onChange={(e) => setDueDate(e.target.value)}
+                    />
+                  </div>
+                </div>
+                <div className="flex justify-end gap-2">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => setShowCreate(false)}
+                  >
+                    Cancel
+                  </Button>
+                  <Button type="submit">Create Task</Button>
+                </div>
+              </form>
+            </CardContent>
+          </Card>
+        </div>
+      )}
 
       {editTarget && (
         <div

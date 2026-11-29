@@ -1,0 +1,256 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import { Bell, CheckCheck } from "lucide-react";
+import { createClient } from "@/lib/supabase/client";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Card, CardContent } from "@/components/ui/card";
+import { StatCard } from "@/components/shared/stat-card";
+import type { AppNotification } from "@/types/database";
+
+function formatRelativeTime(iso: string): string {
+  const diffMs = Date.now() - new Date(iso).getTime();
+  const mins = Math.floor(diffMs / 60000);
+  if (mins < 1) return "just now";
+  if (mins < 60) return `${mins}m ago`;
+  const hrs = Math.floor(mins / 60);
+  if (hrs < 24) return `${hrs}h ago`;
+  return `${Math.floor(hrs / 24)}d ago`;
+}
+
+export function NotificationsClient({
+  tenantId,
+  userId,
+  initialNotifications,
+}: {
+  tenantId: string;
+  userId: string;
+  initialNotifications: AppNotification[];
+}) {
+  const router = useRouter();
+  const [notifications, setNotifications] =
+    useState<AppNotification[]>(initialNotifications);
+  const [filter, setFilter] = useState<"all" | "unread">("all");
+
+  const unreadCount = notifications.filter((n) => !n.read_at).length;
+  const readCount = notifications.length - unreadCount;
+  const visibleNotifications =
+    filter === "unread"
+      ? notifications.filter((n) => !n.read_at)
+      : notifications;
+
+  useEffect(() => {
+    const supabase = createClient();
+    let active = true;
+    let channel: ReturnType<typeof supabase.channel> | null = null;
+
+    async function connect() {
+      const {
+        data: { session },
+      } = await supabase.auth.getSession();
+      if (!active) return;
+      if (session?.access_token) {
+        await supabase.realtime.setAuth(session.access_token);
+      }
+      if (!active) return;
+
+      channel = supabase
+        .channel(`notifications-page:${userId}:${tenantId}`)
+        .on(
+          "postgres_changes",
+          {
+            event: "INSERT",
+            schema: "public",
+            table: "notifications",
+            filter: `user_id=eq.${userId}`,
+          },
+          (payload) => {
+            const incoming = payload.new as AppNotification;
+            if (incoming.tenant_id !== tenantId) return;
+            setNotifications((prev) => {
+              if (prev.some((n) => n.id === incoming.id)) return prev;
+              return [incoming, ...prev];
+            });
+          }
+        )
+        .on(
+          "postgres_changes",
+          {
+            event: "UPDATE",
+            schema: "public",
+            table: "notifications",
+            filter: `user_id=eq.${userId}`,
+          },
+          (payload) => {
+            const updated = payload.new as AppNotification;
+            setNotifications((prev) =>
+              prev.map((n) => (n.id === updated.id ? updated : n))
+            );
+          }
+        )
+        .subscribe();
+    }
+
+    void connect();
+
+    return () => {
+      active = false;
+      if (channel) {
+        void supabase.removeChannel(channel);
+      }
+    };
+  }, [tenantId, userId]);
+
+  async function handleMarkAllRead() {
+    if (unreadCount === 0) return;
+    const now = new Date().toISOString();
+    setNotifications((prev) =>
+      prev.map((n) => (n.read_at ? n : { ...n, read_at: now }))
+    );
+
+    try {
+      await fetch(`/api/tenants/${tenantId}/notifications`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ markAll: true }),
+      });
+    } catch {
+      // Best-effort mark read
+    }
+  }
+
+  async function handleItemClick(item: AppNotification) {
+    if (!item.read_at) {
+      const now = new Date().toISOString();
+      setNotifications((prev) =>
+        prev.map((n) => (n.id === item.id ? { ...n, read_at: now } : n))
+      );
+      void fetch(`/api/tenants/${tenantId}/notifications`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ notificationId: item.id }),
+      }).catch(() => {});
+    }
+    if (item.link) {
+      router.push(item.link);
+    }
+  }
+
+  return (
+    <div className="space-y-6">
+      <div className="grid gap-4 sm:grid-cols-3">
+        <StatCard
+          label="Total"
+          value={notifications.length}
+          icon={Bell}
+        />
+        <StatCard
+          label="Unread"
+          value={unreadCount}
+          icon={Bell}
+          iconClassName="text-primary"
+        />
+        <StatCard
+          label="Read"
+          value={readCount}
+          icon={CheckCheck}
+          iconClassName="text-emerald-600 dark:text-emerald-400"
+        />
+      </div>
+
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-1.5">
+          <Button
+            type="button"
+            size="xs"
+            variant={filter === "all" ? "default" : "outline"}
+            onClick={() => setFilter("all")}
+          >
+            All ({notifications.length})
+          </Button>
+          <Button
+            type="button"
+            size="xs"
+            variant={filter === "unread" ? "default" : "outline"}
+            onClick={() => setFilter("unread")}
+          >
+            Unread ({unreadCount})
+          </Button>
+        </div>
+
+        {unreadCount > 0 && (
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            onClick={handleMarkAllRead}
+            className="gap-1.5"
+          >
+            <CheckCheck className="size-3.5" />
+            Mark all read
+          </Button>
+        )}
+      </div>
+
+      {visibleNotifications.length === 0 ? (
+        <Card>
+          <CardContent className="py-12 text-center space-y-2">
+            <div className="mx-auto flex size-10 items-center justify-center rounded-xl border bg-muted/40">
+              <Bell className="size-5 text-muted-foreground" />
+            </div>
+            <p className="text-sm font-medium">
+              {filter === "unread"
+                ? "No unread notifications"
+                : "No notifications yet"}
+            </p>
+            <p className="text-xs text-muted-foreground">
+              Targeted updates like task assignments and status changes will appear here.
+            </p>
+          </CardContent>
+        </Card>
+      ) : (
+        <Card className="gap-0 overflow-hidden p-0">
+          <div className="divide-y divide-border/70">
+            {visibleNotifications.map((item) => (
+              <Button
+                key={item.id}
+                type="button"
+                variant="ghost"
+                onClick={() => handleItemClick(item)}
+                className={`flex h-auto w-full items-center justify-between gap-4 rounded-none px-5 py-3.5 text-left font-normal ${
+                  !item.read_at ? "bg-accent/35" : ""
+                }`}
+              >
+                <div className="min-w-0 space-y-0.5">
+                  <div className="flex items-center gap-2">
+                    {!item.read_at && (
+                      <span className="size-2 shrink-0 rounded-full bg-primary" />
+                    )}
+                    <p className="truncate text-sm font-medium text-foreground">
+                      {item.title}
+                    </p>
+                  </div>
+                  {item.body && (
+                    <p className="truncate text-xs text-muted-foreground">
+                      {item.body}
+                    </p>
+                  )}
+                </div>
+                <div className="flex shrink-0 items-center gap-2">
+                  <Badge variant={item.read_at ? "outline" : "secondary"}>
+                    {item.read_at ? "Read" : "New"}
+                  </Badge>
+                  <span className="text-[11px] text-muted-foreground tabular-nums">
+                    {formatRelativeTime(item.created_at)}
+                  </span>
+                </div>
+              </Button>
+            ))}
+          </div>
+        </Card>
+      )}
+    </div>
+  );
+}

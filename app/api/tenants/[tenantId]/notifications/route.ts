@@ -16,12 +16,17 @@ function isMissingNotificationsTable(error: unknown): boolean {
 }
 
 export async function GET(
-  _request: NextRequest,
+  request: NextRequest,
   context: { params: Promise<{ tenantId: string }> }
 ) {
   try {
     const { tenantId: rawTenantId } = await context.params;
     const tenantId = parseUuidParam(rawTenantId, "tenantId");
+
+    const rawLimit = Number(request.nextUrl.searchParams.get("limit") ?? "30");
+    const limit = Number.isFinite(rawLimit)
+      ? Math.min(Math.max(Math.trunc(rawLimit), 1), 100)
+      : 30;
 
     const { supabase, user } = await requireTenantMember(tenantId);
 
@@ -31,7 +36,7 @@ export async function GET(
       .eq("tenant_id", tenantId)
       .eq("user_id", user.id)
       .order("created_at", { ascending: false })
-      .limit(30);
+      .limit(limit);
 
     if (error) {
       if (isMissingNotificationsTable(error)) {

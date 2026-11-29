@@ -356,43 +356,6 @@ export function ProjectsClient({
         </div>
       )}
 
-      {canManage && showCreate && (
-        <Card>
-          <CardHeader>
-            <CardTitle>Create Project</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <form onSubmit={handleCreate} className="grid gap-4 sm:grid-cols-2">
-              <div className="space-y-1.5">
-                <Label htmlFor="project-name">Project name</Label>
-                <Input
-                  id="project-name"
-                  placeholder="Q4 Platform Launch"
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  required
-                />
-              </div>
-              <div className="space-y-1.5 sm:col-span-2">
-                <Label htmlFor="project-desc">Description</Label>
-                <Textarea
-                  id="project-desc"
-                  placeholder="Brief scope and objectives..."
-                  value={description}
-                  onChange={(e) => setDescription(e.target.value)}
-                  rows={2}
-                />
-              </div>
-              <div className="flex gap-2">
-                <Button type="submit" size="sm">
-                  Create Project
-                </Button>
-              </div>
-            </form>
-          </CardContent>
-        </Card>
-      )}
-
       {projects.length > 0 && (
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="relative w-full sm:w-64">
@@ -656,6 +619,65 @@ export function ProjectsClient({
         onConfirm={handleDelete}
         onCancel={() => setDeleteTarget(null)}
       />
+
+      {canManage && showCreate && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4 backdrop-blur-xs"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="create-project-title"
+        >
+          <Card className="w-full max-w-md shadow-lg">
+            <CardHeader className="flex flex-row items-center justify-between">
+              <CardTitle id="create-project-title">Create Project</CardTitle>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon-xs"
+                aria-label="Close modal"
+                onClick={() => setShowCreate(false)}
+              >
+                <X className="size-4" />
+              </Button>
+            </CardHeader>
+            <CardContent>
+              <form onSubmit={handleCreate} className="space-y-4">
+                <div className="space-y-1.5">
+                  <Label htmlFor="project-name">Project name</Label>
+                  <Input
+                    id="project-name"
+                    placeholder="Q4 Platform Launch"
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                    required
+                    autoFocus
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="project-desc">Description</Label>
+                  <Textarea
+                    id="project-desc"
+                    placeholder="Brief scope and objectives..."
+                    value={description}
+                    onChange={(e) => setDescription(e.target.value)}
+                    rows={3}
+                  />
+                </div>
+                <div className="flex justify-end gap-2">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => setShowCreate(false)}
+                  >
+                    Cancel
+                  </Button>
+                  <Button type="submit">Create Project</Button>
+                </div>
+              </form>
+            </CardContent>
+          </Card>
+        </div>
+      )}
     </div>
   );
 }

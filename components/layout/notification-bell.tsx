@@ -245,6 +245,21 @@ export function NotificationBell({
               ))
             )}
           </div>
+
+          <div className="border-t border-border/70 bg-muted/20 p-2">
+            <Button
+              type="button"
+              variant="ghost"
+              size="xs"
+              onClick={() => {
+                setOpen(false);
+                router.push(`/workspace/${tenantId}/notifications`);
+              }}
+              className="w-full justify-center text-xs font-medium text-muted-foreground hover:text-foreground"
+            >
+              View all notifications
+            </Button>
+          </div>
         </div>
       )}
     </div>

@@ -231,60 +231,6 @@ export function MembersClient({
         </div>
       )}
 
-      {canManage && showInvite && (
-        <Card>
-          <CardHeader>
-            <CardTitle>Add Registered Member</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <form
-              onSubmit={handleInvite}
-              className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 sm:items-end"
-            >
-              <div className="space-y-1.5 sm:col-span-2">
-                <Label htmlFor="invite-email">Registered user email</Label>
-                <Input
-                  id="invite-email"
-                  type="email"
-                  placeholder="teammate@company.com"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  required
-                />
-              </div>
-              <div className="space-y-1.5">
-                <Label htmlFor="invite-role">Role</Label>
-                <Select
-                  value={inviteRole}
-                  onValueChange={(val) => {
-                    if (val) setInviteRole(val as OrganizationRole);
-                  }}
-                >
-                  <SelectTrigger id="invite-role">
-                    <SelectValue>
-                      {inviteRole === "admin" ? "Admin" : "Member"}
-                    </SelectValue>
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="member">Member</SelectItem>
-                    <SelectItem value="admin">Admin</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-              <div>
-                <Button
-                  type="submit"
-                  size="sm"
-                  className="w-full"
-                >
-                  Add to Workspace
-                </Button>
-              </div>
-            </form>
-          </CardContent>
-        </Card>
-      )}
-
       <Card className="gap-0 overflow-hidden p-0">
         <div className="flex flex-col justify-between gap-3 border-b border-border/70 px-5 py-3.5 sm:flex-row sm:items-center">
           <span className="text-xs font-semibold tracking-wider text-muted-foreground uppercase">
@@ -429,6 +375,77 @@ export function MembersClient({
         onConfirm={handleRemove}
         onCancel={() => setRemoveTarget(null)}
       />
+
+      {canManage && showInvite && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4 backdrop-blur-xs"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="invite-member-title"
+        >
+          <Card className="w-full max-w-md shadow-lg">
+            <CardHeader className="flex flex-row items-center justify-between">
+              <CardTitle id="invite-member-title">
+                Add Registered Member
+              </CardTitle>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon-xs"
+                aria-label="Close modal"
+                onClick={() => setShowInvite(false)}
+              >
+                <X className="size-4" />
+              </Button>
+            </CardHeader>
+            <CardContent>
+              <form onSubmit={handleInvite} className="space-y-4">
+                <div className="space-y-1.5">
+                  <Label htmlFor="invite-email">Registered user email</Label>
+                  <Input
+                    id="invite-email"
+                    type="email"
+                    placeholder="teammate@company.com"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    required
+                    autoFocus
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="invite-role">Role</Label>
+                  <Select
+                    value={inviteRole}
+                    onValueChange={(val) => {
+                      if (val) setInviteRole(val as OrganizationRole);
+                    }}
+                  >
+                    <SelectTrigger id="invite-role">
+                      <SelectValue>
+                        {inviteRole === "admin" ? "Admin" : "Member"}
+                      </SelectValue>
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="member">Member</SelectItem>
+                      <SelectItem value="admin">Admin</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="flex justify-end gap-2">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => setShowInvite(false)}
+                  >
+                    Cancel
+                  </Button>
+                  <Button type="submit">Add to Workspace</Button>
+                </div>
+              </form>
+            </CardContent>
+          </Card>
+        </div>
+      )}
     </div>
   );
 }
