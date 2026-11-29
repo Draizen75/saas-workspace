@@ -22,6 +22,14 @@ interface TenantItem extends Tenant {
   role: OrganizationRole;
 }
 
+function getInitials(name: string): string {
+  const parts = name.trim().split(/\s+/);
+  if (parts.length >= 2) {
+    return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
+  }
+  return name.slice(0, 2).toUpperCase();
+}
+
 export function TenantSelectorClient({
   initialTenants,
   userEmail,
@@ -87,15 +95,18 @@ export function TenantSelectorClient({
   }
 
   return (
-    <div className="min-h-screen bg-muted/20">
-      <header className="border-b bg-background">
+    <div className="min-h-screen bg-muted/25">
+      <header className="sticky top-0 z-20 border-b border-border/70 bg-background/95 backdrop-blur-xs">
         <div className="mx-auto flex h-14 max-w-5xl items-center justify-between px-4 sm:px-6">
-          <div className="flex items-center gap-2 font-semibold">
-            <div className="flex size-7 items-center justify-center rounded-lg bg-primary text-primary-foreground text-xs font-bold">
+          <Link
+            href="/workspace"
+            className="flex items-center gap-2.5 text-sm font-semibold tracking-tight"
+          >
+            <div className="flex size-7 items-center justify-center rounded-lg bg-primary text-[11px] font-bold text-primary-foreground">
               SW
             </div>
             <span>SaaS Workspace</span>
-          </div>
+          </Link>
           <div className="flex items-center gap-2">
             {isSuperAdmin && (
               <Link href="/platform">
@@ -111,7 +122,12 @@ export function TenantSelectorClient({
                 <span className="hidden sm:inline">{userEmail}</span>
               </Button>
             </Link>
-            <Button variant="ghost" size="sm" onClick={handleSignOut}>
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              onClick={handleSignOut}
+              aria-label="Sign out"
+            >
               <LogOut className="size-4" />
             </Button>
           </div>
@@ -122,21 +138,24 @@ export function TenantSelectorClient({
         <div className="grid gap-8 lg:grid-cols-3">
           <div className="space-y-4 lg:col-span-2">
             <div>
-              <h1 className="text-2xl font-semibold tracking-tight">
-                Your Organizations
+              <h1 className="text-2xl font-semibold tracking-[-0.02em]">
+                Organizations
               </h1>
               <p className="text-sm text-muted-foreground">
-                Select a workspace to manage projects, tasks, members, and conversations.
+                Select an organization workspace or create a new isolated tenant.
               </p>
             </div>
 
             {tenants.length === 0 ? (
               <Card>
-                <CardContent className="py-10 text-center space-y-2">
-                  <Building2 className="mx-auto size-8 text-muted-foreground" />
+                <CardContent className="py-12 text-center space-y-2">
+                  <div className="mx-auto flex size-10 items-center justify-center rounded-xl border bg-muted/40">
+                    <Building2 className="size-5 text-muted-foreground" />
+                  </div>
                   <p className="text-sm font-medium">No organizations yet</p>
-                  <p className="text-xs text-muted-foreground">
-                    Create your first organization on the right, or ask an admin to invite you.
+                  <p className="mx-auto max-w-xs text-xs text-muted-foreground">
+                    Create your first organization on the right, or ask an
+                    organization admin to add your email.
                   </p>
                 </CardContent>
               </Card>
@@ -146,30 +165,43 @@ export function TenantSelectorClient({
                   <Link
                     key={tenant.id}
                     href={`/workspace/${tenant.id}`}
-                    className="group rounded-xl border bg-card p-5 transition-colors hover:border-foreground/30"
+                    className="group flex flex-col justify-between rounded-xl border border-border/80 bg-card p-5 shadow-[0_1px_2px_0_rgb(0_0_0_/_0.03)] transition-all hover:border-foreground/30 hover:shadow-[0_4px_12px_rgb(0_0_0_/_0.04)]"
                   >
-                    <div className="flex items-start justify-between gap-2">
-                      <div className="min-w-0">
-                        <p className="truncate font-semibold">{tenant.name}</p>
-                        <p className="truncate text-xs text-muted-foreground">
-                          /{tenant.slug}
-                        </p>
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="flex min-w-0 items-center gap-3">
+                        <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-xs font-semibold text-foreground">
+                          {getInitials(tenant.name)}
+                        </div>
+                        <div className="min-w-0">
+                          <p className="truncate text-sm font-semibold">
+                            {tenant.name}
+                          </p>
+                          <p className="truncate text-xs text-muted-foreground">
+                            /{tenant.slug}
+                          </p>
+                        </div>
                       </div>
-                      <Badge variant={tenant.role === "admin" ? "default" : "secondary"}>
+                      <Badge
+                        variant={
+                          tenant.role === "admin" ? "default" : "secondary"
+                        }
+                      >
                         {tenant.role}
                       </Badge>
                     </div>
-                    <div className="mt-4 flex items-center justify-between text-xs text-muted-foreground">
-                      <span
-                        className={
-                          tenant.status === "suspended"
-                            ? "text-destructive font-medium"
-                            : ""
-                        }
-                      >
+
+                    <div className="mt-5 flex items-center justify-between border-t border-border/60 pt-3 text-xs">
+                      <span className="inline-flex items-center gap-1.5 text-muted-foreground">
+                        <span
+                          className={`size-1.5 rounded-full ${
+                            tenant.status === "active"
+                              ? "bg-emerald-500"
+                              : "bg-rose-500"
+                          }`}
+                        />
                         {tenant.status === "suspended" ? "Suspended" : "Active"}
                       </span>
-                      <span className="inline-flex items-center gap-1 group-hover:text-foreground">
+                      <span className="inline-flex items-center gap-1 font-medium text-muted-foreground transition-colors group-hover:text-foreground">
                         Open <ArrowRight className="size-3" />
                       </span>
                     </div>
@@ -180,14 +212,15 @@ export function TenantSelectorClient({
           </div>
 
           <div>
-            <Card>
+            <Card className="sticky top-20">
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
                   <Plus className="size-4" />
-                  Create Organization
+                  New Organization
                 </CardTitle>
                 <CardDescription>
-                  Start a new isolated tenant workspace. You will be its Admin.
+                  Create an isolated tenant workspace. You will be assigned as
+                  its Admin.
                 </CardDescription>
               </CardHeader>
               <CardContent>
@@ -214,7 +247,7 @@ export function TenantSelectorClient({
                   </div>
 
                   {error && (
-                    <div className="rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-xs text-destructive">
+                    <div className="rounded-lg border border-rose-500/25 bg-rose-500/10 px-3 py-2 text-xs text-rose-700 dark:text-rose-400">
                       {error}
                     </div>
                   )}

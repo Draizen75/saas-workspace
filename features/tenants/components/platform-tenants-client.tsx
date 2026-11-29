@@ -7,7 +7,7 @@ import { Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card } from "@/components/ui/card";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import type { PlatformTenantItem } from "@/features/tenants/lib/platform-data";
 import type { Tenant, TenantStatus } from "@/types/database";
@@ -88,11 +88,11 @@ export function PlatformTenantsClient({
         </div>
       )}
 
-      <Card>
-        <CardHeader className="gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <CardTitle>
+      <Card className="gap-0 overflow-hidden p-0">
+        <div className="flex flex-col justify-between gap-4 border-b border-border/70 px-5 py-4 sm:flex-row sm:items-center">
+          <span className="text-xs font-semibold tracking-wider text-muted-foreground uppercase">
             Registered Tenants ({filteredTenants.length})
-          </CardTitle>
+          </span>
           <div className="flex flex-wrap items-center gap-2">
             <div className="relative w-full sm:w-56">
               <Search className="pointer-events-none absolute top-2.5 left-2.5 size-4 text-muted-foreground" />
@@ -119,10 +119,10 @@ export function PlatformTenantsClient({
               </Button>
             ))}
           </div>
-        </CardHeader>
-        <CardContent className="divide-y">
+        </div>
+        <div className="divide-y divide-border/70">
           {filteredTenants.length === 0 ? (
-            <p className="py-8 text-center text-sm text-muted-foreground">
+            <p className="py-10 text-center text-sm text-muted-foreground">
               No tenants match your search.
             </p>
           ) : (
@@ -132,46 +132,53 @@ export function PlatformTenantsClient({
               return (
                 <div
                   key={tenant.id}
-                  className="flex flex-col justify-between gap-3 py-3 first:pt-0 last:pb-0 sm:flex-row sm:items-center"
+                  className="flex flex-col justify-between gap-3 px-5 py-3.5 transition-colors hover:bg-muted/25 sm:flex-row sm:items-center"
                 >
-                    <div className="min-w-0">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <Link
-                          href={`/platform/tenants/${tenant.id}`}
-                          className="truncate font-medium hover:underline"
-                        >
-                          {tenant.name}
-                        </Link>
-                        <Badge
-                          variant={
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Link
+                        href={`/platform/tenants/${tenant.id}`}
+                        className="truncate text-sm font-semibold hover:underline"
+                      >
+                        {tenant.name}
+                      </Link>
+                      <Badge
+                        variant={
+                          tenant.status === "active"
+                            ? "success"
+                            : "destructive"
+                        }
+                      >
+                        <span
+                          className={`size-1.5 rounded-full ${
                             tenant.status === "active"
-                              ? "success"
-                              : "destructive"
-                          }
-                        >
-                          {tenant.status}
-                        </Badge>
-                        <Badge variant="outline">
-                          {tenant.memberCount}{" "}
-                          {tenant.memberCount === 1 ? "member" : "members"}
-                        </Badge>
-                      </div>
-                      <p className="truncate text-xs text-muted-foreground">
-                        /{tenant.slug} · {tenant.id}
-                      </p>
+                              ? "bg-emerald-500"
+                              : "bg-rose-500"
+                          }`}
+                        />
+                        {tenant.status}
+                      </Badge>
+                      <Badge variant="outline" className="tabular-nums">
+                        {tenant.memberCount}{" "}
+                        {tenant.memberCount === 1 ? "member" : "members"}
+                      </Badge>
                     </div>
+                    <p className="truncate text-xs text-muted-foreground">
+                      /{tenant.slug} · {tenant.id}
+                    </p>
+                  </div>
 
                   <div className="flex items-center gap-2 shrink-0">
                     <Link href={`/platform/tenants/${tenant.id}`}>
-                      <Button variant="ghost" size="sm">
+                      <Button variant="outline" size="xs">
                         Inspect
                       </Button>
                     </Link>
                     <Button
                       variant={
-                        tenant.status === "active" ? "destructive" : "outline"
+                        tenant.status === "active" ? "destructive" : "default"
                       }
-                      size="sm"
+                      size="xs"
                       onClick={() => setTarget({ tenant, nextStatus })}
                     >
                       {tenant.status === "active" ? "Suspend" : "Activate"}
@@ -181,7 +188,7 @@ export function PlatformTenantsClient({
               );
             })
           )}
-        </CardContent>
+        </div>
       </Card>
 
       <ConfirmDialog

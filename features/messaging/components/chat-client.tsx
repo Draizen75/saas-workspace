@@ -13,6 +13,14 @@ export interface ChatMessage extends Message {
   senderName: string;
 }
 
+function getInitials(name: string): string {
+  const parts = name.trim().split(/\s+/);
+  if (parts.length >= 2) {
+    return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
+  }
+  return name.slice(0, 2).toUpperCase();
+}
+
 export function ChatClient({
   tenantId,
   tenantStatus,
@@ -45,8 +53,6 @@ export function ChatClient({
     let channel: ReturnType<typeof supabase.channel> | null = null;
 
     async function connectRealtime() {
-      // Ensure Realtime WebSocket receives the authenticated user's JWT
-      // before subscribing so PostgreSQL RLS evaluates auth.uid() properly.
       const {
         data: { session },
       } = await supabase.auth.getSession();
@@ -153,29 +159,36 @@ export function ChatClient({
     <div className="flex h-[calc(100vh-8rem)] flex-col gap-4">
       <div className="flex items-start justify-between gap-2">
         <div>
-          <h1 className="flex items-center gap-1.5 text-2xl font-semibold tracking-tight">
+          <h1 className="flex items-center gap-1.5 text-2xl font-semibold tracking-[-0.02em]">
             <Hash className="size-5 text-muted-foreground" />
             {conversation.name}
           </h1>
           <p className="text-sm text-muted-foreground">
-            Realtime organization channel persisted in PostgreSQL.
+            Organization-wide realtime channel persisted in PostgreSQL.
           </p>
         </div>
         <Badge
           variant={realtimeStatus === "SUBSCRIBED" ? "success" : "secondary"}
         >
+          <span
+            className={`size-1.5 rounded-full ${
+              realtimeStatus === "SUBSCRIBED"
+                ? "bg-emerald-500 animate-pulse"
+                : "bg-muted-foreground"
+            }`}
+          />
           {realtimeStatus === "SUBSCRIBED" ? "Live" : realtimeStatus}
         </Badge>
       </div>
 
       {error && (
-        <div className="rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-xs text-destructive">
+        <div className="rounded-lg border border-rose-500/25 bg-rose-500/10 px-3 py-2 text-xs text-rose-700 dark:text-rose-400">
           {error}
         </div>
       )}
 
-      <Card className="flex min-h-0 flex-1 flex-col p-0 overflow-hidden">
-        <div className="flex-1 space-y-3 overflow-y-auto p-4">
+      <Card className="flex min-h-0 flex-1 flex-col gap-0 overflow-hidden p-0">
+        <div className="flex-1 space-y-4 overflow-y-auto p-5">
           {messages.length === 0 ? (
             <div className="flex h-full items-center justify-center text-sm text-muted-foreground">
               No messages yet. Start the conversation below.
@@ -183,26 +196,41 @@ export function ChatClient({
           ) : (
             messages.map((msg) => {
               const isOwn = msg.sender_id === currentUserId;
+              const author = isOwn ? "You" : msg.senderName;
               return (
                 <div
                   key={msg.id}
-                  className={`flex flex-col gap-1 ${isOwn ? "items-end" : "items-start"}`}
+                  className={`flex items-start gap-2.5 ${
+                    isOwn ? "flex-row-reverse" : ""
+                  }`}
                 >
-                  <span className="text-xs text-muted-foreground">
-                    {isOwn ? "You" : msg.senderName} ·{" "}
-                    {new Date(msg.created_at).toLocaleTimeString([], {
-                      hour: "2-digit",
-                      minute: "2-digit",
-                    })}
-                  </span>
+                  <div className="flex size-7 shrink-0 items-center justify-center rounded-full bg-secondary text-[10px] font-semibold text-secondary-foreground">
+                    {getInitials(msg.senderName || "U")}
+                  </div>
                   <div
-                    className={`max-w-[80%] rounded-xl px-3.5 py-2 text-sm ${
-                      isOwn
-                        ? "bg-primary text-primary-foreground"
-                        : "bg-muted text-foreground"
+                    className={`flex max-w-[78%] flex-col gap-1 ${
+                      isOwn ? "items-end" : "items-start"
                     }`}
                   >
-                    {msg.content}
+                    <span className="text-[11px] text-muted-foreground">
+                      <span className="font-medium text-foreground/80">
+                        {author}
+                      </span>{" "}
+                      ·{" "}
+                      {new Date(msg.created_at).toLocaleTimeString([], {
+                        hour: "2-digit",
+                        minute: "2-digit",
+                      })}
+                    </span>
+                    <div
+                      className={`rounded-2xl px-3.5 py-2 text-sm leading-relaxed ${
+                        isOwn
+                          ? "rounded-tr-xs bg-primary text-primary-foreground"
+                          : "rounded-tl-xs border border-border/70 bg-muted/40 text-foreground"
+                      }`}
+                    >
+                      {msg.content}
+                    </div>
                   </div>
                 </div>
               );
@@ -213,7 +241,7 @@ export function ChatClient({
 
         <form
           onSubmit={handleSend}
-          className="flex items-center gap-2 border-t bg-muted/20 p-3"
+          className="flex items-center gap-2 border-t border-border/70 bg-muted/20 p-3"
         >
           <Input
             placeholder={
@@ -224,6 +252,7 @@ export function ChatClient({
             value={content}
             onChange={(e) => setContent(e.target.value)}
             disabled={tenantStatus !== "active" || sending}
+            className="bg-background"
           />
           <Button
             type="submit"

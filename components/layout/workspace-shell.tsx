@@ -4,7 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
-  Building2,
+  ChevronsUpDown,
   FolderKanban,
   LayoutDashboard,
   LogOut,
@@ -12,7 +12,6 @@ import {
   MessageSquare,
   Settings,
   Shield,
-  User,
   Users,
   X,
 } from "lucide-react";
@@ -28,6 +27,14 @@ interface WorkspaceShellProps {
   userEmail: string;
   isSuperAdmin: boolean;
   children: React.ReactNode;
+}
+
+function getInitials(value: string): string {
+  const parts = value.trim().split(/\s+/);
+  if (parts.length >= 2) {
+    return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
+  }
+  return value.slice(0, 2).toUpperCase();
 }
 
 export function WorkspaceShell({
@@ -58,87 +65,104 @@ export function WorkspaceShell({
   }
 
   const sidebarContent = (
-    <div className="flex h-full flex-col justify-between p-4">
-      <div className="space-y-6">
-        <div className="space-y-2">
-          <div className="flex items-center justify-between">
-            <Link
-              href="/workspace"
-              className="flex items-center gap-2 text-xs font-medium text-muted-foreground hover:text-foreground"
-            >
-              <Building2 className="size-3.5" />
-              Switch organization
-            </Link>
-            <Badge variant={role === "admin" ? "default" : "secondary"}>
-              {role}
-            </Badge>
-          </div>
-          <div className="rounded-lg border bg-background px-3 py-2">
-            <p className="truncate text-sm font-semibold">{tenant.name}</p>
-            <p className="truncate text-xs text-muted-foreground">
-              /{tenant.slug}
-            </p>
-          </div>
-          {tenant.status === "suspended" && (
-            <div className="rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-1.5 text-xs text-destructive">
-              Organization suspended (read-only)
+    <div className="flex h-full flex-col justify-between px-3 py-4">
+      <div className="space-y-5">
+        <Link
+          href="/workspace"
+          className="group flex items-center justify-between gap-2 rounded-lg border border-border/80 bg-background px-2.5 py-2 shadow-[0_1px_2px_0_rgb(0_0_0_/_0.03)] transition-colors hover:border-foreground/25"
+        >
+          <div className="flex min-w-0 items-center gap-2.5">
+            <div className="flex size-7 shrink-0 items-center justify-center rounded-md bg-primary text-[11px] font-semibold text-primary-foreground">
+              {getInitials(tenant.name)}
             </div>
-          )}
+            <div className="min-w-0">
+              <p className="truncate text-sm leading-tight font-semibold">
+                {tenant.name}
+              </p>
+              <p className="truncate text-[11px] text-muted-foreground">
+                /{tenant.slug}
+              </p>
+            </div>
+          </div>
+          <ChevronsUpDown className="size-3.5 shrink-0 text-muted-foreground transition-colors group-hover:text-foreground" />
+        </Link>
+
+        {tenant.status === "suspended" && (
+          <div className="rounded-lg border border-rose-500/25 bg-rose-500/10 px-2.5 py-2 text-[11px] font-medium text-rose-700 dark:text-rose-400">
+            Workspace suspended (read-only)
+          </div>
+        )}
+
+        <div className="space-y-1">
+          <p className="px-2.5 pb-1 text-[10px] font-semibold tracking-wider text-muted-foreground uppercase">
+            Workspace
+          </p>
+          <nav className="space-y-0.5">
+            {navItems.map((item) => {
+              const active = item.exact
+                ? pathname === item.href
+                : pathname.startsWith(item.href);
+              const Icon = item.icon;
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  onClick={() => setMobileOpen(false)}
+                  className={cn(
+                    "flex items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-[13px] font-medium transition-all",
+                    active
+                      ? "border border-border/80 bg-background text-foreground shadow-[0_1px_2px_0_rgb(0_0_0_/_0.04)]"
+                      : "border border-transparent text-muted-foreground hover:bg-muted/60 hover:text-foreground"
+                  )}
+                >
+                  <Icon className="size-4 shrink-0" />
+                  {item.label}
+                </Link>
+              );
+            })}
+          </nav>
         </div>
 
-        <nav className="space-y-1">
-          {navItems.map((item) => {
-            const active = item.exact
-              ? pathname === item.href
-              : pathname.startsWith(item.href);
-            const Icon = item.icon;
-            return (
-              <Link
-                key={item.href}
-                href={item.href}
-                onClick={() => setMobileOpen(false)}
-                className={cn(
-                  "flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium transition-colors",
-                  active
-                    ? "bg-primary text-primary-foreground"
-                    : "text-muted-foreground hover:bg-muted hover:text-foreground"
-                )}
-              >
-                <Icon className="size-4" />
-                {item.label}
-              </Link>
-            );
-          })}
-        </nav>
-
         {isSuperAdmin && (
-          <div className="border-t pt-4">
+          <div className="space-y-1 border-t border-border/60 pt-4">
+            <p className="px-2.5 pb-1 text-[10px] font-semibold tracking-wider text-muted-foreground uppercase">
+              Platform
+            </p>
             <Link
               href="/platform"
-              className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium text-muted-foreground hover:bg-muted hover:text-foreground"
+              className="flex items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-[13px] font-medium text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground"
             >
-              <Shield className="size-4" />
-              Platform Admin
+              <Shield className="size-4 shrink-0" />
+              Super Admin Console
             </Link>
           </div>
         )}
       </div>
 
-      <div className="space-y-2 border-t pt-4">
+      <div className="space-y-1 border-t border-border/60 pt-3">
         <Link
           href="/workspace/profile"
-          className="flex items-center gap-2 rounded-lg px-3 py-2 text-xs text-muted-foreground hover:bg-muted hover:text-foreground"
+          className="flex items-center gap-2.5 rounded-lg px-2 py-1.5 transition-colors hover:bg-muted/60"
         >
-          <User className="size-3.5 shrink-0" />
-          <span className="truncate">{userEmail}</span>
+          <div className="flex size-6 shrink-0 items-center justify-center rounded-full bg-secondary text-[10px] font-semibold text-secondary-foreground">
+            {getInitials(userEmail || "U")}
+          </div>
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-xs font-medium text-foreground">
+              {userEmail}
+            </p>
+            <p className="text-[10px] text-muted-foreground capitalize">
+              {role} role
+            </p>
+          </div>
         </Link>
         <Button
           variant="ghost"
           size="sm"
-          className="w-full justify-start gap-2 text-muted-foreground"
+          className="w-full justify-start gap-2.5 px-2.5 text-xs text-muted-foreground hover:text-foreground"
           onClick={handleSignOut}
         >
-          <LogOut className="size-4" />
+          <LogOut className="size-3.5" />
           Sign out
         </Button>
       </div>
@@ -146,20 +170,20 @@ export function WorkspaceShell({
   );
 
   return (
-    <div className="flex min-h-screen bg-background text-foreground">
+    <div className="flex min-h-screen bg-muted/25 text-foreground">
       {/* Desktop Sidebar */}
-      <aside className="hidden w-64 shrink-0 border-r bg-muted/20 md:block">
-        {sidebarContent}
+      <aside className="hidden w-60 shrink-0 border-r border-border/70 bg-muted/30 md:block">
+        <div className="sticky top-0 h-screen">{sidebarContent}</div>
       </aside>
 
       {/* Mobile Drawer */}
       {mobileOpen && (
         <div className="fixed inset-0 z-40 flex md:hidden">
           <div
-            className="fixed inset-0 bg-black/50"
+            className="fixed inset-0 bg-black/40 backdrop-blur-[1px]"
             onClick={() => setMobileOpen(false)}
           />
-          <aside className="relative z-50 w-64 bg-background border-r">
+          <aside className="relative z-50 w-64 border-r bg-background">
             <button
               type="button"
               aria-label="Close navigation"
@@ -174,20 +198,38 @@ export function WorkspaceShell({
       )}
 
       {/* Main Content */}
-      <div className="flex min-w-0 flex-1 flex-col">
-        <header className="flex h-14 items-center justify-between border-b px-4 md:hidden">
-          <Button
-            variant="ghost"
-            size="icon"
-            onClick={() => setMobileOpen(true)}
-            aria-label="Open navigation"
-          >
-            <Menu className="size-5" />
-          </Button>
-          <span className="truncate text-sm font-semibold">{tenant.name}</span>
-          <Badge variant={role === "admin" ? "default" : "secondary"}>
-            {role}
-          </Badge>
+      <div className="flex min-w-0 flex-1 flex-col bg-background">
+        <header className="sticky top-0 z-20 flex h-12 items-center justify-between border-b border-border/70 bg-background/95 px-4 backdrop-blur-xs sm:px-6">
+          <div className="flex items-center gap-2 min-w-0">
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              className="md:hidden"
+              onClick={() => setMobileOpen(true)}
+              aria-label="Open navigation"
+            >
+              <Menu className="size-4" />
+            </Button>
+            <span className="truncate text-xs font-medium text-muted-foreground">
+              {tenant.name}
+            </span>
+          </div>
+          <div className="flex items-center gap-2">
+            <Badge
+              variant={tenant.status === "active" ? "success" : "destructive"}
+            >
+              <span
+                className={cn(
+                  "size-1.5 rounded-full",
+                  tenant.status === "active" ? "bg-emerald-500" : "bg-rose-500"
+                )}
+              />
+              {tenant.status}
+            </Badge>
+            <Badge variant={role === "admin" ? "default" : "secondary"}>
+              {role}
+            </Badge>
+          </div>
         </header>
 
         <main className="mx-auto w-full max-w-5xl flex-1 p-4 sm:p-6 lg:p-8">

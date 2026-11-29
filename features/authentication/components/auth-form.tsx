@@ -99,26 +99,33 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-muted/30 px-4 py-12">
-      <div className="w-full max-w-sm space-y-6">
-        <div className="text-center space-y-1">
-          <Link href="/" className="inline-flex items-center gap-2 font-semibold">
-            <div className="flex size-7 items-center justify-center rounded-lg bg-primary text-primary-foreground text-xs font-bold">
+    <div className="relative flex min-h-screen items-center justify-center bg-muted/25 px-4 py-12">
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 bg-[radial-gradient(var(--border)_1px,transparent_1px)] [background-size:20px_20px] opacity-45"
+      />
+      <div className="relative w-full max-w-[380px] space-y-6">
+        <div className="text-center">
+          <Link
+            href="/"
+            className="inline-flex items-center gap-2.5 text-sm font-semibold tracking-tight"
+          >
+            <div className="flex size-7 items-center justify-center rounded-lg bg-primary text-[11px] font-bold text-primary-foreground">
               SW
             </div>
             <span>SaaS Workspace</span>
           </Link>
         </div>
 
-        <Card>
-          <CardHeader>
-            <CardTitle>
-              {isRegister ? "Create your account" : "Sign in to your account"}
+        <Card className="p-6 shadow-[0_8px_30px_rgb(0_0_0_/_0.04)]">
+          <CardHeader className="pb-1">
+            <CardTitle className="text-lg tracking-[-0.02em]">
+              {isRegister ? "Create your account" : "Welcome back"}
             </CardTitle>
             <CardDescription>
               {isRegister
-                ? "Register to create or join an organization workspace."
-                : "Enter your credentials to access your workspaces."}
+                ? "Create a personal account to start or join an organization."
+                : "Sign in to access your isolated workspaces."}
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -141,7 +148,7 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
               )}
 
               <div className="space-y-1.5">
-                <Label htmlFor="email">Email</Label>
+                <Label htmlFor="email">Work email</Label>
                 <Input
                   id="email"
                   type="email"
@@ -173,13 +180,13 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
               </div>
 
               {serverError && (
-                <div className="rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-xs text-destructive">
+                <div className="rounded-lg border border-rose-500/25 bg-rose-500/10 px-3 py-2 text-xs text-rose-700 dark:text-rose-400">
                   {serverError}
                 </div>
               )}
 
               {infoMessage && (
-                <div className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-xs text-emerald-700 dark:text-emerald-400">
+                <div className="rounded-lg border border-emerald-500/25 bg-emerald-500/10 px-3 py-2 text-xs text-emerald-700 dark:text-emerald-400">
                   {infoMessage}
                 </div>
               )}
@@ -195,19 +202,25 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
               </Button>
             </form>
 
-            <p className="mt-4 text-center text-xs text-muted-foreground">
+            <p className="mt-5 border-t border-border/60 pt-4 text-center text-xs text-muted-foreground">
               {isRegister ? (
                 <>
                   Already have an account?{" "}
-                  <Link href="/login" className="font-medium text-foreground hover:underline">
+                  <Link
+                    href="/login"
+                    className="font-medium text-foreground hover:underline"
+                  >
                     Sign in
                   </Link>
                 </>
               ) : (
                 <>
                   Don&apos;t have an account?{" "}
-                  <Link href="/register" className="font-medium text-foreground hover:underline">
-                    Register
+                  <Link
+                    href="/register"
+                    className="font-medium text-foreground hover:underline"
+                  >
+                    Create account
                   </Link>
                 </>
               )}

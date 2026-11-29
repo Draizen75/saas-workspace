@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Trash2, UserPlus, Users } from "lucide-react";
+import { Trash2, UserPlus, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -20,6 +20,14 @@ export interface MemberItem {
   role: OrganizationRole;
 }
 
+function getInitials(label: string): string {
+  const parts = label.trim().split(/\s+/);
+  if (parts.length >= 2) {
+    return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
+  }
+  return label.slice(0, 2).toUpperCase();
+}
+
 export function MembersClient({
   tenantId,
   tenantStatus,
@@ -35,6 +43,7 @@ export function MembersClient({
 }) {
   const router = useRouter();
   const [members, setMembers] = useState<MemberItem[]>(initialMembers);
+  const [showInvite, setShowInvite] = useState(false);
   const [email, setEmail] = useState("");
   const [inviteRole, setInviteRole] = useState<OrganizationRole>("member");
   const [inviting, setInviting] = useState(false);
@@ -63,7 +72,7 @@ export function MembersClient({
       }
 
       setEmail("");
-      // Refresh list from API to get the joined profile
+      setShowInvite(false);
       const listRes = await fetch(`/api/tenants/${tenantId}/members`);
       if (listRes.ok) {
         const listPayload = await listRes.json();
@@ -157,26 +166,48 @@ export function MembersClient({
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight">Members</h1>
-        <p className="text-sm text-muted-foreground">
-          Manage organization membership and workspace roles.
-        </p>
+      <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+        <div>
+          <h1 className="text-2xl font-semibold tracking-[-0.02em]">
+            Members
+          </h1>
+          <p className="text-sm text-muted-foreground">
+            Manage organization membership and per-workspace roles.
+          </p>
+        </div>
+
+        {canManage && (
+          <Button
+            size="sm"
+            variant={showInvite ? "outline" : "default"}
+            className="gap-1.5 self-start sm:self-auto"
+            onClick={() => setShowInvite((v) => !v)}
+          >
+            {showInvite ? (
+              <>
+                <X className="size-3.5" />
+                Cancel
+              </>
+            ) : (
+              <>
+                <UserPlus className="size-3.5" />
+                Add Member
+              </>
+            )}
+          </Button>
+        )}
       </div>
 
       {error && (
-        <div className="rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-xs text-destructive">
+        <div className="rounded-lg border border-rose-500/25 bg-rose-500/10 px-3 py-2 text-xs text-rose-700 dark:text-rose-400">
           {error}
         </div>
       )}
 
-      {canManage && (
+      {canManage && showInvite && (
         <Card>
           <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <UserPlus className="size-4" />
-              Add Member
-            </CardTitle>
+            <CardTitle>Add Registered Member</CardTitle>
           </CardHeader>
           <CardContent>
             <form
@@ -208,8 +239,8 @@ export function MembersClient({
                 </Select>
               </div>
               <div>
-                <Button type="submit" disabled={inviting} className="w-full">
-                  {inviting ? "Adding..." : "Add Member"}
+                <Button type="submit" size="sm" disabled={inviting} className="w-full">
+                  {inviting ? "Adding..." : "Add to Workspace"}
                 </Button>
               </div>
             </form>
@@ -217,70 +248,79 @@ export function MembersClient({
         </Card>
       )}
 
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <Users className="size-4" />
-            Organization Roster ({members.length})
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="divide-y">
-          {members.map((member) => (
-            <div
-              key={member.id}
-              className="flex flex-col justify-between gap-3 py-3 first:pt-0 last:pb-0 sm:flex-row sm:items-center"
-            >
-              <div className="min-w-0">
-                <p className="truncate text-sm font-medium">
-                  {member.fullName || member.email || member.userId}
-                  {member.userId === currentUserId && (
-                    <span className="ml-2 text-xs text-muted-foreground">
-                      (You)
-                    </span>
-                  )}
-                </p>
-                <p className="truncate text-xs text-muted-foreground">
-                  {member.email}
-                </p>
-              </div>
+      <Card className="gap-0 overflow-hidden p-0">
+        <div className="flex items-center justify-between border-b border-border/70 px-5 py-3.5">
+          <span className="text-xs font-semibold tracking-wider text-muted-foreground uppercase">
+            Roster ({members.length})
+          </span>
+        </div>
+        <div className="divide-y divide-border/70">
+          {members.map((member) => {
+            const displayName = member.fullName || member.email || member.userId;
+            return (
+              <div
+                key={member.id}
+                className="flex flex-col justify-between gap-3 px-5 py-3.5 sm:flex-row sm:items-center"
+              >
+                <div className="flex min-w-0 items-center gap-3">
+                  <div className="flex size-8 shrink-0 items-center justify-center rounded-full bg-secondary text-[11px] font-semibold text-secondary-foreground">
+                    {getInitials(displayName)}
+                  </div>
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-medium">
+                      {displayName}
+                      {member.userId === currentUserId && (
+                        <span className="ml-2 text-xs text-muted-foreground">
+                          (You)
+                        </span>
+                      )}
+                    </p>
+                    <p className="truncate text-xs text-muted-foreground">
+                      {member.email}
+                    </p>
+                  </div>
+                </div>
 
-              <div className="flex items-center gap-2 shrink-0">
-                {canManage ? (
-                  <>
-                    <Select
-                      aria-label={`Role for ${member.email}`}
-                      value={member.role}
-                      onChange={(e) =>
-                        handleRoleChange(
-                          member,
-                          e.target.value as OrganizationRole
-                        )
+                <div className="flex items-center gap-2 shrink-0 pl-11 sm:pl-0">
+                  {canManage ? (
+                    <>
+                      <Select
+                        aria-label={`Role for ${member.email}`}
+                        value={member.role}
+                        onChange={(e) =>
+                          handleRoleChange(
+                            member,
+                            e.target.value as OrganizationRole
+                          )
+                        }
+                        className="h-8 w-28 text-xs"
+                      >
+                        <option value="member">member</option>
+                        <option value="admin">admin</option>
+                      </Select>
+                      <Button
+                        variant="ghost"
+                        size="icon-sm"
+                        onClick={() => setRemoveTarget(member)}
+                        aria-label={`Remove ${member.email}`}
+                      >
+                        <Trash2 className="size-3.5 text-destructive" />
+                      </Button>
+                    </>
+                  ) : (
+                    <Badge
+                      variant={
+                        member.role === "admin" ? "default" : "secondary"
                       }
-                      className="w-28"
                     >
-                      <option value="member">member</option>
-                      <option value="admin">admin</option>
-                    </Select>
-                    <Button
-                      variant="ghost"
-                      size="icon-sm"
-                      onClick={() => setRemoveTarget(member)}
-                      aria-label={`Remove ${member.email}`}
-                    >
-                      <Trash2 className="size-4 text-destructive" />
-                    </Button>
-                  </>
-                ) : (
-                  <Badge
-                    variant={member.role === "admin" ? "default" : "secondary"}
-                  >
-                    {member.role}
-                  </Badge>
-                )}
+                      {member.role}
+                    </Badge>
+                  )}
+                </div>
               </div>
-            </div>
-          ))}
-        </CardContent>
+            );
+          })}
+        </div>
       </Card>
 
       <ConfirmDialog

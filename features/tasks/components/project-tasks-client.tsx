@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, CheckSquare, Plus, Trash2 } from "lucide-react";
+import { ArrowLeft, CheckSquare, Plus, Trash2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -44,6 +44,7 @@ export function ProjectTasksClient({
 }) {
   const router = useRouter();
   const [tasks, setTasks] = useState<Task[]>(initialTasks);
+  const [showCreate, setShowCreate] = useState(false);
   const [title, setTitle] = useState("");
   const [priority, setPriority] = useState<TaskPriority>("medium");
   const [assignedTo, setAssignedTo] = useState<string>("");
@@ -98,6 +99,7 @@ export function ProjectTasksClient({
       setTasks((prev) => [payload.data as Task, ...prev]);
       setTitle("");
       setAssignedTo("");
+      setShowCreate(false);
       router.refresh();
     } catch {
       setError("Network error while creating task");
@@ -158,44 +160,67 @@ export function ProjectTasksClient({
 
   return (
     <div className="space-y-6">
-      <div className="space-y-2">
+      <div className="space-y-3">
         <Link
           href={`/workspace/${tenantId}/projects`}
-          className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"
+          className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground hover:text-foreground"
         >
-          <ArrowLeft className="size-4" />
-          Back to projects
+          <ArrowLeft className="size-3.5" />
+          Projects
         </Link>
-        <div className="flex flex-wrap items-center justify-between gap-2">
+
+        <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
           <div>
-            <h1 className="text-2xl font-semibold tracking-tight">
-              {project.name}
-            </h1>
+            <div className="flex items-center gap-2">
+              <h1 className="text-2xl font-semibold tracking-[-0.02em]">
+                {project.name}
+              </h1>
+              <Badge
+                variant={project.status === "active" ? "success" : "outline"}
+              >
+                {project.status}
+              </Badge>
+            </div>
             {project.description && (
-              <p className="text-sm text-muted-foreground">
+              <p className="mt-1 text-sm text-muted-foreground">
                 {project.description}
               </p>
             )}
           </div>
-          <Badge variant={project.status === "active" ? "success" : "secondary"}>
-            {project.status}
-          </Badge>
+
+          {isAdmin && (
+            <Button
+              size="sm"
+              variant={showCreate ? "outline" : "default"}
+              className="gap-1.5 self-start sm:self-auto"
+              onClick={() => setShowCreate((v) => !v)}
+            >
+              {showCreate ? (
+                <>
+                  <X className="size-3.5" />
+                  Cancel
+                </>
+              ) : (
+                <>
+                  <Plus className="size-3.5" />
+                  Add Task
+                </>
+              )}
+            </Button>
+          )}
         </div>
       </div>
 
       {error && (
-        <div className="rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-xs text-destructive">
+        <div className="rounded-lg border border-rose-500/25 bg-rose-500/10 px-3 py-2 text-xs text-rose-700 dark:text-rose-400">
           {error}
         </div>
       )}
 
-      {isAdmin && (
+      {isAdmin && showCreate && (
         <Card>
           <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <Plus className="size-4" />
-              Add Task
-            </CardTitle>
+            <CardTitle>New Task</CardTitle>
           </CardHeader>
           <CardContent>
             <form
@@ -240,8 +265,8 @@ export function ProjectTasksClient({
                 </Select>
               </div>
               <div>
-                <Button type="submit" disabled={creating}>
-                  {creating ? "Adding..." : "Add Task"}
+                <Button type="submit" size="sm" disabled={creating}>
+                  {creating ? "Adding..." : "Create Task"}
                 </Button>
               </div>
             </form>
@@ -250,7 +275,7 @@ export function ProjectTasksClient({
       )}
 
       {tasks.length > 0 && (
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-1.5">
           {(
             [
               { key: "all", label: "All" },
@@ -266,7 +291,10 @@ export function ProjectTasksClient({
               variant={filter === tab.key ? "default" : "outline"}
               onClick={() => setFilter(tab.key)}
             >
-              {tab.label} ({filterCounts[tab.key]})
+              {tab.label}
+              <span className="ml-1 tabular-nums opacity-75">
+                {filterCounts[tab.key]}
+              </span>
             </Button>
           ))}
         </div>
@@ -275,7 +303,9 @@ export function ProjectTasksClient({
       {filteredTasks.length === 0 ? (
         <Card>
           <CardContent className="py-12 text-center space-y-2">
-            <CheckSquare className="mx-auto size-8 text-muted-foreground" />
+            <div className="mx-auto flex size-10 items-center justify-center rounded-xl border bg-muted/40">
+              <CheckSquare className="size-5 text-muted-foreground" />
+            </div>
             <p className="text-sm font-medium">
               {tasks.length === 0
                 ? "No tasks in this project"
@@ -284,80 +314,96 @@ export function ProjectTasksClient({
             <p className="text-xs text-muted-foreground">
               {tasks.length === 0
                 ? isAdmin
-                  ? "Add a task above to start tracking work."
+                  ? "Click Add Task to create the first task."
                   : "No tasks have been created yet."
                 : "Try selecting another filter above."}
             </p>
           </CardContent>
         </Card>
       ) : (
-        <div className="space-y-2">
-          {filteredTasks.map((task) => {
-            const canUpdateStatus =
-              tenantStatus === "active" &&
-              (role === "admin" || task.assigned_to === currentUserId);
+        <Card className="gap-0 overflow-hidden p-0">
+          <div className="divide-y divide-border/70">
+            {filteredTasks.map((task) => {
+              const canUpdateStatus =
+                tenantStatus === "active" &&
+                (role === "admin" || task.assigned_to === currentUserId);
 
-            return (
-              <div
-                key={task.id}
-                className="flex flex-col justify-between gap-3 rounded-xl border bg-card p-4 sm:flex-row sm:items-center"
-              >
-                <div className="space-y-1 min-w-0">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="font-medium">{task.title}</span>
-                    <Badge
-                      variant={
-                        task.priority === "high"
-                          ? "destructive"
-                          : task.priority === "medium"
-                            ? "warning"
-                            : "secondary"
-                      }
-                    >
-                      {task.priority}
-                    </Badge>
+              const priorityDot =
+                task.priority === "high"
+                  ? "bg-rose-500"
+                  : task.priority === "medium"
+                    ? "bg-amber-500"
+                    : "bg-zinc-400";
+
+              return (
+                <div
+                  key={task.id}
+                  className="flex flex-col justify-between gap-3 px-4 py-3 transition-colors hover:bg-muted/25 sm:flex-row sm:items-center"
+                >
+                  <div className="flex min-w-0 items-start gap-3">
+                    <span
+                      title={`Priority: ${task.priority}`}
+                      className={`mt-1.5 size-2 shrink-0 rounded-full ${priorityDot}`}
+                    />
+                    <div className="min-w-0 space-y-0.5">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="text-sm font-medium">
+                          {task.title}
+                        </span>
+                        <Badge
+                          variant={
+                            task.priority === "high"
+                              ? "destructive"
+                              : task.priority === "medium"
+                                ? "warning"
+                                : "outline"
+                          }
+                        >
+                          {task.priority}
+                        </Badge>
+                      </div>
+                      <p className="text-xs text-muted-foreground">
+                        {task.assigned_to
+                          ? memberLookup.get(task.assigned_to) ?? "Member"
+                          : "Unassigned"}
+                        {role !== "admin" &&
+                          task.assigned_to !== currentUserId &&
+                          " · Read-only"}
+                      </p>
+                    </div>
                   </div>
-                  <p className="text-xs text-muted-foreground">
-                    Assignee:{" "}
-                    {task.assigned_to
-                      ? memberLookup.get(task.assigned_to) ?? "Member"
-                      : "Unassigned"}
-                    {role !== "admin" &&
-                      task.assigned_to !== currentUserId &&
-                      " · Read-only"}
-                  </p>
-                </div>
 
-                <div className="flex items-center gap-2 shrink-0">
-                  <Select
-                    aria-label={`Status for ${task.title}`}
-                    value={task.status}
-                    disabled={!canUpdateStatus}
-                    onChange={(e) =>
-                      handleStatusChange(task, e.target.value as TaskStatus)
-                    }
-                    className="w-36"
-                  >
-                    <option value="todo">To Do</option>
-                    <option value="in_progress">In Progress</option>
-                    <option value="done">Done</option>
-                  </Select>
-
-                  {isAdmin && (
-                    <Button
-                      variant="ghost"
-                      size="icon-sm"
-                      onClick={() => setDeleteTarget(task)}
-                      aria-label={`Delete ${task.title}`}
+                  <div className="flex items-center gap-2 shrink-0 pl-5 sm:pl-0">
+                    <Select
+                      aria-label={`Status for ${task.title}`}
+                      value={task.status}
+                      disabled={!canUpdateStatus}
+                      onChange={(e) =>
+                        handleStatusChange(task, e.target.value as TaskStatus)
+                      }
+                      className="h-8 w-32 text-xs"
                     >
-                      <Trash2 className="size-4 text-destructive" />
-                    </Button>
-                  )}
+                      <option value="todo">To Do</option>
+                      <option value="in_progress">In Progress</option>
+                      <option value="done">Done</option>
+                    </Select>
+
+                    {isAdmin && (
+                      <Button
+                        variant="ghost"
+                        size="icon-sm"
+                        onClick={() => setDeleteTarget(task)}
+                        aria-label={`Delete ${task.title}`}
+                      >
+                        <Trash2 className="size-3.5 text-destructive" />
+                      </Button>
+                    )}
+                  </div>
                 </div>
-              </div>
-            );
-          })}
-        </div>
+              );
+            })}
+          </div>
+        </Card>
       )}
 
       <ConfirmDialog

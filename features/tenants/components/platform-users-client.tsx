@@ -6,7 +6,7 @@ import { Search, Shield } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card } from "@/components/ui/card";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import type { PlatformUserItem } from "@/features/tenants/lib/platform-data";
 
@@ -86,9 +86,11 @@ export function PlatformUsersClient({
         </div>
       )}
 
-      <Card>
-        <CardHeader className="gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <CardTitle>Registered Users ({filteredUsers.length})</CardTitle>
+      <Card className="gap-0 overflow-hidden p-0">
+        <div className="flex flex-col justify-between gap-4 border-b border-border/70 px-5 py-4 sm:flex-row sm:items-center">
+          <span className="text-xs font-semibold tracking-wider text-muted-foreground uppercase">
+            Registered Users ({filteredUsers.length})
+          </span>
           <div className="relative w-full sm:w-64">
             <Search className="pointer-events-none absolute top-2.5 left-2.5 size-4 text-muted-foreground" />
             <Input
@@ -98,58 +100,68 @@ export function PlatformUsersClient({
               className="pl-8"
             />
           </div>
-        </CardHeader>
-        <CardContent className="divide-y">
+        </div>
+        <div className="divide-y divide-border/70">
           {filteredUsers.length === 0 ? (
-            <p className="py-8 text-center text-sm text-muted-foreground">
+            <p className="py-10 text-center text-sm text-muted-foreground">
               No users match your search.
             </p>
           ) : (
-            filteredUsers.map((u) => (
-              <div
-                key={u.id}
-                className="flex flex-col justify-between gap-3 py-3 first:pt-0 last:pb-0 sm:flex-row sm:items-center"
-              >
-                <div className="min-w-0">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <p className="truncate text-sm font-medium">
-                      {u.fullName || u.email || u.id}
-                    </p>
-                    {u.id === currentUserId && (
-                      <span className="text-xs text-muted-foreground">
-                        (You)
-                      </span>
-                    )}
-                    {u.isSuperAdmin && (
-                      <Badge className="gap-1">
-                        <Shield className="size-3" />
-                        super_admin
-                      </Badge>
-                    )}
+            filteredUsers.map((u) => {
+              const displayName = u.fullName || u.email || u.id;
+              return (
+                <div
+                  key={u.id}
+                  className="flex flex-col justify-between gap-3 px-5 py-3.5 transition-colors hover:bg-muted/25 sm:flex-row sm:items-center"
+                >
+                  <div className="flex min-w-0 items-center gap-3">
+                    <div className="flex size-8 shrink-0 items-center justify-center rounded-full bg-secondary text-[11px] font-semibold text-secondary-foreground">
+                      {displayName.slice(0, 2).toUpperCase()}
+                    </div>
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <p className="truncate text-sm font-medium">
+                          {displayName}
+                        </p>
+                        {u.id === currentUserId && (
+                          <span className="text-xs text-muted-foreground">
+                            (You)
+                          </span>
+                        )}
+                        {u.isSuperAdmin && (
+                          <Badge className="gap-1">
+                            <Shield className="size-3" />
+                            super_admin
+                          </Badge>
+                        )}
+                      </div>
+                      <p className="truncate text-xs text-muted-foreground">
+                        {u.email || "No email"} · Joined{" "}
+                        {new Date(u.createdAt).toLocaleDateString()}
+                      </p>
+                    </div>
                   </div>
-                  <p className="truncate text-xs text-muted-foreground">
-                    {u.email || "No email"} · Joined{" "}
-                    {new Date(u.createdAt).toLocaleDateString()}
-                  </p>
+                  <div className="flex items-center gap-2 shrink-0 pl-11 sm:pl-0">
+                    <Badge variant="secondary" className="tabular-nums">
+                      {u.orgCount} {u.orgCount === 1 ? "org" : "orgs"}
+                    </Badge>
+                    <Button
+                      variant={u.isSuperAdmin ? "outline" : "secondary"}
+                      size="xs"
+                      onClick={() =>
+                        setTarget({ user: u, grant: !u.isSuperAdmin })
+                      }
+                    >
+                      {u.isSuperAdmin
+                        ? "Revoke Super Admin"
+                        : "Make Super Admin"}
+                    </Button>
+                  </div>
                 </div>
-                <div className="flex items-center gap-2 shrink-0">
-                  <Badge variant="secondary">
-                    {u.orgCount} {u.orgCount === 1 ? "org" : "orgs"}
-                  </Badge>
-                  <Button
-                    variant={u.isSuperAdmin ? "outline" : "secondary"}
-                    size="xs"
-                    onClick={() =>
-                      setTarget({ user: u, grant: !u.isSuperAdmin })
-                    }
-                  >
-                    {u.isSuperAdmin ? "Revoke Super Admin" : "Make Super Admin"}
-                  </Button>
-                </div>
-              </div>
-            ))
+              );
+            })
           )}
-        </CardContent>
+        </div>
       </Card>
 
       <ConfirmDialog
