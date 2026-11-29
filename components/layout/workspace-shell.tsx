@@ -19,6 +19,7 @@ import { cn } from "cn";
 import { createClient } from "@/lib/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { ThemeToggle } from "@/components/shared/theme-toggle";
 import type { OrganizationRole, Tenant } from "@/types/database";
 
 interface WorkspaceShellProps {
@@ -215,6 +216,7 @@ export function WorkspaceShell({
             </span>
           </div>
           <div className="flex items-center gap-2">
+            <ThemeToggle />
             <Badge
               variant={tenant.status === "active" ? "success" : "destructive"}
             >

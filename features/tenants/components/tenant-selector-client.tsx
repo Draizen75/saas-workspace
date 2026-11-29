@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
+import { ThemeToggle } from "@/components/shared/theme-toggle";
 import {
   Card,
   CardContent,
@@ -108,6 +109,7 @@ export function TenantSelectorClient({
             <span>SaaS Workspace</span>
           </Link>
           <div className="flex items-center gap-2">
+            <ThemeToggle />
             {isSuperAdmin && (
               <Link href="/platform">
                 <Button variant="outline" size="sm" className="gap-1.5">

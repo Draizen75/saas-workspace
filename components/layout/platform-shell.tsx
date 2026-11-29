@@ -17,6 +17,7 @@ import { cn } from "cn";
 import { createClient } from "@/lib/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { ThemeToggle } from "@/components/shared/theme-toggle";
 
 export function PlatformShell({
   userEmail,
@@ -103,7 +104,10 @@ export function PlatformShell({
       <div className="space-y-1 border-t border-border/60 pt-3">
         <div className="flex items-center justify-between gap-2 px-2 py-1">
           <span className="truncate text-xs font-medium">{userEmail}</span>
-          <Badge>super_admin</Badge>
+          <div className="flex items-center gap-2">
+            <ThemeToggle />
+            <Badge>super_admin</Badge>
+          </div>
         </div>
         <Button
           variant="ghost"
@@ -163,7 +167,10 @@ export function PlatformShell({
               Platform Administration
             </span>
           </div>
-          <Badge>super_admin</Badge>
+          <div className="flex items-center gap-2">
+            <ThemeToggle />
+            <Badge>super_admin</Badge>
+          </div>
         </header>
 
         <main className="mx-auto w-full max-w-5xl flex-1 p-4 sm:p-6 lg:p-8">
