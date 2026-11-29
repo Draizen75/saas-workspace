@@ -3,10 +3,23 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, CheckSquare, Pencil, Plus, Trash2, X } from "lucide-react";
+import {
+  ArrowLeft,
+  Calendar,
+  CheckCircle2,
+  CheckSquare,
+  Clock,
+  ListTodo,
+  Pencil,
+  Plus,
+  Search,
+  Trash2,
+  X,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
 import {
   Select,
   SelectContent,
@@ -17,6 +30,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
+import { StatCard } from "@/components/shared/stat-card";
 import type {
   OrganizationRole,
   Project,
@@ -52,35 +66,58 @@ export function ProjectTasksClient({
   const [tasks, setTasks] = useState<Task[]>(initialTasks);
   const [showCreate, setShowCreate] = useState(false);
   const [title, setTitle] = useState("");
+  const [description, setDescription] = useState("");
   const [priority, setPriority] = useState<TaskPriority>("medium");
   const [assignedTo, setAssignedTo] = useState<string>("");
+  const [dueDate, setDueDate] = useState<string>("");
   const [creating, setCreating] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
   const [deleteTarget, setDeleteTarget] = useState<Task | null>(null);
   const [deleting, setDeleting] = useState(false);
+
   const [editTarget, setEditTarget] = useState<Task | null>(null);
   const [editTitle, setEditTitle] = useState("");
+  const [editDescription, setEditDescription] = useState("");
   const [editPriority, setEditPriority] = useState<TaskPriority>("medium");
   const [editAssignee, setEditAssignee] = useState<string>("");
   const [editStatus, setEditStatus] = useState<TaskStatus>("todo");
+  const [editDueDate, setEditDueDate] = useState<string>("");
   const [savingEdit, setSavingEdit] = useState(false);
+
+  const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<"all" | "mine" | "open" | "done">("all");
+  const [priorityFilter, setPriorityFilter] = useState<"all" | TaskPriority>(
+    "all"
+  );
 
   const isAdmin = role === "admin" && tenantStatus === "active";
   const memberLookup = new Map(members.map((m) => [m.userId, m.label]));
 
+  const todoCount = tasks.filter((t) => t.status === "todo").length;
+  const inProgressCount = tasks.filter(
+    (t) => t.status === "in_progress"
+  ).length;
+  const doneCount = tasks.filter((t) => t.status === "done").length;
+
   const filteredTasks = tasks.filter((t) => {
-    if (filter === "mine") return t.assigned_to === currentUserId;
-    if (filter === "open") return t.status !== "done";
-    if (filter === "done") return t.status === "done";
-    return true;
+    if (filter === "mine" && t.assigned_to !== currentUserId) return false;
+    if (filter === "open" && t.status === "done") return false;
+    if (filter === "done" && t.status !== "done") return false;
+    if (priorityFilter !== "all" && t.priority !== priorityFilter) return false;
+    const q = query.trim().toLowerCase();
+    if (!q) return true;
+    return (
+      t.title.toLowerCase().includes(q) ||
+      t.description.toLowerCase().includes(q)
+    );
   });
 
   const filterCounts = {
     all: tasks.length,
     mine: tasks.filter((t) => t.assigned_to === currentUserId).length,
     open: tasks.filter((t) => t.status !== "done").length,
-    done: tasks.filter((t) => t.status === "done").length,
+    done: doneCount,
   };
 
   async function handleCreateTask(e: React.FormEvent) {
@@ -96,8 +133,10 @@ export function ProjectTasksClient({
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             title,
+            description,
             priority,
             assigned_to: assignedTo || null,
+            due_date: dueDate || null,
           }),
         }
       );
@@ -110,7 +149,9 @@ export function ProjectTasksClient({
 
       setTasks((prev) => [payload.data as Task, ...prev]);
       setTitle("");
+      setDescription("");
       setAssignedTo("");
+      setDueDate("");
       setShowCreate(false);
       router.refresh();
     } catch {
@@ -149,9 +190,11 @@ export function ProjectTasksClient({
     setError(null);
     setEditTarget(task);
     setEditTitle(task.title);
+    setEditDescription(task.description);
     setEditPriority(task.priority);
     setEditAssignee(task.assigned_to ?? "");
     setEditStatus(task.status);
+    setEditDueDate(task.due_date ?? "");
   }
 
   async function handleSaveEdit(e: React.FormEvent) {
@@ -168,9 +211,11 @@ export function ProjectTasksClient({
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             title: editTitle,
+            description: editDescription,
             priority: editPriority,
             assigned_to: editAssignee || null,
             status: editStatus,
+            due_date: editDueDate || null,
           }),
         }
       );
@@ -269,6 +314,23 @@ export function ProjectTasksClient({
         </div>
       </div>
 
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <StatCard label="Total Tasks" value={tasks.length} icon={CheckSquare} />
+        <StatCard label="To Do" value={todoCount} icon={ListTodo} />
+        <StatCard
+          label="In Progress"
+          value={inProgressCount}
+          icon={Clock}
+          iconClassName="text-amber-500"
+        />
+        <StatCard
+          label="Completed"
+          value={doneCount}
+          icon={CheckCircle2}
+          iconClassName="text-emerald-600"
+        />
+      </div>
+
       {error && (
         <div className="rounded-lg border border-rose-500/25 bg-rose-500/10 px-3 py-2 text-xs text-rose-700 dark:text-rose-400">
           {error}
@@ -281,69 +343,91 @@ export function ProjectTasksClient({
             <CardTitle>New Task</CardTitle>
           </CardHeader>
           <CardContent>
-            <form
-              onSubmit={handleCreateTask}
-              className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 sm:items-end"
-            >
-              <div className="space-y-1.5 sm:col-span-2">
-                <Label htmlFor="task-title">Title</Label>
-                <Input
-                  id="task-title"
-                  placeholder="Implement RLS integration tests"
-                  value={title}
-                  onChange={(e) => setTitle(e.target.value)}
-                  required
-                />
+            <form onSubmit={handleCreateTask} className="space-y-4">
+              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 sm:items-end">
+                <div className="space-y-1.5 sm:col-span-2">
+                  <Label htmlFor="task-title">Title</Label>
+                  <Input
+                    id="task-title"
+                    placeholder="Implement RLS integration tests"
+                    value={title}
+                    onChange={(e) => setTitle(e.target.value)}
+                    required
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="task-priority">Priority</Label>
+                  <Select
+                    value={priority}
+                    onValueChange={(val) => {
+                      if (val) setPriority(val as TaskPriority);
+                    }}
+                  >
+                    <SelectTrigger id="task-priority">
+                      <SelectValue>
+                        {priority === "low"
+                          ? "Low"
+                          : priority === "medium"
+                            ? "Medium"
+                            : "High"}
+                      </SelectValue>
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="low">Low</SelectItem>
+                      <SelectItem value="medium">Medium</SelectItem>
+                      <SelectItem value="high">High</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="task-assignee">Assignee</Label>
+                  <Select
+                    value={assignedTo || "__unassigned__"}
+                    onValueChange={(val) => {
+                      setAssignedTo(val === "__unassigned__" || !val ? "" : val);
+                    }}
+                  >
+                    <SelectTrigger id="task-assignee">
+                      <SelectValue>
+                        {assignedTo
+                          ? memberLookup.get(assignedTo) ?? "Member"
+                          : "Unassigned"}
+                      </SelectValue>
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="__unassigned__">Unassigned</SelectItem>
+                      {members.map((m) => (
+                        <SelectItem key={m.userId} value={m.userId}>
+                          {m.label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
               </div>
-              <div className="space-y-1.5">
-                <Label htmlFor="task-priority">Priority</Label>
-                <Select
-                  value={priority}
-                  onValueChange={(val) => {
-                    if (val) setPriority(val as TaskPriority);
-                  }}
-                >
-                  <SelectTrigger id="task-priority">
-                    <SelectValue>
-                      {priority === "low"
-                        ? "Low"
-                        : priority === "medium"
-                          ? "Medium"
-                          : "High"}
-                    </SelectValue>
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="low">Low</SelectItem>
-                    <SelectItem value="medium">Medium</SelectItem>
-                    <SelectItem value="high">High</SelectItem>
-                  </SelectContent>
-                </Select>
+
+              <div className="grid gap-3 sm:grid-cols-4">
+                <div className="space-y-1.5 sm:col-span-3">
+                  <Label htmlFor="task-desc">Description</Label>
+                  <Textarea
+                    id="task-desc"
+                    placeholder="Acceptance criteria or notes..."
+                    value={description}
+                    onChange={(e) => setDescription(e.target.value)}
+                    rows={2}
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="task-due">Due date</Label>
+                  <Input
+                    id="task-due"
+                    type="date"
+                    value={dueDate}
+                    onChange={(e) => setDueDate(e.target.value)}
+                  />
+                </div>
               </div>
-              <div className="space-y-1.5">
-                <Label htmlFor="task-assignee">Assignee</Label>
-                <Select
-                  value={assignedTo || "__unassigned__"}
-                  onValueChange={(val) => {
-                    setAssignedTo(val === "__unassigned__" || !val ? "" : val);
-                  }}
-                >
-                  <SelectTrigger id="task-assignee">
-                    <SelectValue>
-                      {assignedTo
-                        ? memberLookup.get(assignedTo) ?? "Member"
-                        : "Unassigned"}
-                    </SelectValue>
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="__unassigned__">Unassigned</SelectItem>
-                    {members.map((m) => (
-                      <SelectItem key={m.userId} value={m.userId}>
-                        {m.label}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
+
               <div>
                 <Button type="submit" size="sm" disabled={creating}>
                   {creating ? "Adding..." : "Create Task"}
@@ -355,28 +439,69 @@ export function ProjectTasksClient({
       )}
 
       {tasks.length > 0 && (
-        <div className="flex flex-wrap items-center gap-1.5">
-          {(
-            [
-              { key: "all", label: "All" },
-              { key: "mine", label: "Assigned to me" },
-              { key: "open", label: "Open" },
-              { key: "done", label: "Done" },
-            ] as const
-          ).map((tab) => (
-            <Button
-              key={tab.key}
-              type="button"
-              size="xs"
-              variant={filter === tab.key ? "default" : "outline"}
-              onClick={() => setFilter(tab.key)}
+        <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+          <div className="flex flex-wrap items-center gap-1.5">
+            {(
+              [
+                { key: "all", label: "All" },
+                { key: "mine", label: "Assigned to me" },
+                { key: "open", label: "Open" },
+                { key: "done", label: "Done" },
+              ] as const
+            ).map((tab) => (
+              <Button
+                key={tab.key}
+                type="button"
+                size="xs"
+                variant={filter === tab.key ? "default" : "outline"}
+                onClick={() => setFilter(tab.key)}
+              >
+                {tab.label}
+                <span className="ml-1 tabular-nums opacity-75">
+                  {filterCounts[tab.key]}
+                </span>
+              </Button>
+            ))}
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="relative w-full sm:w-48">
+              <Search className="pointer-events-none absolute top-2.5 left-2.5 size-4 text-muted-foreground" />
+              <Input
+                placeholder="Search tasks..."
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                className="h-8 pl-8 text-xs"
+              />
+            </div>
+            <Select
+              value={priorityFilter}
+              onValueChange={(val) => {
+                if (val) setPriorityFilter(val as "all" | TaskPriority);
+              }}
             >
-              {tab.label}
-              <span className="ml-1 tabular-nums opacity-75">
-                {filterCounts[tab.key]}
-              </span>
-            </Button>
-          ))}
+              <SelectTrigger
+                aria-label="Filter by priority"
+                className="h-8 w-32 text-xs"
+              >
+                <SelectValue>
+                  {priorityFilter === "all"
+                    ? "All priorities"
+                    : priorityFilter === "high"
+                      ? "High"
+                      : priorityFilter === "medium"
+                        ? "Medium"
+                        : "Low"}
+                </SelectValue>
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All priorities</SelectItem>
+                <SelectItem value="high">High</SelectItem>
+                <SelectItem value="medium">Medium</SelectItem>
+                <SelectItem value="low">Low</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
         </div>
       )}
 
@@ -396,7 +521,7 @@ export function ProjectTasksClient({
                 ? isAdmin
                   ? "Click Add Task to create the first task."
                   : "No tasks have been created yet."
-                : "Try selecting another filter above."}
+                : "Try selecting another filter or clearing your search."}
             </p>
           </CardContent>
         </Card>
@@ -418,14 +543,14 @@ export function ProjectTasksClient({
               return (
                 <div
                   key={task.id}
-                  className="flex flex-col justify-between gap-3 px-4 py-3 transition-colors hover:bg-muted/25 sm:flex-row sm:items-center"
+                  className="flex flex-col justify-between gap-3 px-4 py-3.5 transition-colors hover:bg-muted/25 sm:flex-row sm:items-center"
                 >
                   <div className="flex min-w-0 items-start gap-3">
                     <span
                       title={`Priority: ${task.priority}`}
                       className={`mt-1.5 size-2 shrink-0 rounded-full ${priorityDot}`}
                     />
-                    <div className="min-w-0 space-y-0.5">
+                    <div className="min-w-0 space-y-1">
                       <div className="flex flex-wrap items-center gap-2">
                         <span className="text-sm font-medium">
                           {task.title}
@@ -441,7 +566,18 @@ export function ProjectTasksClient({
                         >
                           {task.priority}
                         </Badge>
+                        {task.due_date && (
+                          <Badge variant="outline" className="gap-1">
+                            <Calendar className="size-3" />
+                            {new Date(task.due_date).toLocaleDateString()}
+                          </Badge>
+                        )}
                       </div>
+                      {task.description && (
+                        <p className="line-clamp-2 text-xs text-muted-foreground">
+                          {task.description}
+                        </p>
+                      )}
                       <p className="text-xs text-muted-foreground">
                         {task.assigned_to
                           ? memberLookup.get(task.assigned_to) ?? "Member"
@@ -549,6 +685,15 @@ export function ProjectTasksClient({
                     required
                   />
                 </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="edit-task-desc">Description</Label>
+                  <Textarea
+                    id="edit-task-desc"
+                    value={editDescription}
+                    onChange={(e) => setEditDescription(e.target.value)}
+                    rows={2}
+                  />
+                </div>
                 <div className="grid gap-3 sm:grid-cols-2">
                   <div className="space-y-1.5">
                     <Label htmlFor="edit-task-priority">Priority</Label>
@@ -599,32 +744,43 @@ export function ProjectTasksClient({
                     </Select>
                   </div>
                 </div>
-                <div className="space-y-1.5">
-                  <Label htmlFor="edit-task-assignee">Assignee</Label>
-                  <Select
-                    value={editAssignee || "__unassigned__"}
-                    onValueChange={(val) => {
-                      setEditAssignee(
-                        val === "__unassigned__" || !val ? "" : val
-                      );
-                    }}
-                  >
-                    <SelectTrigger id="edit-task-assignee">
-                      <SelectValue>
-                        {editAssignee
-                          ? memberLookup.get(editAssignee) ?? "Member"
-                          : "Unassigned"}
-                      </SelectValue>
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="__unassigned__">Unassigned</SelectItem>
-                      {members.map((m) => (
-                        <SelectItem key={m.userId} value={m.userId}>
-                          {m.label}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <div className="space-y-1.5">
+                    <Label htmlFor="edit-task-assignee">Assignee</Label>
+                    <Select
+                      value={editAssignee || "__unassigned__"}
+                      onValueChange={(val) => {
+                        setEditAssignee(
+                          val === "__unassigned__" || !val ? "" : val
+                        );
+                      }}
+                    >
+                      <SelectTrigger id="edit-task-assignee">
+                        <SelectValue>
+                          {editAssignee
+                            ? memberLookup.get(editAssignee) ?? "Member"
+                            : "Unassigned"}
+                        </SelectValue>
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="__unassigned__">Unassigned</SelectItem>
+                        {members.map((m) => (
+                          <SelectItem key={m.userId} value={m.userId}>
+                            {m.label}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label htmlFor="edit-task-due">Due date</Label>
+                    <Input
+                      id="edit-task-due"
+                      type="date"
+                      value={editDueDate}
+                      onChange={(e) => setEditDueDate(e.target.value)}
+                    />
+                  </div>
                 </div>
                 <div className="flex justify-end gap-2 pt-2">
                   <Button
