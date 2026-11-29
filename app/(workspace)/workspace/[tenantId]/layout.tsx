@@ -14,9 +14,10 @@ async function TenantLayoutGuard({
   children: React.ReactNode;
 }) {
   const { tenantId } = await params;
-  const ctx = await requirePageTenantMember(tenantId);
-
-  const profileInfo = await getCurrentUserProfile();
+  const [ctx, profileInfo] = await Promise.all([
+    requirePageTenantMember(tenantId),
+    getCurrentUserProfile(),
+  ]);
 
   return (
     <WorkspaceShell

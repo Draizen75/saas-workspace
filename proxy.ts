@@ -37,10 +37,11 @@ export async function proxy(request: NextRequest) {
     },
   });
 
-  // Always call getUser() so expired access tokens are refreshed safely.
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  // Validate JWT claims locally (and refresh expired tokens via cookies) without
+  // an extra Auth server round-trip on every navigation; Server Components and
+  // Route Handlers still verify sessions via supabase.auth.getUser().
+  const { data: claimsData } = await supabase.auth.getClaims();
+  const hasSession = Boolean(claimsData?.claims?.sub);
 
   const pathname = request.nextUrl.pathname;
   const isProtected = PROTECTED_PREFIXES.some((prefix) =>
@@ -48,13 +49,13 @@ export async function proxy(request: NextRequest) {
   );
   const isAuthRoute = AUTH_ROUTES.some((route) => pathname.startsWith(route));
 
-  if (isProtected && !user) {
+  if (isProtected && !hasSession) {
     const loginUrl = new URL("/login", request.url);
     loginUrl.searchParams.set("next", pathname);
     return NextResponse.redirect(loginUrl);
   }
 
-  if (isAuthRoute && user) {
+  if (isAuthRoute && hasSession) {
     return NextResponse.redirect(new URL("/workspace", request.url));
   }
 

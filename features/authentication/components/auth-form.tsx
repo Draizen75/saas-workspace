@@ -81,7 +81,6 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
       }
 
       router.push("/workspace");
-      router.refresh();
       return;
     }
 
@@ -96,7 +95,6 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
     }
 
     router.push("/workspace");
-    router.refresh();
   }
 
   return (

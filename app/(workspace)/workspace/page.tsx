@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
-import { getCurrentUserProfile } from "@/lib/auth/session";
+import { getAuthenticatedUser, getCurrentUserProfile } from "@/lib/auth/session";
 import { WorkspaceSelectorSkeleton } from "@/components/shared/page-skeletons";
 import {
   TenantSelectorClient,
@@ -11,13 +11,15 @@ import type { OrganizationRole, Tenant } from "@/types/database";
 export const instant = false;
 
 async function WorkspaceSelectorLoader() {
-  const current = await getCurrentUserProfile();
-  if (!current) {
+  const [auth, current] = await Promise.all([
+    getAuthenticatedUser(),
+    getCurrentUserProfile(),
+  ]);
+  if (!auth || !current) {
     redirect("/login");
   }
 
-  const { createClient } = await import("@/lib/supabase/server");
-  const supabase = await createClient();
+  const { supabase } = auth;
 
   const { data } = await supabase
     .from("memberships")
