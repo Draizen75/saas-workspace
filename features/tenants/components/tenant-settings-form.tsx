@@ -26,7 +26,6 @@ export function TenantSettingsForm({
   const router = useRouter();
   const [name, setName] = useState(tenant.name);
   const [slug, setSlug] = useState(tenant.slug);
-  const [saving, setSaving] = useState(false);
   const [copied, setCopied] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -41,9 +40,8 @@ export function TenantSettingsForm({
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    setSaving(true);
-    setMessage(null);
     setError(null);
+    setMessage("Organization settings updated.");
 
     try {
       const res = await fetch(`/api/tenants/${tenant.id}`, {
@@ -54,16 +52,15 @@ export function TenantSettingsForm({
 
       const payload = await res.json();
       if (!res.ok) {
+        setMessage(null);
         setError(payload?.error?.message ?? "Failed to update settings");
         return;
       }
 
-      setMessage("Organization settings updated.");
       router.refresh();
     } catch {
+      setMessage(null);
       setError("Network error while saving settings");
-    } finally {
-      setSaving(false);
     }
   }
 
@@ -141,9 +138,7 @@ export function TenantSettingsForm({
               )}
 
               {canEdit && (
-                <Button type="submit" disabled={saving}>
-                  {saving ? "Saving..." : "Save changes"}
-                </Button>
+                <Button type="submit">Save changes</Button>
               )}
             </form>
           </CardContent>

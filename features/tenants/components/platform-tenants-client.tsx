@@ -25,7 +25,6 @@ export function PlatformTenantsClient({
     tenant: PlatformTenantItem;
     nextStatus: TenantStatus;
   } | null>(null);
-  const [updating, setUpdating] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const filteredTenants = tenants.filter((t) => {
@@ -41,35 +40,42 @@ export function PlatformTenantsClient({
 
   async function handleConfirmStatus() {
     if (!target) return;
-    setUpdating(true);
+    const { tenant: targetTenant, nextStatus } = target;
+    const previousTenants = tenants;
+
     setError(null);
+    setTarget(null);
+    setTenants((prev) =>
+      prev.map((t) =>
+        t.id === targetTenant.id ? { ...t, status: nextStatus } : t
+      )
+    );
 
     try {
-      const res = await fetch(`/api/platform/tenants/${target.tenant.id}`, {
+      const res = await fetch(`/api/platform/tenants/${targetTenant.id}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ status: target.nextStatus }),
+        body: JSON.stringify({ status: nextStatus }),
       });
 
       const payload = await res.json();
       if (!res.ok) {
+        setTenants(previousTenants);
         setError(payload?.error?.message ?? "Failed to update tenant status");
         return;
       }
 
       setTenants((prev) =>
         prev.map((t) =>
-          t.id === target.tenant.id
+          t.id === targetTenant.id
             ? { ...(payload.data as Tenant), memberCount: t.memberCount }
             : t
         )
       );
-      setTarget(null);
       router.refresh();
     } catch {
+      setTenants(previousTenants);
       setError("Network error while updating tenant status");
-    } finally {
-      setUpdating(false);
     }
   }
 
@@ -206,7 +212,6 @@ export function PlatformTenantsClient({
         confirmLabel={
           target?.nextStatus === "suspended" ? "Suspend" : "Activate"
         }
-        loading={updating}
         onConfirm={handleConfirmStatus}
         onCancel={() => setTarget(null)}
       />

@@ -70,11 +70,9 @@ export function ProjectTasksClient({
   const [priority, setPriority] = useState<TaskPriority>("medium");
   const [assignedTo, setAssignedTo] = useState<string>("");
   const [dueDate, setDueDate] = useState<string>("");
-  const [creating, setCreating] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const [deleteTarget, setDeleteTarget] = useState<Task | null>(null);
-  const [deleting, setDeleting] = useState(false);
 
   const [editTarget, setEditTarget] = useState<Task | null>(null);
   const [editTitle, setEditTitle] = useState("");
@@ -83,7 +81,6 @@ export function ProjectTasksClient({
   const [editAssignee, setEditAssignee] = useState<string>("");
   const [editStatus, setEditStatus] = useState<TaskStatus>("todo");
   const [editDueDate, setEditDueDate] = useState<string>("");
-  const [savingEdit, setSavingEdit] = useState(false);
 
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<"all" | "mine" | "open" | "done">("all");
@@ -122,8 +119,37 @@ export function ProjectTasksClient({
 
   async function handleCreateTask(e: React.FormEvent) {
     e.preventDefault();
+    const draftTitle = title;
+    const draftDesc = description;
+    const draftPriority = priority;
+    const draftAssignee = assignedTo || null;
+    const draftDueDate = dueDate || null;
+    const tempId = `optimistic-${crypto.randomUUID()}`;
+    const now = new Date().toISOString();
+
     setError(null);
-    setCreating(true);
+    setTitle("");
+    setDescription("");
+    setAssignedTo("");
+    setDueDate("");
+    setShowCreate(false);
+    setTasks((prev) => [
+      {
+        id: tempId,
+        tenant_id: tenantId,
+        project_id: project.id,
+        title: draftTitle.trim() || draftTitle,
+        description: draftDesc,
+        status: "todo",
+        priority: draftPriority,
+        assigned_to: draftAssignee,
+        created_by: currentUserId,
+        due_date: draftDueDate,
+        created_at: now,
+        updated_at: now,
+      },
+      ...prev,
+    ]);
 
     try {
       const res = await fetch(
@@ -132,37 +158,49 @@ export function ProjectTasksClient({
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
-            title,
-            description,
-            priority,
-            assigned_to: assignedTo || null,
-            due_date: dueDate || null,
+            title: draftTitle,
+            description: draftDesc,
+            priority: draftPriority,
+            assigned_to: draftAssignee,
+            due_date: draftDueDate,
           }),
         }
       );
 
       const payload = await res.json();
       if (!res.ok) {
+        setTasks((prev) => prev.filter((t) => t.id !== tempId));
+        setTitle(draftTitle);
+        setDescription(draftDesc);
+        setAssignedTo(draftAssignee ?? "");
+        setDueDate(draftDueDate ?? "");
+        setShowCreate(true);
         setError(payload?.error?.message ?? "Failed to create task");
         return;
       }
 
-      setTasks((prev) => [payload.data as Task, ...prev]);
-      setTitle("");
-      setDescription("");
-      setAssignedTo("");
-      setDueDate("");
-      setShowCreate(false);
+      setTasks((prev) =>
+        prev.map((t) => (t.id === tempId ? (payload.data as Task) : t))
+      );
       router.refresh();
     } catch {
+      setTasks((prev) => prev.filter((t) => t.id !== tempId));
+      setTitle(draftTitle);
+      setDescription(draftDesc);
+      setAssignedTo(draftAssignee ?? "");
+      setDueDate(draftDueDate ?? "");
+      setShowCreate(true);
       setError("Network error while creating task");
-    } finally {
-      setCreating(false);
     }
   }
 
   async function handleStatusChange(task: Task, status: TaskStatus) {
     setError(null);
+    const previousTasks = tasks;
+    setTasks((prev) =>
+      prev.map((t) => (t.id === task.id ? { ...t, status } : t))
+    );
+
     try {
       const res = await fetch(
         `/api/tenants/${tenantId}/projects/${project.id}/tasks/${task.id}`,
@@ -174,6 +212,7 @@ export function ProjectTasksClient({
       );
       const payload = await res.json();
       if (!res.ok) {
+        setTasks(previousTasks);
         setError(payload?.error?.message ?? "Failed to update task");
         return;
       }
@@ -182,6 +221,7 @@ export function ProjectTasksClient({
       );
       router.refresh();
     } catch {
+      setTasks(previousTasks);
       setError("Network error while updating task");
     }
   }
@@ -200,64 +240,89 @@ export function ProjectTasksClient({
   async function handleSaveEdit(e: React.FormEvent) {
     e.preventDefault();
     if (!editTarget) return;
-    setSavingEdit(true);
+    const targetId = editTarget.id;
+    const nextTitle = editTitle;
+    const nextDesc = editDescription;
+    const nextPriority = editPriority;
+    const nextAssignee = editAssignee || null;
+    const nextStatus = editStatus;
+    const nextDueDate = editDueDate || null;
+    const previousTasks = tasks;
+
     setError(null);
+    setEditTarget(null);
+    setTasks((prev) =>
+      prev.map((t) =>
+        t.id === targetId
+          ? {
+              ...t,
+              title: nextTitle.trim() || t.title,
+              description: nextDesc,
+              priority: nextPriority,
+              assigned_to: nextAssignee,
+              status: nextStatus,
+              due_date: nextDueDate,
+            }
+          : t
+      )
+    );
 
     try {
       const res = await fetch(
-        `/api/tenants/${tenantId}/projects/${project.id}/tasks/${editTarget.id}`,
+        `/api/tenants/${tenantId}/projects/${project.id}/tasks/${targetId}`,
         {
           method: "PATCH",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
-            title: editTitle,
-            description: editDescription,
-            priority: editPriority,
-            assigned_to: editAssignee || null,
-            status: editStatus,
-            due_date: editDueDate || null,
+            title: nextTitle,
+            description: nextDesc,
+            priority: nextPriority,
+            assigned_to: nextAssignee,
+            status: nextStatus,
+            due_date: nextDueDate,
           }),
         }
       );
       const payload = await res.json();
       if (!res.ok) {
+        setTasks(previousTasks);
         setError(payload?.error?.message ?? "Failed to update task");
         return;
       }
       setTasks((prev) =>
-        prev.map((t) => (t.id === editTarget.id ? (payload.data as Task) : t))
+        prev.map((t) => (t.id === targetId ? (payload.data as Task) : t))
       );
-      setEditTarget(null);
       router.refresh();
     } catch {
+      setTasks(previousTasks);
       setError("Network error while updating task");
-    } finally {
-      setSavingEdit(false);
     }
   }
 
   async function handleDeleteTask() {
     if (!deleteTarget) return;
-    setDeleting(true);
+    const targetId = deleteTarget.id;
+    const previousTasks = tasks;
+
     setError(null);
+    setDeleteTarget(null);
+    setTasks((prev) => prev.filter((t) => t.id !== targetId));
 
     try {
       const res = await fetch(
-        `/api/tenants/${tenantId}/projects/${project.id}/tasks/${deleteTarget.id}`,
+        `/api/tenants/${tenantId}/projects/${project.id}/tasks/${targetId}`,
         { method: "DELETE" }
       );
       if (!res.ok) {
         const payload = await res.json();
+        setTasks(previousTasks);
         setError(payload?.error?.message ?? "Failed to delete task");
         return;
       }
-      setTasks((prev) => prev.filter((t) => t.id !== deleteTarget.id));
-      setDeleteTarget(null);
       router.refresh();
     } catch {
+      setTasks(previousTasks);
       setError("Network error while deleting task");
-    } finally {
-      setDeleting(false);
     }
   }
 
@@ -429,8 +494,8 @@ export function ProjectTasksClient({
               </div>
 
               <div>
-                <Button type="submit" size="sm" disabled={creating}>
-                  {creating ? "Adding..." : "Create Task"}
+                <Button type="submit" size="sm">
+                  Create Task
                 </Button>
               </div>
             </form>
@@ -649,7 +714,6 @@ export function ProjectTasksClient({
         title="Delete task"
         description={`Are you sure you want to delete "${deleteTarget?.title}"?`}
         confirmLabel="Delete task"
-        loading={deleting}
         onConfirm={handleDeleteTask}
         onCancel={() => setDeleteTarget(null)}
       />
@@ -787,12 +851,11 @@ export function ProjectTasksClient({
                     type="button"
                     variant="outline"
                     onClick={() => setEditTarget(null)}
-                    disabled={savingEdit}
                   >
                     Cancel
                   </Button>
-                  <Button type="submit" disabled={savingEdit}>
-                    {savingEdit ? "Saving..." : "Save Changes"}
+                  <Button type="submit">
+                    Save Changes
                   </Button>
                 </div>
               </form>

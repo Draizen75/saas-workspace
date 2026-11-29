@@ -56,10 +56,8 @@ export function MembersClient({
   const [showInvite, setShowInvite] = useState(false);
   const [email, setEmail] = useState("");
   const [inviteRole, setInviteRole] = useState<OrganizationRole>("member");
-  const [inviting, setInviting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [removeTarget, setRemoveTarget] = useState<MemberItem | null>(null);
-  const [removing, setRemoving] = useState(false);
 
   const canManage = currentRole === "admin" && tenantStatus === "active";
 
@@ -79,24 +77,42 @@ export function MembersClient({
 
   async function handleInvite(e: React.FormEvent) {
     e.preventDefault();
+    const draftEmail = email.trim();
+    const draftRole = inviteRole;
+    if (!draftEmail) return;
+    const tempId = `optimistic-${crypto.randomUUID()}`;
+
     setError(null);
-    setInviting(true);
+    setEmail("");
+    setShowInvite(false);
+    setMembers((prev) => [
+      ...prev,
+      {
+        id: tempId,
+        userId: tempId,
+        email: draftEmail,
+        fullName: "",
+        role: draftRole,
+        createdAt: new Date().toISOString(),
+      },
+    ]);
 
     try {
       const res = await fetch(`/api/tenants/${tenantId}/members`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, role: inviteRole }),
+        body: JSON.stringify({ email: draftEmail, role: draftRole }),
       });
 
       const payload = await res.json();
       if (!res.ok) {
+        setMembers((prev) => prev.filter((m) => m.id !== tempId));
+        setEmail(draftEmail);
+        setShowInvite(true);
         setError(payload?.error?.message ?? "Failed to add member");
         return;
       }
 
-      setEmail("");
-      setShowInvite(false);
       const listRes = await fetch(`/api/tenants/${tenantId}/members`);
       if (listRes.ok) {
         const listPayload = await listRes.json();
@@ -128,14 +144,22 @@ export function MembersClient({
       }
       router.refresh();
     } catch {
+      setMembers((prev) => prev.filter((m) => m.id !== tempId));
+      setEmail(draftEmail);
+      setShowInvite(true);
       setError("Network error while adding member");
-    } finally {
-      setInviting(false);
     }
   }
 
   async function handleRoleChange(member: MemberItem, newRole: OrganizationRole) {
     setError(null);
+    const previousMembers = members;
+    setMembers((prev) =>
+      prev.map((m) =>
+        m.userId === member.userId ? { ...m, role: newRole } : m
+      )
+    );
+
     try {
       const res = await fetch(
         `/api/tenants/${tenantId}/members/${member.userId}`,
@@ -148,45 +172,42 @@ export function MembersClient({
 
       const payload = await res.json();
       if (!res.ok) {
+        setMembers(previousMembers);
         setError(payload?.error?.message ?? "Failed to update role");
         return;
       }
 
-      setMembers((prev) =>
-        prev.map((m) =>
-          m.userId === member.userId ? { ...m, role: newRole } : m
-        )
-      );
       router.refresh();
     } catch {
+      setMembers(previousMembers);
       setError("Network error while updating role");
     }
   }
 
   async function handleRemove() {
     if (!removeTarget) return;
-    setRemoving(true);
+    const targetUserId = removeTarget.userId;
+    const previousMembers = members;
+
     setError(null);
+    setRemoveTarget(null);
+    setMembers((prev) => prev.filter((m) => m.userId !== targetUserId));
 
     try {
       const res = await fetch(
-        `/api/tenants/${tenantId}/members/${removeTarget.userId}`,
+        `/api/tenants/${tenantId}/members/${targetUserId}`,
         { method: "DELETE" }
       );
       const payload = await res.json();
       if (!res.ok) {
+        setMembers(previousMembers);
         setError(payload?.error?.message ?? "Failed to remove member");
         return;
       }
-      setMembers((prev) =>
-        prev.filter((m) => m.userId !== removeTarget.userId)
-      );
-      setRemoveTarget(null);
       router.refresh();
     } catch {
+      setMembers(previousMembers);
       setError("Network error while removing member");
-    } finally {
-      setRemoving(false);
     }
   }
 
@@ -285,10 +306,9 @@ export function MembersClient({
                 <Button
                   type="submit"
                   size="sm"
-                  disabled={inviting}
                   className="w-full"
                 >
-                  {inviting ? "Adding..." : "Add to Workspace"}
+                  Add to Workspace
                 </Button>
               </div>
             </form>
@@ -417,7 +437,6 @@ export function MembersClient({
         title="Remove member"
         description={`Remove ${removeTarget?.email || "this user"} from the organization?`}
         confirmLabel="Remove"
-        loading={removing}
         onConfirm={handleRemove}
         onCancel={() => setRemoveTarget(null)}
       />

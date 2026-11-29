@@ -50,18 +50,15 @@ export function ProjectsClient({
   const [statusFilter, setStatusFilter] = useState<"all" | ProjectStatus>("all");
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
-  const [creating, setCreating] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const [editTarget, setEditTarget] = useState<ProjectWithCounts | null>(null);
   const [editName, setEditName] = useState("");
   const [editDesc, setEditDesc] = useState("");
-  const [savingEdit, setSavingEdit] = useState(false);
 
   const [deleteTarget, setDeleteTarget] = useState<ProjectWithCounts | null>(
     null
   );
-  const [deleting, setDeleting] = useState(false);
 
   const canManage = role === "admin" && tenantStatus === "active";
 
@@ -77,35 +74,61 @@ export function ProjectsClient({
 
   async function handleCreate(e: React.FormEvent) {
     e.preventDefault();
+    const draftName = name;
+    const draftDescription = description;
+    const tempId = `optimistic-${crypto.randomUUID()}`;
+    const now = new Date().toISOString();
+
     setError(null);
-    setCreating(true);
+    setName("");
+    setDescription("");
+    setShowCreate(false);
+    setProjects((prev) => [
+      {
+        id: tempId,
+        tenant_id: tenantId,
+        name: draftName.trim() || draftName,
+        description: draftDescription,
+        status: "active",
+        created_by: null,
+        created_at: now,
+        updated_at: now,
+        totalTasks: 0,
+        doneTasks: 0,
+      },
+      ...prev,
+    ]);
 
     try {
       const res = await fetch(`/api/tenants/${tenantId}/projects`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name, description }),
+        body: JSON.stringify({ name: draftName, description: draftDescription }),
       });
 
       const payload = await res.json();
       if (!res.ok) {
+        setProjects((prev) => prev.filter((p) => p.id !== tempId));
+        setName(draftName);
+        setDescription(draftDescription);
+        setShowCreate(true);
         setError(payload?.error?.message ?? "Failed to create project");
         return;
       }
 
       const created = payload.data as Project;
-      setProjects((prev) => [
-        { ...created, totalTasks: 0, doneTasks: 0 },
-        ...prev,
-      ]);
-      setName("");
-      setDescription("");
-      setShowCreate(false);
+      setProjects((prev) =>
+        prev.map((p) =>
+          p.id === tempId ? { ...created, totalTasks: 0, doneTasks: 0 } : p
+        )
+      );
       router.refresh();
     } catch {
+      setProjects((prev) => prev.filter((p) => p.id !== tempId));
+      setName(draftName);
+      setDescription(draftDescription);
+      setShowCreate(true);
       setError("Network error while creating project");
-    } finally {
-      setCreating(false);
     }
   }
 
@@ -119,43 +142,57 @@ export function ProjectsClient({
   async function handleSaveEdit(e: React.FormEvent) {
     e.preventDefault();
     if (!editTarget) return;
-    setSavingEdit(true);
+    const targetId = editTarget.id;
+    const nextName = editName;
+    const nextDesc = editDesc;
+    const previousProjects = projects;
+
     setError(null);
+    setEditTarget(null);
+    setProjects((prev) =>
+      prev.map((p) =>
+        p.id === targetId
+          ? { ...p, name: nextName.trim() || p.name, description: nextDesc }
+          : p
+      )
+    );
 
     try {
-      const res = await fetch(
-        `/api/tenants/${tenantId}/projects/${editTarget.id}`,
-        {
-          method: "PATCH",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ name: editName, description: editDesc }),
-        }
-      );
+      const res = await fetch(`/api/tenants/${tenantId}/projects/${targetId}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name: nextName, description: nextDesc }),
+      });
       const payload = await res.json();
       if (!res.ok) {
+        setProjects(previousProjects);
         setError(payload?.error?.message ?? "Failed to update project");
         return;
       }
       const updated = payload.data as Project;
       setProjects((prev) =>
         prev.map((p) =>
-          p.id === editTarget.id
+          p.id === targetId
             ? { ...updated, totalTasks: p.totalTasks, doneTasks: p.doneTasks }
             : p
         )
       );
-      setEditTarget(null);
       router.refresh();
     } catch {
+      setProjects(previousProjects);
       setError("Network error while updating project");
-    } finally {
-      setSavingEdit(false);
     }
   }
 
   async function handleToggleStatus(project: ProjectWithCounts) {
     setError(null);
     const nextStatus = project.status === "active" ? "archived" : "active";
+    const previousProjects = projects;
+
+    setProjects((prev) =>
+      prev.map((p) => (p.id === project.id ? { ...p, status: nextStatus } : p))
+    );
+
     try {
       const res = await fetch(
         `/api/tenants/${tenantId}/projects/${project.id}`,
@@ -167,6 +204,7 @@ export function ProjectsClient({
       );
       const payload = await res.json();
       if (!res.ok) {
+        setProjects(previousProjects);
         setError(payload?.error?.message ?? "Failed to update project status");
         return;
       }
@@ -180,32 +218,34 @@ export function ProjectsClient({
       );
       router.refresh();
     } catch {
+      setProjects(previousProjects);
       setError("Network error while updating project");
     }
   }
 
   async function handleDelete() {
     if (!deleteTarget) return;
-    setDeleting(true);
+    const targetId = deleteTarget.id;
+    const previousProjects = projects;
+
     setError(null);
+    setDeleteTarget(null);
+    setProjects((prev) => prev.filter((p) => p.id !== targetId));
 
     try {
-      const res = await fetch(
-        `/api/tenants/${tenantId}/projects/${deleteTarget.id}`,
-        { method: "DELETE" }
-      );
+      const res = await fetch(`/api/tenants/${tenantId}/projects/${targetId}`, {
+        method: "DELETE",
+      });
       if (!res.ok) {
         const payload = await res.json();
+        setProjects(previousProjects);
         setError(payload?.error?.message ?? "Failed to delete project");
         return;
       }
-      setProjects((prev) => prev.filter((p) => p.id !== deleteTarget.id));
-      setDeleteTarget(null);
       router.refresh();
     } catch {
+      setProjects(previousProjects);
       setError("Network error while deleting project");
-    } finally {
-      setDeleting(false);
     }
   }
 
@@ -277,8 +317,8 @@ export function ProjectsClient({
                 />
               </div>
               <div className="flex gap-2">
-                <Button type="submit" size="sm" disabled={creating}>
-                  {creating ? "Creating..." : "Create Project"}
+                <Button type="submit" size="sm">
+                  Create Project
                 </Button>
               </div>
             </form>
@@ -485,12 +525,11 @@ export function ProjectsClient({
                     type="button"
                     variant="outline"
                     onClick={() => setEditTarget(null)}
-                    disabled={savingEdit}
                   >
                     Cancel
                   </Button>
-                  <Button type="submit" disabled={savingEdit}>
-                    {savingEdit ? "Saving..." : "Save Changes"}
+                  <Button type="submit">
+                    Save Changes
                   </Button>
                 </div>
               </form>
@@ -504,7 +543,6 @@ export function ProjectsClient({
         title="Delete project"
         description={`Are you sure you want to delete "${deleteTarget?.name}"? All tasks inside this project will also be permanently deleted.`}
         confirmLabel="Delete project"
-        loading={deleting}
         onConfirm={handleDelete}
         onCancel={() => setDeleteTarget(null)}
       />

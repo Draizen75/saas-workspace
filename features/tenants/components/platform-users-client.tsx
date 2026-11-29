@@ -24,7 +24,6 @@ export function PlatformUsersClient({
     user: PlatformUserItem;
     grant: boolean;
   } | null>(null);
-  const [updating, setUpdating] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const filteredUsers = users.filter((u) => {
@@ -39,35 +38,42 @@ export function PlatformUsersClient({
 
   async function handleConfirmRoleChange() {
     if (!target) return;
-    setUpdating(true);
+    const { user: targetUser, grant } = target;
+    const previousUsers = users;
+
     setError(null);
+    setTarget(null);
+    setUsers((prev) =>
+      prev.map((u) =>
+        u.id === targetUser.id ? { ...u, isSuperAdmin: grant } : u
+      )
+    );
 
     try {
-      const res = await fetch(`/api/platform/users/${target.user.id}/role`, {
+      const res = await fetch(`/api/platform/users/${targetUser.id}/role`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ isSuperAdmin: target.grant }),
+        body: JSON.stringify({ isSuperAdmin: grant }),
       });
 
       const payload = await res.json();
       if (!res.ok) {
+        setUsers(previousUsers);
         setError(payload?.error?.message ?? "Failed to update platform role");
         return;
       }
 
       setUsers((prev) =>
         prev.map((u) =>
-          u.id === target.user.id
+          u.id === targetUser.id
             ? { ...u, isSuperAdmin: Boolean(payload.data?.is_super_admin) }
             : u
         )
       );
-      setTarget(null);
       router.refresh();
     } catch {
+      setUsers(previousUsers);
       setError("Network error while updating platform role");
-    } finally {
-      setUpdating(false);
     }
   }
 
@@ -177,7 +183,6 @@ export function PlatformUsersClient({
             : `Revoke Super Admin access from ${target?.user.email || target?.user.id}?`
         }
         confirmLabel={target?.grant ? "Grant Super Admin" : "Revoke"}
-        loading={updating}
         onConfirm={handleConfirmRoleChange}
         onCancel={() => setTarget(null)}
       />

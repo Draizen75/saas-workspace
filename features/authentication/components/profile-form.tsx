@@ -58,7 +58,6 @@ export function ProfileForm({
 }) {
   const router = useRouter();
   const [fullName, setFullName] = useState(initialFullName);
-  const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -70,9 +69,8 @@ export function ProfileForm({
 
   async function handleSave(e: React.FormEvent) {
     e.preventDefault();
-    setSaving(true);
-    setMessage(null);
     setError(null);
+    setMessage("Profile updated.");
 
     const supabase = createClient();
     const { error: updateErr } = await supabase
@@ -80,13 +78,12 @@ export function ProfileForm({
       .update({ full_name: fullName.trim() })
       .eq("id", userId);
 
-    setSaving(false);
     if (updateErr) {
+      setMessage(null);
       setError(updateErr.message);
       return;
     }
 
-    setMessage("Profile updated.");
     router.refresh();
   }
 
@@ -218,9 +215,7 @@ export function ProfileForm({
                   </div>
                 )}
 
-                <Button type="submit" disabled={saving}>
-                  {saving ? "Saving..." : "Save changes"}
-                </Button>
+                <Button type="submit">Save changes</Button>
               </form>
             </CardContent>
           </Card>

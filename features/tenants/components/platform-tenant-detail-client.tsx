@@ -43,7 +43,6 @@ export function PlatformTenantDetailClient({
   const [tenant, setTenant] = useState<Tenant>(initialTenant);
   const [name, setName] = useState(initialTenant.name);
   const [slug, setSlug] = useState(initialTenant.slug);
-  const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -56,9 +55,14 @@ export function PlatformTenantDetailClient({
 
   async function handleSave(e: React.FormEvent) {
     e.preventDefault();
-    setSaving(true);
+    const previousTenant = tenant;
     setError(null);
-    setMessage(null);
+    setMessage("Tenant details updated.");
+    setTenant((prev) => ({
+      ...prev,
+      name: name.trim() || prev.name,
+      slug: slug.trim() || prev.slug,
+    }));
 
     try {
       const res = await fetch(`/api/platform/tenants/${tenant.id}`, {
@@ -69,23 +73,27 @@ export function PlatformTenantDetailClient({
 
       const payload = await res.json();
       if (!res.ok) {
+        setTenant(previousTenant);
+        setMessage(null);
         setError(payload?.error?.message ?? "Failed to update tenant");
         return;
       }
 
       setTenant(payload.data as Tenant);
-      setMessage("Tenant details updated.");
       router.refresh();
     } catch {
+      setTenant(previousTenant);
+      setMessage(null);
       setError("Network error while updating tenant");
-    } finally {
-      setSaving(false);
     }
   }
 
   async function handleToggleStatus() {
-    setActionLoading(true);
+    const previousTenant = tenant;
     setError(null);
+    setStatusDialogOpen(false);
+    setTenant((prev) => ({ ...prev, status: nextStatus }));
+
     try {
       const res = await fetch(`/api/platform/tenants/${tenant.id}`, {
         method: "PATCH",
@@ -94,16 +102,15 @@ export function PlatformTenantDetailClient({
       });
       const payload = await res.json();
       if (!res.ok) {
+        setTenant(previousTenant);
         setError(payload?.error?.message ?? "Failed to change tenant status");
         return;
       }
       setTenant(payload.data as Tenant);
-      setStatusDialogOpen(false);
       router.refresh();
     } catch {
+      setTenant(previousTenant);
       setError("Network error while updating status");
-    } finally {
-      setActionLoading(false);
     }
   }
 
@@ -241,9 +248,7 @@ export function PlatformTenantDetailClient({
                   required
                 />
               </div>
-              <Button type="submit" disabled={saving}>
-                {saving ? "Saving..." : "Save changes"}
-              </Button>
+              <Button type="submit">Save changes</Button>
             </form>
           </CardContent>
         </Card>
@@ -297,7 +302,6 @@ export function PlatformTenantDetailClient({
             : `Reactivate "${tenant.name}"?`
         }
         confirmLabel={nextStatus === "suspended" ? "Suspend" : "Activate"}
-        loading={actionLoading}
         onConfirm={handleToggleStatus}
         onCancel={() => setStatusDialogOpen(false)}
       />
