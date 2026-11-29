@@ -74,7 +74,46 @@ export function ChatClient({
     isOwn: boolean;
   } | null>(null);
   const bottomRef = useRef<HTMLDivElement | null>(null);
+  const longPressTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const touchStartRef = useRef<{ x: number; y: number } | null>(null);
   const hiddenStorageKey = `hidden_msgs:${currentUserId}:${conversation.id}`;
+
+  function clearLongPress() {
+    if (longPressTimerRef.current) {
+      clearTimeout(longPressTimerRef.current);
+      longPressTimerRef.current = null;
+    }
+    touchStartRef.current = null;
+  }
+
+  function startLongPress(
+    e: React.PointerEvent<HTMLDivElement>,
+    messageId: string,
+    isOwn: boolean,
+    allowed: boolean
+  ) {
+    if (!allowed || e.pointerType === "mouse") return;
+    clearLongPress();
+    touchStartRef.current = { x: e.clientX, y: e.clientY };
+    longPressTimerRef.current = setTimeout(() => {
+      longPressTimerRef.current = null;
+      touchStartRef.current = null;
+      setPendingDelete({ id: messageId, isOwn });
+    }, 450);
+  }
+
+  function handlePointerMove(e: React.PointerEvent<HTMLDivElement>) {
+    if (!touchStartRef.current) return;
+    const dx = Math.abs(e.clientX - touchStartRef.current.x);
+    const dy = Math.abs(e.clientY - touchStartRef.current.y);
+    if (dx > 10 || dy > 10) {
+      clearLongPress();
+    }
+  }
+
+  useEffect(() => {
+    return () => clearLongPress();
+  }, []);
 
   const storedHiddenRaw = useSyncExternalStore(
     subscribeStorage,
@@ -488,9 +527,21 @@ export function ChatClient({
                       >
                         {isUnsent ? (
                           <div
+                            onPointerDown={(e) =>
+                              startLongPress(e, msg.id, isOwn, canDelete)
+                            }
+                            onPointerUp={clearLongPress}
+                            onPointerCancel={clearLongPress}
+                            onPointerMove={handlePointerMove}
+                            onContextMenu={(e) => {
+                              if (!canDelete) return;
+                              e.preventDefault();
+                              clearLongPress();
+                              setPendingDelete({ id: msg.id, isOwn });
+                            }}
                             className={`rounded-2xl border border-dashed border-border/80 px-3.5 py-2 text-xs italic text-muted-foreground ${
                               isOwn ? "rounded-tr-xs" : "rounded-tl-xs"
-                            }`}
+                            } ${canDelete ? "select-none sm:select-text" : ""}`}
                           >
                             {isOwn
                               ? "You unsent a message"
@@ -498,10 +549,26 @@ export function ChatClient({
                           </div>
                         ) : (
                           <div
-                            className={`rounded-2xl px-3.5 py-2 text-sm leading-relaxed whitespace-pre-wrap break-words transition-opacity ${
+                            onPointerDown={(e) =>
+                              startLongPress(e, msg.id, isOwn, canDelete)
+                            }
+                            onPointerUp={clearLongPress}
+                            onPointerCancel={clearLongPress}
+                            onPointerMove={handlePointerMove}
+                            onContextMenu={(e) => {
+                              if (!canDelete) return;
+                              e.preventDefault();
+                              clearLongPress();
+                              setPendingDelete({ id: msg.id, isOwn });
+                            }}
+                            className={`rounded-2xl px-3.5 py-2 text-sm leading-relaxed whitespace-pre-wrap break-words transition-all ${
                               isOwn
                                 ? "rounded-tr-xs bg-primary text-primary-foreground"
                                 : "rounded-tl-xs border border-border/70 bg-muted/45 text-foreground"
+                            } ${
+                              canDelete
+                                ? "select-none active:scale-[0.98] sm:select-text sm:active:scale-100"
+                                : ""
                             } ${msg.optimistic ? "opacity-70" : ""} ${
                               msg.failed ? "border border-rose-500/60" : ""
                             }`}
@@ -525,7 +592,7 @@ export function ChatClient({
                                 ? "Unsend message for everyone"
                                 : "Delete for me only"
                             }
-                            className="opacity-0 transition-opacity group-hover:opacity-100 focus:opacity-100"
+                            className="hidden opacity-0 transition-opacity group-hover:opacity-100 focus:opacity-100 sm:inline-flex"
                           >
                             <Trash2 className="size-3 text-muted-foreground hover:text-destructive" />
                           </Button>
