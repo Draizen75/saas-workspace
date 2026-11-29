@@ -16,6 +16,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { ThemeToggle } from "@/components/shared/theme-toggle";
+import { useToast } from "@/components/shared/toast-provider";
 import {
   Card,
   CardContent,
@@ -57,6 +58,7 @@ export function ProfileForm({
   memberships: ProfileMembershipItem[];
 }) {
   const router = useRouter();
+  const { toast } = useToast();
   const [fullName, setFullName] = useState(initialFullName);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -81,9 +83,11 @@ export function ProfileForm({
     if (updateErr) {
       setMessage(null);
       setError(updateErr.message);
+      toast.error("Could not update profile", updateErr.message);
       return;
     }
 
+    toast.success("Profile updated");
     router.refresh();
   }
 

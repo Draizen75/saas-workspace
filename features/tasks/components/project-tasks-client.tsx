@@ -32,6 +32,7 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import { StatCard } from "@/components/shared/stat-card";
+import { useToast } from "@/components/shared/toast-provider";
 import type {
   OrganizationRole,
   Project,
@@ -64,6 +65,7 @@ export function ProjectTasksClient({
   members: MemberOption[];
 }) {
   const router = useRouter();
+  const { toast } = useToast();
   const [tasks, setTasks] = useState<Task[]>(initialTasks);
   const [showCreate, setShowCreate] = useState(false);
   const [title, setTitle] = useState("");
@@ -255,19 +257,22 @@ export function ProjectTasksClient({
 
       const payload = await res.json();
       if (!res.ok) {
+        const msg = payload?.error?.message ?? "Failed to create task";
         setTasks((prev) => prev.filter((t) => t.id !== tempId));
         setTitle(draftTitle);
         setDescription(draftDesc);
         setAssignedTo(draftAssignee ?? "");
         setDueDate(draftDueDate ?? "");
         setShowCreate(true);
-        setError(payload?.error?.message ?? "Failed to create task");
+        setError(msg);
+        toast.error("Could not create task", msg);
         return;
       }
 
       setTasks((prev) =>
         prev.map((t) => (t.id === tempId ? (payload.data as Task) : t))
       );
+      toast.success("Task created", draftTitle.trim());
       router.refresh();
     } catch {
       setTasks((prev) => prev.filter((t) => t.id !== tempId));
@@ -277,6 +282,7 @@ export function ProjectTasksClient({
       setDueDate(draftDueDate ?? "");
       setShowCreate(true);
       setError("Network error while creating task");
+      toast.error("Network error", "Could not create task.");
     }
   }
 
@@ -298,17 +304,21 @@ export function ProjectTasksClient({
       );
       const payload = await res.json();
       if (!res.ok) {
+        const msg = payload?.error?.message ?? "Failed to update task";
         setTasks(previousTasks);
-        setError(payload?.error?.message ?? "Failed to update task");
+        setError(msg);
+        toast.error("Could not update status", msg);
         return;
       }
       setTasks((prev) =>
         prev.map((t) => (t.id === task.id ? (payload.data as Task) : t))
       );
+      toast.success("Task status updated", task.title);
       router.refresh();
     } catch {
       setTasks(previousTasks);
       setError("Network error while updating task");
+      toast.error("Network error", "Could not update task status.");
     }
   }
 
@@ -371,17 +381,21 @@ export function ProjectTasksClient({
       );
       const payload = await res.json();
       if (!res.ok) {
+        const msg = payload?.error?.message ?? "Failed to update task";
         setTasks(previousTasks);
-        setError(payload?.error?.message ?? "Failed to update task");
+        setError(msg);
+        toast.error("Could not update task", msg);
         return;
       }
       setTasks((prev) =>
         prev.map((t) => (t.id === targetId ? (payload.data as Task) : t))
       );
+      toast.success("Task updated", nextTitle.trim());
       router.refresh();
     } catch {
       setTasks(previousTasks);
       setError("Network error while updating task");
+      toast.error("Network error", "Could not update task.");
     }
   }
 
@@ -401,14 +415,18 @@ export function ProjectTasksClient({
       );
       if (!res.ok) {
         const payload = await res.json();
+        const msg = payload?.error?.message ?? "Failed to delete task";
         setTasks(previousTasks);
-        setError(payload?.error?.message ?? "Failed to delete task");
+        setError(msg);
+        toast.error("Could not delete task", msg);
         return;
       }
+      toast.success("Task deleted");
       router.refresh();
     } catch {
       setTasks(previousTasks);
       setError("Network error while deleting task");
+      toast.error("Network error", "Could not delete task.");
     }
   }
 

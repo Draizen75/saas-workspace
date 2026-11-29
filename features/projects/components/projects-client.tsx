@@ -20,6 +20,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
+import { useToast } from "@/components/shared/toast-provider";
 import type {
   OrganizationRole,
   Project,
@@ -44,6 +45,7 @@ export function ProjectsClient({
   initialProjects: ProjectWithCounts[];
 }) {
   const router = useRouter();
+  const { toast } = useToast();
   const [projects, setProjects] =
     useState<ProjectWithCounts[]>(initialProjects);
   const [showCreate, setShowCreate] = useState(false);
@@ -206,11 +208,13 @@ export function ProjectsClient({
 
       const payload = await res.json();
       if (!res.ok) {
+        const msg = payload?.error?.message ?? "Failed to create project";
         setProjects((prev) => prev.filter((p) => p.id !== tempId));
         setName(draftName);
         setDescription(draftDescription);
         setShowCreate(true);
-        setError(payload?.error?.message ?? "Failed to create project");
+        setError(msg);
+        toast.error("Could not create project", msg);
         return;
       }
 
@@ -220,6 +224,7 @@ export function ProjectsClient({
           p.id === tempId ? { ...created, totalTasks: 0, doneTasks: 0 } : p
         )
       );
+      toast.success("Project created", created.name);
       router.refresh();
     } catch {
       setProjects((prev) => prev.filter((p) => p.id !== tempId));
@@ -227,6 +232,7 @@ export function ProjectsClient({
       setDescription(draftDescription);
       setShowCreate(true);
       setError("Network error while creating project");
+      toast.error("Network error", "Could not create project.");
     }
   }
 
@@ -263,8 +269,10 @@ export function ProjectsClient({
       });
       const payload = await res.json();
       if (!res.ok) {
+        const msg = payload?.error?.message ?? "Failed to update project";
         setProjects(previousProjects);
-        setError(payload?.error?.message ?? "Failed to update project");
+        setError(msg);
+        toast.error("Could not update project", msg);
         return;
       }
       const updated = payload.data as Project;
@@ -275,10 +283,12 @@ export function ProjectsClient({
             : p
         )
       );
+      toast.success("Project updated", updated.name);
       router.refresh();
     } catch {
       setProjects(previousProjects);
       setError("Network error while updating project");
+      toast.error("Network error", "Could not update project.");
     }
   }
 
@@ -302,8 +312,10 @@ export function ProjectsClient({
       );
       const payload = await res.json();
       if (!res.ok) {
+        const msg = payload?.error?.message ?? "Failed to update project status";
         setProjects(previousProjects);
-        setError(payload?.error?.message ?? "Failed to update project status");
+        setError(msg);
+        toast.error("Could not update status", msg);
         return;
       }
       const updated = payload.data as Project;
@@ -314,10 +326,15 @@ export function ProjectsClient({
             : p
         )
       );
+      toast.success(
+        nextStatus === "archived" ? "Project archived" : "Project restored",
+        updated.name
+      );
       router.refresh();
     } catch {
       setProjects(previousProjects);
       setError("Network error while updating project");
+      toast.error("Network error", "Could not update project status.");
     }
   }
 
@@ -336,14 +353,18 @@ export function ProjectsClient({
       });
       if (!res.ok) {
         const payload = await res.json();
+        const msg = payload?.error?.message ?? "Failed to delete project";
         setProjects(previousProjects);
-        setError(payload?.error?.message ?? "Failed to delete project");
+        setError(msg);
+        toast.error("Could not delete project", msg);
         return;
       }
+      toast.success("Project deleted");
       router.refresh();
     } catch {
       setProjects(previousProjects);
       setError("Network error while deleting project");
+      toast.error("Network error", "Could not delete project.");
     }
   }
 

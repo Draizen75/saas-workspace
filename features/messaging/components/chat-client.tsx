@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
+import { useToast } from "@/components/shared/toast-provider";
 import type {
   Conversation,
   Message,
@@ -64,6 +65,7 @@ export function ChatClient({
   initialMessages: ChatMessage[];
   senderNames: Record<string, string>;
 }) {
+  const { toast } = useToast();
   const [messages, setMessages] = useState<ChatMessage[]>(initialMessages);
   const [sessionHiddenIds, setSessionHiddenIds] = useState<string[]>([]);
   const [content, setContent] = useState("");
@@ -372,7 +374,9 @@ export function ChatClient({
       );
       if (!res.ok) {
         const payload = await res.json();
-        setError(payload?.error?.message ?? "Failed to delete message");
+        const msg = payload?.error?.message ?? "Failed to delete message";
+        setError(msg);
+        toast.error("Action failed", msg);
         if (!isOwn) {
           setSessionHiddenIds((prev) => prev.filter((id) => id !== messageId));
         } else {
@@ -394,6 +398,7 @@ export function ChatClient({
       }
     } catch {
       setError("Network error while deleting message");
+      toast.error("Network error", "Could not delete message.");
       if (!isOwn) {
         setSessionHiddenIds((prev) => prev.filter((id) => id !== messageId));
       } else {

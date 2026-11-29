@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { StatCard } from "@/components/shared/stat-card";
+import { useToast } from "@/components/shared/toast-provider";
 import type { AppNotification } from "@/types/database";
 
 function formatRelativeTime(iso: string): string {
@@ -30,6 +31,7 @@ export function NotificationsClient({
   initialNotifications: AppNotification[];
 }) {
   const router = useRouter();
+  const { toast } = useToast();
   const [notifications, setNotifications] =
     useState<AppNotification[]>(initialNotifications);
   const [filter, setFilter] = useState<"all" | "unread">("all");
@@ -116,8 +118,9 @@ export function NotificationsClient({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ markAll: true }),
       });
+      toast.success("All notifications marked as read");
     } catch {
-      // Best-effort mark read
+      toast.error("Could not mark notifications as read");
     }
   }
 

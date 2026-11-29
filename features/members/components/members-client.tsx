@@ -17,6 +17,7 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import { StatCard } from "@/components/shared/stat-card";
+import { useToast } from "@/components/shared/toast-provider";
 import type { OrganizationRole, TenantStatus } from "@/types/database";
 
 export interface MemberItem {
@@ -50,6 +51,7 @@ export function MembersClient({
   initialMembers: MemberItem[];
 }) {
   const router = useRouter();
+  const { toast } = useToast();
   const [members, setMembers] = useState<MemberItem[]>(initialMembers);
   const [query, setQuery] = useState("");
   const [roleFilter, setRoleFilter] = useState<"all" | OrganizationRole>("all");
@@ -106,10 +108,12 @@ export function MembersClient({
 
       const payload = await res.json();
       if (!res.ok) {
+        const msg = payload?.error?.message ?? "Failed to add member";
         setMembers((prev) => prev.filter((m) => m.id !== tempId));
         setEmail(draftEmail);
         setShowInvite(true);
-        setError(payload?.error?.message ?? "Failed to add member");
+        setError(msg);
+        toast.error("Could not add member", msg);
         return;
       }
 
@@ -142,12 +146,14 @@ export function MembersClient({
         );
         setMembers(mapped);
       }
+      toast.success("Member added", `${draftEmail} (${draftRole})`);
       router.refresh();
     } catch {
       setMembers((prev) => prev.filter((m) => m.id !== tempId));
       setEmail(draftEmail);
       setShowInvite(true);
       setError("Network error while adding member");
+      toast.error("Network error", "Could not add member.");
     }
   }
 
@@ -172,15 +178,19 @@ export function MembersClient({
 
       const payload = await res.json();
       if (!res.ok) {
+        const msg = payload?.error?.message ?? "Failed to update role";
         setMembers(previousMembers);
-        setError(payload?.error?.message ?? "Failed to update role");
+        setError(msg);
+        toast.error("Could not update role", msg);
         return;
       }
 
+      toast.success("Role updated", `${member.email || "Member"} is now ${newRole}`);
       router.refresh();
     } catch {
       setMembers(previousMembers);
       setError("Network error while updating role");
+      toast.error("Network error", "Could not update role.");
     }
   }
 
@@ -200,14 +210,18 @@ export function MembersClient({
       );
       const payload = await res.json();
       if (!res.ok) {
+        const msg = payload?.error?.message ?? "Failed to remove member";
         setMembers(previousMembers);
-        setError(payload?.error?.message ?? "Failed to remove member");
+        setError(msg);
+        toast.error("Could not remove member", msg);
         return;
       }
+      toast.success("Member removed");
       router.refresh();
     } catch {
       setMembers(previousMembers);
       setError("Network error while removing member");
+      toast.error("Network error", "Could not remove member.");
     }
   }
 

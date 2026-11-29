@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
+import { useToast } from "@/components/shared/toast-provider";
 import {
   Card,
   CardContent,
@@ -24,6 +25,7 @@ export function TenantSettingsForm({
   role: OrganizationRole;
 }) {
   const router = useRouter();
+  const { toast } = useToast();
   const [name, setName] = useState(tenant.name);
   const [slug, setSlug] = useState(tenant.slug);
   const [copied, setCopied] = useState(false);
@@ -35,6 +37,7 @@ export function TenantSettingsForm({
   async function handleCopyId() {
     await navigator.clipboard.writeText(tenant.id);
     setCopied(true);
+    toast.info("Tenant ID copied");
     setTimeout(() => setCopied(false), 1800);
   }
 
@@ -52,15 +55,19 @@ export function TenantSettingsForm({
 
       const payload = await res.json();
       if (!res.ok) {
+        const msg = payload?.error?.message ?? "Failed to update settings";
         setMessage(null);
-        setError(payload?.error?.message ?? "Failed to update settings");
+        setError(msg);
+        toast.error("Could not save settings", msg);
         return;
       }
 
+      toast.success("Organization settings updated");
       router.refresh();
     } catch {
       setMessage(null);
       setError("Network error while saving settings");
+      toast.error("Network error", "Could not save organization settings.");
     }
   }
 

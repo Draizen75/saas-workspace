@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card } from "@/components/ui/card";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
+import { useToast } from "@/components/shared/toast-provider";
 import type { PlatformUserItem } from "@/features/tenants/lib/platform-data";
 
 export function PlatformUsersClient({
@@ -18,6 +19,7 @@ export function PlatformUsersClient({
   currentUserId: string;
 }) {
   const router = useRouter();
+  const { toast } = useToast();
   const [users, setUsers] = useState<PlatformUserItem[]>(initialUsers);
   const [query, setQuery] = useState("");
   const [target, setTarget] = useState<{
@@ -58,8 +60,10 @@ export function PlatformUsersClient({
 
       const payload = await res.json();
       if (!res.ok) {
+        const msg = payload?.error?.message ?? "Failed to update platform role";
         setUsers(previousUsers);
-        setError(payload?.error?.message ?? "Failed to update platform role");
+        setError(msg);
+        toast.error("Could not update role", msg);
         return;
       }
 
@@ -70,10 +74,15 @@ export function PlatformUsersClient({
             : u
         )
       );
+      toast.success(
+        grant ? "Super Admin granted" : "Super Admin revoked",
+        targetUser.email || targetUser.id
+      );
       router.refresh();
     } catch {
       setUsers(previousUsers);
       setError("Network error while updating platform role");
+      toast.error("Network error", "Could not update platform role.");
     }
   }
 

@@ -24,6 +24,7 @@ import {
 } from "@/components/ui/card";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import { StatCard } from "@/components/shared/stat-card";
+import { useToast } from "@/components/shared/toast-provider";
 import type {
   PlatformTenantMemberItem,
   PlatformTenantMetrics,
@@ -40,6 +41,7 @@ export function PlatformTenantDetailClient({
   metrics: PlatformTenantMetrics;
 }) {
   const router = useRouter();
+  const { toast } = useToast();
   const [tenant, setTenant] = useState<Tenant>(initialTenant);
   const [name, setName] = useState(initialTenant.name);
   const [slug, setSlug] = useState(initialTenant.slug);
@@ -73,18 +75,22 @@ export function PlatformTenantDetailClient({
 
       const payload = await res.json();
       if (!res.ok) {
+        const msg = payload?.error?.message ?? "Failed to update tenant";
         setTenant(previousTenant);
         setMessage(null);
-        setError(payload?.error?.message ?? "Failed to update tenant");
+        setError(msg);
+        toast.error("Could not update tenant", msg);
         return;
       }
 
       setTenant(payload.data as Tenant);
+      toast.success("Tenant details updated");
       router.refresh();
     } catch {
       setTenant(previousTenant);
       setMessage(null);
       setError("Network error while updating tenant");
+      toast.error("Network error", "Could not update tenant.");
     }
   }
 
@@ -102,15 +108,21 @@ export function PlatformTenantDetailClient({
       });
       const payload = await res.json();
       if (!res.ok) {
+        const msg = payload?.error?.message ?? "Failed to change tenant status";
         setTenant(previousTenant);
-        setError(payload?.error?.message ?? "Failed to change tenant status");
+        setError(msg);
+        toast.error("Could not change status", msg);
         return;
       }
       setTenant(payload.data as Tenant);
+      toast.success(
+        nextStatus === "suspended" ? "Organization suspended" : "Organization activated"
+      );
       router.refresh();
     } catch {
       setTenant(previousTenant);
       setError("Network error while updating status");
+      toast.error("Network error", "Could not update tenant status.");
     }
   }
 

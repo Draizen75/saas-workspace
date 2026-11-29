@@ -9,6 +9,7 @@ import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Card } from "@/components/ui/card";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
+import { useToast } from "@/components/shared/toast-provider";
 import type { PlatformTenantItem } from "@/features/tenants/lib/platform-data";
 import type { Tenant, TenantStatus } from "@/types/database";
 
@@ -18,6 +19,7 @@ export function PlatformTenantsClient({
   initialTenants: PlatformTenantItem[];
 }) {
   const router = useRouter();
+  const { toast } = useToast();
   const [tenants, setTenants] = useState<PlatformTenantItem[]>(initialTenants);
   const [query, setQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<"all" | TenantStatus>("all");
@@ -60,8 +62,10 @@ export function PlatformTenantsClient({
 
       const payload = await res.json();
       if (!res.ok) {
+        const msg = payload?.error?.message ?? "Failed to update tenant status";
         setTenants(previousTenants);
-        setError(payload?.error?.message ?? "Failed to update tenant status");
+        setError(msg);
+        toast.error("Could not update tenant", msg);
         return;
       }
 
@@ -72,10 +76,15 @@ export function PlatformTenantsClient({
             : t
         )
       );
+      toast.success(
+        nextStatus === "suspended" ? "Organization suspended" : "Organization activated",
+        targetTenant.name
+      );
       router.refresh();
     } catch {
       setTenants(previousTenants);
       setError("Network error while updating tenant status");
+      toast.error("Network error", "Could not update tenant status.");
     }
   }
 
