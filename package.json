@@ -8,7 +8,8 @@
     "start": "next start",
     "lint": "eslint",
     "test": "node --import ./tests/ts-alias-loader.mjs --test tests/unit/*.test.ts",
-    "test:security": "node --env-file=.env.local --test tests/security/*.test.ts"
+    "test:security": "node --env-file=.env.local --test tests/security/*.test.ts",
+    "db:push": "npx supabase db push"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",
