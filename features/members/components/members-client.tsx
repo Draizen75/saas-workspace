@@ -310,13 +310,14 @@ export function MembersClient({
               No members match your filter.
             </p>
           ) : (
-            filteredMembers.map((member) => {
+            filteredMembers.map((member, index) => {
               const isPendingSync = member.id.startsWith("optimistic-");
               const displayName =
                 member.fullName || member.email || member.userId;
               const nextRole: OrganizationRole =
                 member.role === "admin" ? "member" : "admin";
               const isMenuOpen = openMenuId === member.id;
+              const openUpward = index === filteredMembers.length - 1;
 
               return (
                 <div
@@ -378,7 +379,9 @@ export function MembersClient({
                           {isMenuOpen && (
                             <div
                               role="menu"
-                              className="absolute top-full right-0 z-30 mt-1 w-40 rounded-lg border border-border bg-popover p-1 text-popover-foreground shadow-lg"
+                              className={`absolute right-0 z-30 w-40 rounded-lg border border-border bg-popover p-1 text-popover-foreground shadow-lg ${
+                                openUpward ? "bottom-full mb-1" : "top-full mt-1"
+                              }`}
                             >
                               <button
                                 type="button"
