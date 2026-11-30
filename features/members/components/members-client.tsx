@@ -641,8 +641,8 @@ export function MembersClient({
           : filteredInvitations.slice(0, 5);
 
         return (
-          <Card className="overflow-hidden">
-            <div className="flex flex-col gap-3 border-b border-border/60 px-5 py-3.5 sm:flex-row sm:items-center sm:justify-between">
+          <Card className="gap-0 overflow-hidden p-0">
+            <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-border/70 px-4 py-3.5 sm:px-5">
               <div className="flex items-center gap-2">
                 <Link2 className="size-4 text-muted-foreground" />
                 <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
@@ -672,9 +672,9 @@ export function MembersClient({
                 ))}
               </div>
             </div>
-            <div className="divide-y divide-border/60">
+            <div className="divide-y divide-border/70">
               {filteredInvitations.length === 0 ? (
-                <div className="px-5 py-6 text-center text-xs text-muted-foreground">
+                <div className="px-4 py-8 text-center text-xs text-muted-foreground sm:px-5">
                   No {inviteFilter === "all" ? "" : `${inviteFilter} `}invitations found.
                 </div>
               ) : (
@@ -684,40 +684,17 @@ export function MembersClient({
                     return (
                       <div
                         key={invite.id}
-                        className="flex flex-col gap-3 px-5 py-3.5 sm:flex-row sm:items-center sm:justify-between"
+                        className="flex items-center justify-between gap-2.5 px-4 py-3 sm:px-5 sm:py-3.5"
                       >
-                        <div className="min-w-0 space-y-0.5">
-                          <div className="flex flex-wrap items-center gap-2">
-                            <span className="truncate text-sm font-medium text-foreground">
-                              {invite.email}
-                            </span>
-                            <Badge
-                              variant={
-                                invite.role_name === "admin"
-                                  ? "default"
-                                  : "secondary"
-                              }
-                            >
-                              {invite.role_name}
-                            </Badge>
-                            {status === "accepted" && (
-                              <Badge className="gap-1 border-emerald-500/30 bg-emerald-500/15 text-emerald-700 dark:text-emerald-400">
-                                <Check className="size-3" />
-                                Accepted
-                              </Badge>
-                            )}
-                            {status === "pending" && (
-                              <Badge variant="outline">Pending</Badge>
-                            )}
-                            {status === "expired" && (
-                              <Badge variant="outline" className="text-muted-foreground">
-                                Expired
-                              </Badge>
-                            )}
-                          </div>
-                          <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                        <div className="min-w-0 flex-1 space-y-0.5">
+                          <p className="truncate text-sm font-medium text-foreground">
+                            {invite.email}
+                          </p>
+                          <p className="flex items-center gap-1.5 truncate text-xs text-muted-foreground">
+                            <span className="capitalize">{invite.role_name}</span>
+                            <span>·</span>
                             <Clock className="size-3 shrink-0" />
-                            <span>
+                            <span className="truncate">
                               {status === "accepted" && invite.accepted_at
                                 ? `Accepted ${new Date(invite.accepted_at).toLocaleDateString()}`
                                 : status === "expired"
@@ -727,34 +704,51 @@ export function MembersClient({
                           </p>
                         </div>
 
-                        {canManage && status === "pending" && (
-                          <div className="flex items-center gap-2 self-end sm:self-auto">
-                            <Button
-                              type="button"
-                              variant="outline"
-                              size="sm"
-                              onClick={() =>
-                                void handleCreateInviteLink(
-                                  invite.email,
-                                  invite.role_name,
-                                )
-                              }
-                              disabled={creatingInviteLink}
-                            >
-                              <Link2 className="mr-1.5 size-3.5" />
-                              New link
-                            </Button>
-                            <Button
-                              type="button"
-                              variant="ghost"
-                              size="icon-sm"
-                              onClick={() => setRevokeTarget(invite)}
-                              aria-label={`Revoke invite for ${invite.email}`}
-                            >
-                              <Trash2 className="size-3.5 text-destructive" />
-                            </Button>
-                          </div>
-                        )}
+                        <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+                          {status === "accepted" && (
+                            <Badge className="gap-1 border-emerald-500/30 bg-emerald-500/15 text-emerald-700 dark:text-emerald-400">
+                              <Check className="size-3" />
+                              Accepted
+                            </Badge>
+                          )}
+                          {status === "pending" && !canManage && (
+                            <Badge variant="outline">Pending</Badge>
+                          )}
+                          {status === "expired" && (
+                            <Badge variant="outline" className="text-muted-foreground">
+                              Expired
+                            </Badge>
+                          )}
+                          {canManage && status === "pending" && (
+                            <>
+                              <Button
+                                type="button"
+                                variant="outline"
+                                size="xs"
+                                onClick={() =>
+                                  void handleCreateInviteLink(
+                                    invite.email,
+                                    invite.role_name,
+                                  )
+                                }
+                                disabled={creatingInviteLink}
+                              >
+                                <Link2 className="mr-1 size-3" />
+                                <span className="hidden sm:inline">New link</span>
+                                <span className="sm:hidden">Link</span>
+                              </Button>
+                              <Button
+                                type="button"
+                                variant="ghost"
+                                size="icon-xs"
+                                onClick={() => setRevokeTarget(invite)}
+                                aria-label={`Revoke invite for ${invite.email}`}
+                              >
+                                <Trash2 className="size-3.5 text-destructive" />
+                              </Button>
+                            </>
+                          )}
+                        </div>
                       </div>
                     );
                   })}
