@@ -48,18 +48,20 @@ async function MembersLoader({
     email: string;
     role_name: "admin" | "member";
     expires_at: string;
+    accepted_at: string | null;
+    revoked_at: string | null;
     created_at: string;
   }[] = [];
 
   if (role === "admin") {
     const { data: inviteRows } = await supabase
       .from("tenant_invitations")
-      .select("id, email, role_name, expires_at, created_at")
+      .select(
+        "id, email, role_name, expires_at, accepted_at, revoked_at, created_at"
+      )
       .eq("tenant_id", tenantId)
-      .is("accepted_at", null)
-      .is("revoked_at", null)
-      .gt("expires_at", new Date().toISOString())
-      .order("created_at", { ascending: false });
+      .order("created_at", { ascending: false })
+      .limit(50);
 
     if (inviteRows) {
       initialInvitations = inviteRows as typeof initialInvitations;

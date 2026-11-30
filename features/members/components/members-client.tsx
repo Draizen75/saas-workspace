@@ -46,7 +46,18 @@ export interface PendingInvitationItem {
   email: string;
   role_name: OrganizationRole;
   expires_at: string;
+  accepted_at?: string | null;
+  revoked_at?: string | null;
   created_at: string;
+}
+
+type InvitationStatus = "pending" | "accepted" | "revoked" | "expired";
+
+function getInvitationStatus(invite: PendingInvitationItem): InvitationStatus {
+  if (invite.accepted_at) return "accepted";
+  if (invite.revoked_at) return "revoked";
+  if (new Date(invite.expires_at).getTime() <= Date.now()) return "expired";
+  return "pending";
 }
 
 export function MembersClient({
@@ -71,6 +82,7 @@ export function MembersClient({
     useState<PendingInvitationItem[]>(initialInvitations);
   const [query, setQuery] = useState("");
   const [roleFilter, setRoleFilter] = useState<"all" | OrganizationRole>("all");
+  const [inviteFilter, setInviteFilter] = useState<"all" | "pending" | "accepted">("all");
   const [showInvite, setShowInvite] = useState(false);
   const [email, setEmail] = useState("");
   const [inviteRole, setInviteRole] = useState<OrganizationRole>("member");
@@ -157,7 +169,11 @@ export function MembersClient({
       setInvitations((prev) => [
         invitation,
         ...prev.filter(
-          (item) => item.email.toLowerCase() !== invitation.email.toLowerCase(),
+          (item) =>
+            !(
+              item.email.toLowerCase() === invitation.email.toLowerCase() &&
+              getInvitationStatus(item) === "pending"
+            ),
         ),
       ]);
       toast.success(
@@ -188,7 +204,12 @@ export function MembersClient({
     const target = revokeTarget;
     const previous = invitations;
     setRevokeTarget(null);
-    setInvitations((prev) => prev.filter((item) => item.id !== target.id));
+    const revokedAt = new Date().toISOString();
+    setInvitations((prev) =>
+      prev.map((item) =>
+        item.id === target.id ? { ...item, revoked_at: revokedAt } : item,
+      ),
+    );
 
     try {
       const res = await fetch(
@@ -583,76 +604,135 @@ export function MembersClient({
         </div>
       </Card>
 
-      {currentRole === "admin" && invitations.length > 0 && (
-        <Card className="overflow-hidden">
-          <div className="flex items-center justify-between border-b border-border/60 px-5 py-3.5">
-            <div className="flex items-center gap-2">
-              <Link2 className="size-4 text-muted-foreground" />
-              <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                Pending Invitations ({invitations.length})
-              </span>
-            </div>
-          </div>
-          <div className="divide-y divide-border/60">
-            {invitations.map((invite) => (
-              <div
-                key={invite.id}
-                className="flex flex-col gap-3 px-5 py-3.5 sm:flex-row sm:items-center sm:justify-between"
-              >
-                <div className="min-w-0 space-y-0.5">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="truncate text-sm font-medium text-foreground">
-                      {invite.email}
-                    </span>
-                    <Badge
-                      variant={
-                        invite.role_name === "admin" ? "default" : "secondary"
-                      }
-                    >
-                      {invite.role_name}
-                    </Badge>
-                  </div>
-                  <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                    <Clock className="size-3 shrink-0" />
-                    <span>
-                      Expires {new Date(invite.expires_at).toLocaleDateString()}
-                    </span>
-                  </p>
-                </div>
+      {currentRole === "admin" && invitations.length > 0 && (() => {
+        const filteredInvitations = invitations.filter((invite) => {
+          const status = getInvitationStatus(invite);
+          if (inviteFilter === "pending") return status === "pending";
+          if (inviteFilter === "accepted") return status === "accepted";
+          return true;
+        });
 
-                {canManage && (
-                  <div className="flex items-center gap-2 self-end sm:self-auto">
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      onClick={() =>
-                        void handleCreateInviteLink(
-                          invite.email,
-                          invite.role_name,
-                        )
-                      }
-                      disabled={creatingInviteLink}
-                    >
-                      <Link2 className="mr-1.5 size-3.5" />
-                      New link
-                    </Button>
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="icon-sm"
-                      onClick={() => setRevokeTarget(invite)}
-                      aria-label={`Revoke invite for ${invite.email}`}
-                    >
-                      <Trash2 className="size-3.5 text-destructive" />
-                    </Button>
-                  </div>
-                )}
+        return (
+          <Card className="overflow-hidden">
+            <div className="flex flex-col gap-3 border-b border-border/60 px-5 py-3.5 sm:flex-row sm:items-center sm:justify-between">
+              <div className="flex items-center gap-2">
+                <Link2 className="size-4 text-muted-foreground" />
+                <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                  Invitations ({invitations.length})
+                </span>
               </div>
-            ))}
-          </div>
-        </Card>
-      )}
+              <div className="flex flex-wrap items-center gap-1.5">
+                {(["all", "pending", "accepted"] as const).map((tab) => (
+                  <Button
+                    key={tab}
+                    type="button"
+                    size="xs"
+                    variant={inviteFilter === tab ? "default" : "outline"}
+                    onClick={() => setInviteFilter(tab)}
+                    className="capitalize"
+                  >
+                    {tab}
+                  </Button>
+                ))}
+              </div>
+            </div>
+            <div className="divide-y divide-border/60">
+              {filteredInvitations.length === 0 ? (
+                <div className="px-5 py-6 text-center text-xs text-muted-foreground">
+                  No {inviteFilter} invitations found.
+                </div>
+              ) : (
+                filteredInvitations.map((invite) => {
+                  const status = getInvitationStatus(invite);
+                  return (
+                    <div
+                      key={invite.id}
+                      className="flex flex-col gap-3 px-5 py-3.5 sm:flex-row sm:items-center sm:justify-between"
+                    >
+                      <div className="min-w-0 space-y-0.5">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="truncate text-sm font-medium text-foreground">
+                            {invite.email}
+                          </span>
+                          <Badge
+                            variant={
+                              invite.role_name === "admin"
+                                ? "default"
+                                : "secondary"
+                            }
+                          >
+                            {invite.role_name}
+                          </Badge>
+                          {status === "accepted" && (
+                            <Badge className="gap-1 border-emerald-500/30 bg-emerald-500/15 text-emerald-700 dark:text-emerald-400">
+                              <Check className="size-3" />
+                              Accepted
+                            </Badge>
+                          )}
+                          {status === "pending" && (
+                            <Badge variant="outline">Pending</Badge>
+                          )}
+                          {status === "revoked" && (
+                            <Badge variant="outline" className="text-muted-foreground">
+                              Revoked
+                            </Badge>
+                          )}
+                          {status === "expired" && (
+                            <Badge variant="outline" className="text-muted-foreground">
+                              Expired
+                            </Badge>
+                          )}
+                        </div>
+                        <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                          <Clock className="size-3 shrink-0" />
+                          <span>
+                            {status === "accepted" && invite.accepted_at
+                              ? `Accepted ${new Date(invite.accepted_at).toLocaleDateString()}`
+                              : status === "revoked" && invite.revoked_at
+                                ? `Revoked ${new Date(invite.revoked_at).toLocaleDateString()}`
+                                : status === "expired"
+                                  ? `Expired ${new Date(invite.expires_at).toLocaleDateString()}`
+                                  : `Expires ${new Date(invite.expires_at).toLocaleDateString()}`}
+                          </span>
+                        </p>
+                      </div>
+
+                      {canManage && status === "pending" && (
+                        <div className="flex items-center gap-2 self-end sm:self-auto">
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            onClick={() =>
+                              void handleCreateInviteLink(
+                                invite.email,
+                                invite.role_name,
+                              )
+                            }
+                            disabled={creatingInviteLink}
+                          >
+                            <Link2 className="mr-1.5 size-3.5" />
+                            New link
+                          </Button>
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon-sm"
+                            onClick={() => setRevokeTarget(invite)}
+                            aria-label={`Revoke invite for ${invite.email}`}
+                          >
+                            <Trash2 className="size-3.5 text-destructive" />
+                          </Button>
+                        </div>
+                      )}
+                    </div>
+                  );
+                })
+              )}
+            </div>
+          </Card>
+        );
+      })()}
 
       <ConfirmDialog
         open={Boolean(removeTarget)}

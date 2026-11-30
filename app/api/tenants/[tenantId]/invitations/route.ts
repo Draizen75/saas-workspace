@@ -23,12 +23,12 @@ export async function GET(
 
     const { data, error } = await supabase
       .from("tenant_invitations")
-      .select("id, email, role_name, expires_at, created_at")
+      .select(
+        "id, email, role_name, expires_at, accepted_at, revoked_at, created_at"
+      )
       .eq("tenant_id", tenantId)
-      .is("accepted_at", null)
-      .is("revoked_at", null)
-      .gt("expires_at", new Date().toISOString())
-      .order("created_at", { ascending: false });
+      .order("created_at", { ascending: false })
+      .limit(50);
 
     if (error) {
       throw error;
