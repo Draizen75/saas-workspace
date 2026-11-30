@@ -84,8 +84,48 @@ export function ResponsiveSidebarShell({
           collapsed ? "w-16" : "w-60"
         )}
       >
-        <div className="sticky top-0 h-screen overflow-y-auto overflow-x-hidden">
-          {renderSidebar(collapsed)}
+        <div className="sticky top-0 flex h-screen flex-col">
+          {collapsed ? (
+            <div className="flex h-12 shrink-0 items-center justify-center border-b border-border/70 px-2">
+              <button
+                type="button"
+                onClick={toggleCollapsed}
+                aria-label="Expand sidebar"
+                title="Expand sidebar"
+                className="group/brand relative flex size-8 cursor-pointer items-center justify-center rounded-lg transition-colors hover:bg-muted/70"
+              >
+                <BrandLogo
+                  size={22}
+                  className="transition-opacity duration-150 group-hover/brand:opacity-0 group-focus-visible/brand:opacity-0"
+                />
+                <PanelLeftOpen className="absolute size-4 text-foreground opacity-0 transition-opacity duration-150 group-hover/brand:opacity-100 group-focus-visible/brand:opacity-100" />
+              </button>
+            </div>
+          ) : (
+            <div className="group/brand flex h-12 shrink-0 items-center justify-between gap-2 border-b border-border/70 px-3">
+              <div className="flex min-w-0 items-center gap-2">
+                <BrandLogo size={24} />
+                <span className="truncate text-xs font-semibold tracking-tight">
+                  SaaS Workspace
+                </span>
+              </div>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon-sm"
+                onClick={toggleCollapsed}
+                aria-label="Collapse sidebar"
+                title="Collapse sidebar"
+                className="shrink-0 text-muted-foreground opacity-0 transition-opacity duration-150 hover:text-foreground group-hover/brand:opacity-100 focus-visible:opacity-100"
+              >
+                <PanelLeftClose className="size-4" />
+              </Button>
+            </div>
+          )}
+
+          <div className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden">
+            {renderSidebar(collapsed)}
+          </div>
         </div>
       </aside>
 
@@ -135,21 +175,6 @@ export function ResponsiveSidebarShell({
               aria-label="Open navigation"
             >
               <Menu className="size-4" />
-            </Button>
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon-sm"
-              className="hidden text-muted-foreground hover:text-foreground md:inline-flex"
-              onClick={toggleCollapsed}
-              aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-              title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-            >
-              {collapsed ? (
-                <PanelLeftOpen className="size-4" />
-              ) : (
-                <PanelLeftClose className="size-4" />
-              )}
             </Button>
             <span className="truncate text-xs font-medium text-muted-foreground">
               {headerTitle}
