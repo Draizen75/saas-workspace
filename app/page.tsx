@@ -232,7 +232,7 @@ export default function HomePage() {
           className="border-b border-border/60 bg-muted/20 py-3.5 sm:py-4"
         >
           <div className="mx-auto max-w-6xl sm:px-6">
-            <Marquee durationSeconds={28}>
+            <Marquee durationSeconds={20}>
               {marqueeItems.map((item) => {
                 const Icon = item.icon;
                 return (
