@@ -69,10 +69,13 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
 
     if (isRegister) {
       const regValues = values as RegisterValues;
+      const nextTarget = getSafeRedirectTarget();
+      const emailRedirectTo = `${window.location.origin}/auth/callback?next=${encodeURIComponent(nextTarget)}`;
       const { data, error } = await supabase.auth.signUp({
         email: regValues.email,
         password: regValues.password,
         options: {
+          emailRedirectTo,
           data: {
             full_name: regValues.fullName,
           },
