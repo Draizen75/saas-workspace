@@ -25,19 +25,19 @@ export function StatCard({
   const card = (
     <Card
       className={cn(
-        "h-full gap-2 py-3.5 sm:gap-3 sm:py-5",
+        "h-full gap-2 p-3.5 sm:gap-3 sm:p-5",
         href &&
           "transition-all duration-150 hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-md",
         !href && className
       )}
     >
-      <CardHeader className="flex flex-row items-start justify-between gap-2 px-3.5 pb-0 sm:items-center sm:px-5">
+      <CardHeader className="flex flex-row items-center justify-between gap-2 pb-1">
         <CardTitle className="min-w-0 text-[10px] leading-tight font-semibold tracking-wide text-muted-foreground uppercase sm:text-[11px] sm:tracking-wider">
           {label}
         </CardTitle>
         <Icon className={`size-4 shrink-0 ${iconClassName}`} />
       </CardHeader>
-      <CardContent className="px-3.5 sm:px-5">
+      <CardContent>
         <div className="text-xl font-semibold tracking-tight tabular-nums sm:text-2xl">
           {value}
         </div>

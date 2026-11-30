@@ -652,7 +652,7 @@ export function ProjectTasksClient({
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-2 shrink-0 pl-5 sm:pl-0">
+                  <div className="flex w-full shrink-0 items-center gap-2 sm:w-auto">
                     <Select
                       value={task.status}
                       disabled={!canUpdateStatus}
