@@ -149,7 +149,7 @@ export default function HomePage() {
         <section className="relative overflow-hidden border-b border-border/60">
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-0 bg-[radial-gradient(var(--border)_1px,transparent_1px)] [background-size:22px_22px] opacity-45"
+            className="pointer-events-none absolute inset-0 bg-[radial-gradient(var(--border)_1px,transparent_1px)] [background-size:22px_22px] opacity-70 dark:opacity-45"
           />
           <div
             aria-hidden="true"

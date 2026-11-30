@@ -788,9 +788,9 @@ export function ProjectTasksClient({
                         aria-label={`Status for ${task.title}`}
                         className={`h-7 w-[104px] text-[11px] sm:h-8 sm:w-36 sm:text-xs ${
                           isDone
-                            ? "border-emerald-500/35 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
+                            ? "border-emerald-600/35 bg-emerald-500/12 text-emerald-800 dark:border-emerald-500/35 dark:bg-emerald-500/10 dark:text-emerald-300"
                             : isInProgress
-                              ? "border-primary/35 bg-primary/10 text-primary"
+                              ? "border-primary/35 bg-accent/70 text-accent-foreground"
                               : ""
                         }`}
                       >
@@ -949,9 +949,9 @@ export function ProjectTasksClient({
                         id="detail-task-status"
                         className={
                           isDone
-                            ? "border-emerald-500/35 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
+                            ? "border-emerald-600/35 bg-emerald-500/12 text-emerald-800 dark:border-emerald-500/35 dark:bg-emerald-500/10 dark:text-emerald-300"
                             : isInProgress
-                              ? "border-primary/35 bg-primary/10 text-primary"
+                              ? "border-primary/35 bg-accent/70 text-accent-foreground"
                               : undefined
                         }
                       >

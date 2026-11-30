@@ -363,7 +363,7 @@ export function InteractiveHeroPreview() {
               <p className="text-[9px] font-semibold tracking-wide text-muted-foreground uppercase">
                 Completed
               </p>
-              <p className="mt-1 text-lg font-semibold text-emerald-600 dark:text-emerald-400 tabular-nums">
+              <p className="mt-1 text-lg font-semibold text-emerald-700 dark:text-emerald-400 tabular-nums">
                 {animatedCompleted}
               </p>
             </div>

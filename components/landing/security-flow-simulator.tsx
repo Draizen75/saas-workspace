@@ -144,7 +144,7 @@ export function SecurityFlowSimulator() {
                 isBlockedHere
                   ? "border-destructive/60 bg-destructive/5 shadow-xs"
                   : isPassedHere
-                  ? "border-emerald-500/40 bg-emerald-500/[0.04] shadow-xs"
+                  ? "border-emerald-600/35 bg-emerald-500/[0.06] shadow-xs dark:border-emerald-500/40 dark:bg-emerald-500/[0.04]"
                   : "border-border/70 bg-muted/20 opacity-65"
               )}
             >
@@ -155,7 +155,7 @@ export function SecurityFlowSimulator() {
                     isBlockedHere
                       ? "bg-destructive/15 text-destructive"
                       : isPassedHere
-                      ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400"
+                      ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-400"
                       : "bg-muted text-muted-foreground"
                   )}
                 >

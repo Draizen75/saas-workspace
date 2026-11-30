@@ -207,7 +207,7 @@ export function ActivityPageClient({
                         )}
                       </p>
                       {completionNote && (
-                        <p className="truncate text-xs text-muted-foreground">
+                        <p className="line-clamp-2 text-xs text-muted-foreground sm:truncate">
                           Note: {completionNote}
                         </p>
                       )}
