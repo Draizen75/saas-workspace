@@ -1,8 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Shield, Trash2, UserPlus, Users, X } from "lucide-react";
+import { MoreVertical, Shield, Trash2, UserPlus, Users, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -61,6 +61,29 @@ export function MembersClient({
   const [email, setEmail] = useState("");
   const [inviteRole, setInviteRole] = useState<OrganizationRole>("member");
   const [removeTarget, setRemoveTarget] = useState<MemberItem | null>(null);
+  const [openMenuId, setOpenMenuId] = useState<string | null>(null);
+  const menuContainerRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!openMenuId) return;
+    function handleOutside(e: MouseEvent) {
+      if (
+        menuContainerRef.current &&
+        !menuContainerRef.current.contains(e.target as Node)
+      ) {
+        setOpenMenuId(null);
+      }
+    }
+    function handleEscape(e: KeyboardEvent) {
+      if (e.key === "Escape") setOpenMenuId(null);
+    }
+    document.addEventListener("mousedown", handleOutside);
+    window.addEventListener("keydown", handleEscape);
+    return () => {
+      document.removeEventListener("mousedown", handleOutside);
+      window.removeEventListener("keydown", handleEscape);
+    };
+  }, [openMenuId]);
 
   const canManage = currentRole === "admin" && tenantStatus === "active";
 
@@ -236,7 +259,7 @@ export function MembersClient({
         <StatCard label="Members" value={memberCount} icon={Users} />
       </div>
 
-      <Card className="gap-0 overflow-hidden p-0">
+      <Card className="gap-0 p-0">
         <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-border/70 px-4 py-3.5 sm:px-5">
           <span className="order-1 text-xs font-semibold tracking-wider text-muted-foreground uppercase">
             Roster ({filteredMembers.length})
@@ -281,7 +304,7 @@ export function MembersClient({
             ))}
           </div>
         </div>
-        <div className="divide-y divide-border/70">
+        <div ref={menuContainerRef} className="divide-y divide-border/70">
           {filteredMembers.length === 0 ? (
             <p className="py-10 text-center text-sm text-muted-foreground">
               No members match your filter.
@@ -291,69 +314,133 @@ export function MembersClient({
               const isPendingSync = member.id.startsWith("optimistic-");
               const displayName =
                 member.fullName || member.email || member.userId;
+              const nextRole: OrganizationRole =
+                member.role === "admin" ? "member" : "admin";
+              const isMenuOpen = openMenuId === member.id;
+
               return (
                 <div
                   key={member.id}
-                  className="flex flex-col justify-between gap-3 px-4 py-3.5 sm:flex-row sm:items-center sm:px-5"
+                  className="flex items-center justify-between gap-2.5 px-4 py-3 sm:px-5 sm:py-3.5"
                 >
-                  <div className="flex min-w-0 items-center gap-3">
+                  <div className="flex min-w-0 flex-1 items-center gap-2.5 sm:gap-3">
                     <div className="flex size-8 shrink-0 items-center justify-center rounded-full bg-secondary text-[11px] font-semibold text-secondary-foreground">
                       {getInitials(displayName)}
                     </div>
-                    <div className="min-w-0">
+                    <div className="min-w-0 flex-1">
                       <p className="truncate text-sm font-medium">
                         {displayName}
                         {member.userId === currentUserId && (
-                          <span className="ml-2 text-xs text-muted-foreground">
+                          <span className="ml-1.5 text-xs text-muted-foreground">
                             (You)
                           </span>
                         )}
                       </p>
-                      <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs text-muted-foreground">
-                        <span className="truncate max-w-full">{member.email}</span>
+                      <p className="truncate text-xs text-muted-foreground">
+                        {member.email}
                         {member.createdAt && (
-                          <span className="shrink-0">
+                          <span className="hidden sm:inline">
+                            {" "}
                             · Joined{" "}
                             {new Date(member.createdAt).toLocaleDateString()}
                           </span>
                         )}
-                      </div>
+                      </p>
                     </div>
                   </div>
 
-                  <div className="flex w-full shrink-0 items-center gap-2 sm:w-auto">
+                  <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
                     {canManage && !isPendingSync ? (
                       <>
-                        <Select
-                          value={member.role}
-                          onValueChange={(val) => {
-                            if (val) {
-                              void handleRoleChange(
-                                member,
-                                val as OrganizationRole
-                              );
+                        {/* Mobile: role pill + 3-dots menu */}
+                        <div className="relative flex items-center gap-1 sm:hidden">
+                          <Badge
+                            variant={
+                              member.role === "admin" ? "default" : "secondary"
                             }
-                          }}
-                        >
-                          <SelectTrigger
-                            aria-label={`Role for ${member.email}`}
-                            className="h-8 flex-1 text-xs sm:w-28 sm:flex-none"
+                            className="text-[10px]"
                           >
-                            <SelectValue />
-                          </SelectTrigger>
-                          <SelectContent>
-                            <SelectItem value="member">member</SelectItem>
-                            <SelectItem value="admin">admin</SelectItem>
-                          </SelectContent>
-                        </Select>
-                        <Button
-                          variant="ghost"
-                          size="icon-sm"
-                          onClick={() => setRemoveTarget(member)}
-                          aria-label={`Remove ${member.email}`}
-                        >
-                          <Trash2 className="size-3.5 text-destructive" />
-                        </Button>
+                            {member.role}
+                          </Badge>
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon-sm"
+                            aria-label={`Actions for ${displayName}`}
+                            aria-expanded={isMenuOpen}
+                            onClick={() =>
+                              setOpenMenuId(isMenuOpen ? null : member.id)
+                            }
+                          >
+                            <MoreVertical className="size-4 text-muted-foreground" />
+                          </Button>
+
+                          {isMenuOpen && (
+                            <div
+                              role="menu"
+                              className="absolute top-full right-0 z-30 mt-1 w-40 rounded-lg border border-border bg-popover p-1 text-popover-foreground shadow-lg"
+                            >
+                              <button
+                                type="button"
+                                role="menuitem"
+                                onClick={() => {
+                                  setOpenMenuId(null);
+                                  void handleRoleChange(member, nextRole);
+                                }}
+                                className="flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-left text-xs font-medium transition-colors hover:bg-muted/70"
+                              >
+                                <Shield className="size-3.5 text-muted-foreground" />
+                                Make {nextRole}
+                              </button>
+                              <button
+                                type="button"
+                                role="menuitem"
+                                onClick={() => {
+                                  setOpenMenuId(null);
+                                  setRemoveTarget(member);
+                                }}
+                                className="flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-left text-xs font-medium text-destructive transition-colors hover:bg-destructive/10"
+                              >
+                                <Trash2 className="size-3.5" />
+                                Remove
+                              </button>
+                            </div>
+                          )}
+                        </div>
+
+                        {/* Desktop / Tablet: inline role select + delete */}
+                        <div className="hidden items-center gap-2 sm:flex">
+                          <Select
+                            value={member.role}
+                            onValueChange={(val) => {
+                              if (val) {
+                                void handleRoleChange(
+                                  member,
+                                  val as OrganizationRole
+                                );
+                              }
+                            }}
+                          >
+                            <SelectTrigger
+                              aria-label={`Role for ${member.email}`}
+                              className="h-8 w-28 text-xs"
+                            >
+                              <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value="member">member</SelectItem>
+                              <SelectItem value="admin">admin</SelectItem>
+                            </SelectContent>
+                          </Select>
+                          <Button
+                            variant="ghost"
+                            size="icon-sm"
+                            onClick={() => setRemoveTarget(member)}
+                            aria-label={`Remove ${member.email}`}
+                          >
+                            <Trash2 className="size-3.5 text-destructive" />
+                          </Button>
+                        </div>
                       </>
                     ) : (
                       <Badge
