@@ -52,12 +52,15 @@ export function InviteAcceptClient({
         body: JSON.stringify({ token: trimmedToken }),
       });
 
-      const payload = await response.json();
+      const payload = await response.json().catch(() => ({}));
 
       if (!response.ok) {
-        setErrorMessage(
-          payload.error ?? "Unable to accept this invitation link.",
-        );
+        const message =
+          typeof payload?.error === "string"
+            ? payload.error
+            : payload?.error?.message ??
+              "Unable to accept this invitation link.";
+        setErrorMessage(message);
         return;
       }
 
