@@ -611,20 +611,26 @@ export function ProjectTasksClient({
           }
         />
       ) : (
-        <Card className="gap-0 p-0">
-          <div ref={menuContainerRef} className="divide-y divide-border/70">
-            {filteredTasks.map((task, index) => {
+        <div ref={menuContainerRef} className="space-y-4">
+          {(() => {
+            const openTasks = filteredTasks.filter((t) => t.status !== "done");
+            const doneTasks = filteredTasks.filter((t) => t.status === "done");
+            const showGroupHeaders = openTasks.length > 0 && doneTasks.length > 0;
+
+            const renderTaskRow = (task: Task, index: number, total: number) => {
               const isPendingSync = task.id.startsWith("optimistic-");
               const canUpdateStatus =
                 tenantStatus === "active" &&
                 !isPendingSync &&
                 (role === "admin" || task.assigned_to === currentUserId);
+              const isDone = task.status === "done";
+              const isInProgress = task.status === "in_progress";
               const isMenuOpen = openMenuId === task.id;
-              const openUpward = index === filteredTasks.length - 1;
+              const openUpward = index === total - 1;
               const statusLabel =
                 task.status === "todo"
                   ? "To Do"
-                  : task.status === "in_progress"
+                  : isInProgress
                     ? "In Progress"
                     : "Done";
 
@@ -638,26 +644,41 @@ export function ProjectTasksClient({
               return (
                 <div
                   key={task.id}
-                  className="flex items-center justify-between gap-2.5 px-4 py-3 transition-colors hover:bg-muted/25 sm:px-5 sm:py-3.5"
+                  className={`flex items-center justify-between gap-2.5 px-4 py-3 transition-colors sm:px-5 sm:py-3.5 ${
+                    isDone
+                      ? "bg-emerald-500/[0.03] hover:bg-emerald-500/[0.06]"
+                      : "hover:bg-muted/25"
+                  }`}
                 >
                   <div className="flex min-w-0 flex-1 items-start gap-2.5 sm:gap-3">
-                    <span
-                      title={`Priority: ${task.priority}`}
-                      className={`mt-1.5 size-2 shrink-0 rounded-full ${priorityDot}`}
-                    />
+                    {isDone ? (
+                      <CheckCircle2 className="mt-0.5 size-3.5 shrink-0 text-emerald-500" />
+                    ) : (
+                      <span
+                        title={`Priority: ${task.priority}`}
+                        className={`mt-1.5 size-2 shrink-0 rounded-full ${priorityDot}`}
+                      />
+                    )}
                     <div className="min-w-0 flex-1 space-y-1">
                       <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
-                        <span className="truncate text-sm font-medium">
+                        <span
+                          className={`truncate text-sm font-medium ${
+                            isDone ? "text-muted-foreground line-through" : ""
+                          }`}
+                        >
                           {task.title}
                         </span>
                         <Badge
                           variant={
-                            task.priority === "high"
-                              ? "destructive"
-                              : task.priority === "medium"
-                                ? "warning"
-                                : "outline"
+                            isDone
+                              ? "outline"
+                              : task.priority === "high"
+                                ? "destructive"
+                                : task.priority === "medium"
+                                  ? "warning"
+                                  : "outline"
                           }
+                          className={isDone ? "opacity-65" : undefined}
                         >
                           {task.priority}
                         </Badge>
@@ -704,7 +725,13 @@ export function ProjectTasksClient({
                     >
                       <SelectTrigger
                         aria-label={`Status for ${task.title}`}
-                        className="h-7 w-[104px] text-[11px] sm:h-8 sm:w-36 sm:text-xs"
+                        className={`h-7 w-[104px] text-[11px] sm:h-8 sm:w-36 sm:text-xs ${
+                          isDone
+                            ? "border-emerald-500/35 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
+                            : isInProgress
+                              ? "border-primary/35 bg-primary/10 text-primary"
+                              : ""
+                        }`}
                       >
                         <SelectValue>{statusLabel}</SelectValue>
                       </SelectTrigger>
@@ -769,9 +796,47 @@ export function ProjectTasksClient({
                   </div>
                 </div>
               );
-            })}
-          </div>
-        </Card>
+            };
+
+            return (
+              <>
+                {openTasks.length > 0 && (
+                  <Card className="gap-0 p-0">
+                    {showGroupHeaders && (
+                      <div className="flex items-center justify-between border-b border-border/70 px-4 py-2.5 sm:px-5">
+                        <span className="flex items-center gap-2 text-xs font-semibold tracking-wider text-muted-foreground uppercase">
+                          <ListTodo className="size-3.5" />
+                          Open Tasks ({openTasks.length})
+                        </span>
+                      </div>
+                    )}
+                    <div className="divide-y divide-border/70">
+                      {openTasks.map((task, idx) =>
+                        renderTaskRow(task, idx, openTasks.length)
+                      )}
+                    </div>
+                  </Card>
+                )}
+
+                {doneTasks.length > 0 && (
+                  <Card className="gap-0 border-emerald-500/25 p-0">
+                    <div className="flex items-center justify-between border-b border-emerald-500/20 bg-emerald-500/[0.05] px-4 py-2.5 sm:px-5">
+                      <span className="flex items-center gap-2 text-xs font-semibold tracking-wider text-emerald-700 uppercase dark:text-emerald-400">
+                        <CheckCircle2 className="size-3.5 text-emerald-500" />
+                        Completed ({doneTasks.length})
+                      </span>
+                    </div>
+                    <div className="divide-y divide-border/70">
+                      {doneTasks.map((task, idx) =>
+                        renderTaskRow(task, idx, doneTasks.length)
+                      )}
+                    </div>
+                  </Card>
+                )}
+              </>
+            );
+          })()}
+        </div>
       )}
 
       <ConfirmDialog
