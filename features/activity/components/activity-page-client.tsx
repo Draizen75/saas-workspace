@@ -12,6 +12,7 @@ import { SearchInput } from "@/components/shared/search-input";
 import { EmptyState } from "@/components/shared/empty-state";
 import { formatRelativeTime } from "@/lib/utils/format";
 import {
+  actionBadgeLabel,
   actionBadgeVariant,
   actionLabel,
 } from "@/features/activity/lib/activity-ui";
@@ -174,35 +175,49 @@ export function ActivityPageClient({
                   ? `/workspace/${tenantId}/projects/${projectId}`
                   : null;
 
+              const completionNote =
+                typeof item.metadata?.completion_note === "string"
+                  ? item.metadata.completion_note
+                  : null;
+
               return (
                 <div
                   key={item.id}
                   className="flex flex-col gap-1.5 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-3 sm:px-5 sm:py-3.5"
                 >
-                  <div className="flex min-w-0 items-center gap-2.5">
-                    <Icon className="size-4 shrink-0 text-muted-foreground" />
-                    <p className="truncate text-sm">
-                      <span className="font-medium">{item.actorName}</span>{" "}
-                      <span className="text-muted-foreground">
-                        {actionLabel(item.action)}
-                      </span>{" "}
-                      {href ? (
-                        <Link
-                          href={href}
-                          className="font-medium hover:underline"
-                        >
-                          {item.entity_title || item.entity_type}
-                        </Link>
-                      ) : (
-                        <span className="font-medium">
-                          {item.entity_title || item.entity_type}
-                        </span>
+                  <div className="flex min-w-0 items-start gap-2.5 sm:items-center">
+                    <Icon className="mt-0.5 size-4 shrink-0 text-muted-foreground sm:mt-0" />
+                    <div className="min-w-0">
+                      <p className="truncate text-sm">
+                        <span className="font-medium">{item.actorName}</span>{" "}
+                        <span className="text-muted-foreground">
+                          {actionLabel(item.action, item.metadata)}
+                        </span>{" "}
+                        {href ? (
+                          <Link
+                            href={href}
+                            className="font-medium hover:underline"
+                          >
+                            {item.entity_title || item.entity_type}
+                          </Link>
+                        ) : (
+                          <span className="font-medium">
+                            {item.entity_title || item.entity_type}
+                          </span>
+                        )}
+                      </p>
+                      {completionNote && (
+                        <p className="truncate text-xs text-muted-foreground">
+                          Note: {completionNote}
+                        </p>
                       )}
-                    </p>
+                    </div>
                   </div>
                   <div className="flex shrink-0 items-center gap-2 pl-6 sm:pl-0">
-                    <Badge variant={actionBadgeVariant(item.action)}>
-                      {item.action.replace("_", " ")}
+                    <Badge
+                      variant={actionBadgeVariant(item.action, item.metadata)}
+                    >
+                      {actionBadgeLabel(item.action, item.metadata)}
                     </Badge>
                     <span className="text-[11px] text-muted-foreground tabular-nums">
                       {formatRelativeTime(item.created_at)}

@@ -164,7 +164,9 @@ export async function PATCH(
         action: statusChanged ? "status_changed" : "updated",
         metadata: {
           project_id: projectId,
-          ...(statusChanged ? { status: data.status } : {}),
+          ...(statusChanged
+            ? { previous_status: existing.status, status: data.status }
+            : {}),
           ...(data.status === "done" && data.completion_note
             ? { completion_note: data.completion_note }
             : {}),
