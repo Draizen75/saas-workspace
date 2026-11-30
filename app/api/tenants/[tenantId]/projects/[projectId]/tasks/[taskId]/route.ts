@@ -8,6 +8,7 @@ import {
   ForbiddenError,
   handleApiError,
   NotFoundError,
+  ValidationError,
 } from "@/lib/errors/app-error";
 import {
   parseJsonBody,
@@ -99,6 +100,22 @@ export async function PATCH(
       if (hasAdminOnlyFields) {
         throw new ForbiddenError(
           "Only organization administrators can modify task metadata or assignment"
+        );
+      }
+    }
+
+    if (body.assigned_to) {
+      const { data: assigneeMember, error: assigneeErr } = await supabase
+        .from("memberships")
+        .select("id")
+        .eq("tenant_id", tenantId)
+        .eq("user_id", body.assigned_to)
+        .maybeSingle();
+
+      if (assigneeErr) throw assigneeErr;
+      if (!assigneeMember) {
+        throw new ValidationError(
+          "Assignee must be a member of this organization"
         );
       }
     }

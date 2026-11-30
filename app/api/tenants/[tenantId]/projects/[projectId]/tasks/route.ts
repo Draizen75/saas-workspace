@@ -3,7 +3,11 @@ import {
   requireActiveTenantAdmin,
   requireTenantMember,
 } from "@/lib/authorization/rbac";
-import { handleApiError, NotFoundError } from "@/lib/errors/app-error";
+import {
+  handleApiError,
+  NotFoundError,
+  ValidationError,
+} from "@/lib/errors/app-error";
 import {
   createTaskSchema,
   parseJsonBody,
@@ -75,6 +79,22 @@ export async function POST(
 
     if (projectErr) throw projectErr;
     if (!project) throw new NotFoundError("Project not found");
+
+    if (body.assigned_to) {
+      const { data: assigneeMember, error: assigneeErr } = await supabase
+        .from("memberships")
+        .select("id")
+        .eq("tenant_id", tenantId)
+        .eq("user_id", body.assigned_to)
+        .maybeSingle();
+
+      if (assigneeErr) throw assigneeErr;
+      if (!assigneeMember) {
+        throw new ValidationError(
+          "Assignee must be a member of this organization"
+        );
+      }
+    }
 
     const { data, error } = await supabase
       .from("tasks")
