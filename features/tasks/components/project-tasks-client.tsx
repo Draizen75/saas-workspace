@@ -36,6 +36,7 @@ import { StatCard } from "@/components/shared/stat-card";
 import { SearchInput } from "@/components/shared/search-input";
 import { EmptyState } from "@/components/shared/empty-state";
 import { useToast } from "@/components/shared/toast-provider";
+import { cn } from "@/lib/utils";
 import type {
   OrganizationRole,
   Project,
@@ -696,105 +697,22 @@ export function ProjectTasksClient({
                   </div>
 
                   <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
-                    {/* Mobile: compact status badge + 3-dots action menu */}
-                    <div className="relative flex items-center gap-1 sm:hidden">
-                      <Badge
-                        variant={
-                          task.status === "done"
-                            ? "success"
-                            : task.status === "in_progress"
-                              ? "default"
-                              : "secondary"
-                        }
-                        className="text-[10px]"
-                      >
-                        {statusLabel}
-                      </Badge>
+                    {/* Mobile status pill */}
+                    <Badge
+                      variant={
+                        task.status === "done"
+                          ? "success"
+                          : task.status === "in_progress"
+                            ? "default"
+                            : "secondary"
+                      }
+                      className="text-[10px] sm:hidden"
+                    >
+                      {statusLabel}
+                    </Badge>
 
-                      {hasMobileActions && (
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="icon-sm"
-                          aria-label={`Actions for ${task.title}`}
-                          aria-expanded={isMenuOpen}
-                          onClick={() =>
-                            setOpenMenuId(isMenuOpen ? null : task.id)
-                          }
-                        >
-                          <MoreVertical className="size-4 text-muted-foreground" />
-                        </Button>
-                      )}
-
-                      {isMenuOpen && (
-                        <div
-                          role="menu"
-                          className={`absolute right-0 z-30 w-44 rounded-lg border border-border bg-popover p-1 text-popover-foreground shadow-lg ${
-                            openUpward ? "bottom-full mb-1" : "top-full mt-1"
-                          }`}
-                        >
-                          {canUpdateStatus &&
-                            (
-                              [
-                                { value: "todo", label: "Set To Do" },
-                                { value: "in_progress", label: "Set In Progress" },
-                                { value: "done", label: "Set Done" },
-                              ] as const
-                            )
-                              .filter((opt) => opt.value !== task.status)
-                              .map((opt) => (
-                                <button
-                                  key={opt.value}
-                                  type="button"
-                                  role="menuitem"
-                                  onClick={() => {
-                                    setOpenMenuId(null);
-                                    void handleStatusChange(task, opt.value);
-                                  }}
-                                  className="flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-left text-xs font-medium transition-colors hover:bg-muted/70"
-                                >
-                                  <CheckCircle2 className="size-3.5 text-muted-foreground" />
-                                  {opt.label}
-                                </button>
-                              ))}
-
-                          {isAdmin && !isPendingSync && (
-                            <>
-                              {canUpdateStatus && (
-                                <div className="my-1 border-t border-border/70" />
-                              )}
-                              <button
-                                type="button"
-                                role="menuitem"
-                                onClick={() => {
-                                  setOpenMenuId(null);
-                                  openEditModal(task);
-                                }}
-                                className="flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-left text-xs font-medium transition-colors hover:bg-muted/70"
-                              >
-                                <Pencil className="size-3.5 text-muted-foreground" />
-                                Edit task
-                              </button>
-                              <button
-                                type="button"
-                                role="menuitem"
-                                onClick={() => {
-                                  setOpenMenuId(null);
-                                  setDeleteTarget(task);
-                                }}
-                                className="flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-left text-xs font-medium text-destructive transition-colors hover:bg-destructive/10"
-                              >
-                                <Trash2 className="size-3.5" />
-                                Delete
-                              </button>
-                            </>
-                          )}
-                        </div>
-                      )}
-                    </div>
-
-                    {/* Tablet / Desktop: inline status select + edit/delete */}
-                    <div className="hidden items-center gap-2 sm:flex">
+                    {/* Tablet / Desktop inline status select */}
+                    <div className="hidden sm:block">
                       <Select
                         value={task.status}
                         disabled={!canUpdateStatus}
@@ -814,28 +732,99 @@ export function ProjectTasksClient({
                           <SelectItem value="done">Done</SelectItem>
                         </SelectContent>
                       </Select>
-
-                      {isAdmin && !isPendingSync && (
-                        <>
-                          <Button
-                            variant="ghost"
-                            size="icon-sm"
-                            onClick={() => openEditModal(task)}
-                            aria-label={`Edit ${task.title}`}
-                          >
-                            <Pencil className="size-3.5 text-muted-foreground" />
-                          </Button>
-                          <Button
-                            variant="ghost"
-                            size="icon-sm"
-                            onClick={() => setDeleteTarget(task)}
-                            aria-label={`Delete ${task.title}`}
-                          >
-                            <Trash2 className="size-3.5 text-destructive" />
-                          </Button>
-                        </>
-                      )}
                     </div>
+
+                    {/* Shared 3-dots action menu (mobile: status + edit/delete, desktop: edit/delete) */}
+                    {hasMobileActions && (
+                      <div
+                        className={cn(
+                          "relative",
+                          !(isAdmin && !isPendingSync) && "sm:hidden"
+                        )}
+                      >
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon-sm"
+                          aria-label={`Actions for ${task.title}`}
+                          aria-expanded={isMenuOpen}
+                          onClick={() =>
+                            setOpenMenuId(isMenuOpen ? null : task.id)
+                          }
+                        >
+                          <MoreVertical className="size-4 text-muted-foreground" />
+                        </Button>
+
+                        {isMenuOpen && (
+                          <div
+                            role="menu"
+                            className={`absolute right-0 z-30 w-44 rounded-lg border border-border bg-popover p-1 text-popover-foreground shadow-lg ${
+                              openUpward ? "bottom-full mb-1" : "top-full mt-1"
+                            }`}
+                          >
+                            {canUpdateStatus && (
+                              <div className="sm:hidden">
+                                {(
+                                  [
+                                    { value: "todo", label: "Set To Do" },
+                                    { value: "in_progress", label: "Set In Progress" },
+                                    { value: "done", label: "Set Done" },
+                                  ] as const
+                                )
+                                  .filter((opt) => opt.value !== task.status)
+                                  .map((opt) => (
+                                    <button
+                                      key={opt.value}
+                                      type="button"
+                                      role="menuitem"
+                                      onClick={() => {
+                                        setOpenMenuId(null);
+                                        void handleStatusChange(task, opt.value);
+                                      }}
+                                      className="flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-left text-xs font-medium transition-colors hover:bg-muted/70"
+                                    >
+                                      <CheckCircle2 className="size-3.5 text-muted-foreground" />
+                                      {opt.label}
+                                    </button>
+                                  ))}
+                                {isAdmin && !isPendingSync && (
+                                  <div className="my-1 border-t border-border/70" />
+                                )}
+                              </div>
+                            )}
+
+                            {isAdmin && !isPendingSync && (
+                              <>
+                                <button
+                                  type="button"
+                                  role="menuitem"
+                                  onClick={() => {
+                                    setOpenMenuId(null);
+                                    openEditModal(task);
+                                  }}
+                                  className="flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-left text-xs font-medium transition-colors hover:bg-muted/70"
+                                >
+                                  <Pencil className="size-3.5 text-muted-foreground" />
+                                  Edit task
+                                </button>
+                                <button
+                                  type="button"
+                                  role="menuitem"
+                                  onClick={() => {
+                                    setOpenMenuId(null);
+                                    setDeleteTarget(task);
+                                  }}
+                                  className="flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-left text-xs font-medium text-destructive transition-colors hover:bg-destructive/10"
+                                >
+                                  <Trash2 className="size-3.5" />
+                                  Delete
+                                </button>
+                              </>
+                            )}
+                          </div>
+                        )}
+                      </div>
+                    )}
                   </div>
                 </div>
               );
