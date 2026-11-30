@@ -32,7 +32,8 @@ export function Marquee({
         className={cn(
           "flex w-max shrink-0 items-center gap-3 pr-3",
           reverse ? "animate-marquee-reverse" : "animate-marquee",
-          pauseOnHover && "group-hover:[animation-play-state:paused]"
+          pauseOnHover &&
+            "[@media(hover:hover)]:group-hover:[animation-play-state:paused]"
         )}
       >
         <div className="flex shrink-0 items-center gap-3">{children}</div>

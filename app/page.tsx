@@ -229,18 +229,18 @@ export default function HomePage() {
         {/* Architecture & Capabilities Marquee */}
         <section
           aria-label="Platform capabilities"
-          className="border-b border-border/60 bg-muted/20 py-4"
+          className="border-b border-border/60 bg-muted/20 py-3.5 sm:py-4"
         >
-          <div className="mx-auto max-w-6xl px-4 sm:px-6">
-            <Marquee durationSeconds={30}>
+          <div className="mx-auto max-w-6xl sm:px-6">
+            <Marquee durationSeconds={28}>
               {marqueeItems.map((item) => {
                 const Icon = item.icon;
                 return (
                   <div
                     key={item.label}
-                    className="inline-flex items-center gap-2 rounded-full border border-border/80 bg-background/95 px-3.5 py-1.5 text-xs font-medium text-foreground shadow-xs transition-colors hover:border-primary/40"
+                    className="inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-full border border-border/80 bg-background/95 px-3 py-1 text-[11px] font-medium text-foreground shadow-xs transition-colors hover:border-primary/40 sm:px-3.5 sm:py-1.5 sm:text-xs"
                   >
-                    <Icon className="size-3.5 text-primary" />
+                    <Icon className="size-3.5 shrink-0 text-primary" />
                     <span>{item.label}</span>
                   </div>
                 );
