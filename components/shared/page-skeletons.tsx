@@ -244,9 +244,11 @@ export function ProfileSkeleton() {
 export function ListContentSkeleton({
   cards = 4,
   rows = 4,
+  headerInCard = false,
 }: {
   cards?: number;
   rows?: number;
+  headerInCard?: boolean;
 }) {
   return (
     <div className="space-y-6">
@@ -267,17 +269,29 @@ export function ListContentSkeleton({
           </div>
         ))}
       </div>
-      <div className="rounded-xl border border-border/80 bg-card">
-        <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-border/70 px-4 py-3.5 sm:px-5">
-          <Skeleton className="order-1 h-3.5 w-24" />
-          <Skeleton className="order-2 h-8 w-28 rounded-lg lg:order-3" />
-          <div className="order-3 flex w-full flex-wrap items-center gap-2 lg:order-2 lg:ml-auto lg:w-auto">
-            <Skeleton className="h-8 w-full rounded-lg sm:w-52" />
+      {!headerInCard && (
+        <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+          <Skeleton className="h-9 w-full sm:w-64 rounded-lg" />
+          <div className="flex gap-1.5">
             <Skeleton className="h-6 w-12 rounded-md" />
             <Skeleton className="h-6 w-16 rounded-md" />
             <Skeleton className="h-6 w-16 rounded-md" />
           </div>
         </div>
+      )}
+      <div className="rounded-xl border border-border/80 bg-card">
+        {headerInCard && (
+          <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-border/70 px-4 py-3.5 sm:px-5">
+            <Skeleton className="order-1 h-3.5 w-24" />
+            <Skeleton className="order-2 h-8 w-28 rounded-lg lg:order-3" />
+            <div className="order-3 flex w-full flex-wrap items-center gap-2 lg:order-2 lg:ml-auto lg:w-auto">
+              <Skeleton className="h-8 w-full rounded-lg sm:w-52" />
+              <Skeleton className="h-6 w-12 rounded-md" />
+              <Skeleton className="h-6 w-16 rounded-md" />
+              <Skeleton className="h-6 w-16 rounded-md" />
+            </div>
+          </div>
+        )}
         <div className="divide-y divide-border/70">
           {Array.from({ length: rows }).map((_, i) => (
             <div

@@ -107,6 +107,7 @@ export function ActivityPageClient({
           label="Total Events"
           value={activities.length}
           icon={Activity}
+          className="col-span-2 sm:col-span-1"
         />
         <StatCard
           label="Project Events"

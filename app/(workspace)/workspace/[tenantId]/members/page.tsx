@@ -67,7 +67,7 @@ export default function MembersPage({
           Manage organization membership and per-workspace roles.
         </p>
       </div>
-      <Suspense fallback={<ListContentSkeleton cards={3} rows={4} />}>
+      <Suspense fallback={<ListContentSkeleton cards={3} rows={4} headerInCard />}>
         <MembersLoader params={params} />
       </Suspense>
     </div>

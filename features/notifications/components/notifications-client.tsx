@@ -140,6 +140,7 @@ export function NotificationsClient({
           label="Total"
           value={notifications.length}
           icon={Bell}
+          className="col-span-2 sm:col-span-1"
         />
         <StatCard
           label="Unread"
