@@ -237,11 +237,31 @@ export function MembersClient({
       </div>
 
       <Card className="gap-0 overflow-hidden p-0">
-        <div className="flex flex-col justify-between gap-3 border-b border-border/70 px-4 py-3.5 sm:flex-row sm:items-center sm:px-5">
-          <span className="text-xs font-semibold tracking-wider text-muted-foreground uppercase">
+        <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-border/70 px-4 py-3.5 sm:px-5">
+          <span className="order-1 text-xs font-semibold tracking-wider text-muted-foreground uppercase">
             Roster ({filteredMembers.length})
           </span>
-          <div className="flex flex-wrap items-center gap-2">
+          {canManage && (
+            <Button
+              size="sm"
+              variant={showInvite ? "outline" : "default"}
+              className="order-2 gap-1.5 lg:order-3"
+              onClick={() => setShowInvite((v) => !v)}
+            >
+              {showInvite ? (
+                <>
+                  <X className="size-3.5" />
+                  Cancel
+                </>
+              ) : (
+                <>
+                  <UserPlus className="size-3.5" />
+                  Add Member
+                </>
+              )}
+            </Button>
+          )}
+          <div className="order-3 flex w-full flex-wrap items-center gap-2 lg:order-2 lg:ml-auto lg:w-auto">
             <SearchInput
               value={query}
               onChange={setQuery}
@@ -259,26 +279,6 @@ export function MembersClient({
                 {r === "all" ? "All" : r === "admin" ? "Admins" : "Members"}
               </Button>
             ))}
-            {canManage && (
-              <Button
-                size="sm"
-                variant={showInvite ? "outline" : "default"}
-                className="w-full gap-1.5 sm:ml-1 sm:w-auto"
-                onClick={() => setShowInvite((v) => !v)}
-              >
-                {showInvite ? (
-                  <>
-                    <X className="size-3.5" />
-                    Cancel
-                  </>
-                ) : (
-                  <>
-                    <UserPlus className="size-3.5" />
-                    Add Member
-                  </>
-                )}
-              </Button>
-            )}
           </div>
         </div>
         <div className="divide-y divide-border/70">
