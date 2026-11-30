@@ -359,11 +359,12 @@ export function ProjectsClient({
   return (
     <div className="space-y-6">
       {projects.length > 0 && (
-        <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-col justify-between gap-3 sm:flex-row sm:flex-wrap sm:items-center">
           <SearchInput
             value={query}
             onChange={setQuery}
             placeholder="Filter projects..."
+            className="w-full sm:w-64"
           />
           <div className="flex flex-wrap items-center gap-1.5">
             {(["all", "active", "archived"] as const).map((status) => (
@@ -385,7 +386,7 @@ export function ProjectsClient({
               <Button
                 size="sm"
                 variant={showCreate ? "outline" : "default"}
-                className="ml-1 gap-1.5"
+                className="mt-1 w-full gap-1.5 sm:mt-0 sm:ml-1 sm:w-auto"
                 onClick={() => setShowCreate((v) => !v)}
               >
                 {showCreate ? (
@@ -410,7 +411,7 @@ export function ProjectsClient({
           <Button
             size="sm"
             variant={showCreate ? "outline" : "default"}
-            className="gap-1.5"
+            className="w-full gap-1.5 sm:w-auto"
             onClick={() => setShowCreate((v) => !v)}
           >
             {showCreate ? (

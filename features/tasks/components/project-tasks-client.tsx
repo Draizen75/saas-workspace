@@ -470,7 +470,7 @@ export function ProjectTasksClient({
             <Button
               size="sm"
               variant={showCreate ? "outline" : "default"}
-              className="gap-1.5 self-start sm:self-auto"
+              className="w-full gap-1.5 sm:w-auto"
               onClick={() => setShowCreate((v) => !v)}
             >
               {showCreate ? (
@@ -547,7 +547,7 @@ export function ProjectTasksClient({
             >
               <SelectTrigger
                 aria-label="Filter by priority"
-                className="h-8 w-32 text-xs"
+                className="h-8 w-full text-xs sm:w-36"
               >
                 <SelectValue>
                   {priorityFilter === "all"
@@ -662,7 +662,7 @@ export function ProjectTasksClient({
                     >
                       <SelectTrigger
                         aria-label={`Status for ${task.title}`}
-                        className="h-8 w-36 text-xs"
+                        className="h-8 flex-1 text-xs sm:w-36 sm:flex-none"
                       >
                         <SelectValue>
                           {task.status === "todo"

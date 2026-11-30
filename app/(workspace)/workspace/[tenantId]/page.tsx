@@ -149,15 +149,15 @@ async function DashboardContent({
             <span className="font-medium text-foreground">{tenant.name}</span>
             <Badge variant="default">{role}</Badge>
           </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <Link href={`/workspace/${tenantId}/projects`}>
-              <Button size="sm" variant="outline" className="gap-1.5">
+          <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:flex-wrap sm:items-center">
+            <Link href={`/workspace/${tenantId}/projects`} className="w-full sm:w-auto">
+              <Button size="sm" variant="outline" className="w-full gap-1.5 sm:w-auto">
                 <FolderKanban className="size-3.5" />
                 Manage Projects
               </Button>
             </Link>
-            <Link href={`/workspace/${tenantId}/members`}>
-              <Button size="sm" className="gap-1.5">
+            <Link href={`/workspace/${tenantId}/members`} className="w-full sm:w-auto">
+              <Button size="sm" className="w-full gap-1.5 sm:w-auto">
                 <UserPlus className="size-3.5" />
                 Invite Member
               </Button>

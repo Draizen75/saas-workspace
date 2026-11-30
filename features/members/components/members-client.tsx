@@ -221,7 +221,12 @@ export function MembersClient({
     <div className="space-y-6">
 
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4">
-        <StatCard label="Total Members" value={members.length} icon={Users} />
+        <StatCard
+          label="Total Members"
+          value={members.length}
+          icon={Users}
+          className="col-span-2 sm:col-span-1"
+        />
         <StatCard
           label="Admins"
           value={adminCount}
@@ -232,7 +237,7 @@ export function MembersClient({
       </div>
 
       <Card className="gap-0 overflow-hidden p-0">
-        <div className="flex flex-col justify-between gap-3 border-b border-border/70 px-5 py-3.5 sm:flex-row sm:items-center">
+        <div className="flex flex-col justify-between gap-3 border-b border-border/70 px-4 py-3.5 sm:flex-row sm:items-center sm:px-5">
           <span className="text-xs font-semibold tracking-wider text-muted-foreground uppercase">
             Roster ({filteredMembers.length})
           </span>
@@ -258,7 +263,7 @@ export function MembersClient({
               <Button
                 size="sm"
                 variant={showInvite ? "outline" : "default"}
-                className="ml-1 gap-1.5"
+                className="w-full gap-1.5 sm:ml-1 sm:w-auto"
                 onClick={() => setShowInvite((v) => !v)}
               >
                 {showInvite ? (
@@ -289,7 +294,7 @@ export function MembersClient({
               return (
                 <div
                   key={member.id}
-                  className="flex flex-col justify-between gap-3 px-5 py-3.5 sm:flex-row sm:items-center"
+                  className="flex flex-col justify-between gap-3 px-4 py-3.5 sm:flex-row sm:items-center sm:px-5"
                 >
                   <div className="flex min-w-0 items-center gap-3">
                     <div className="flex size-8 shrink-0 items-center justify-center rounded-full bg-secondary text-[11px] font-semibold text-secondary-foreground">
@@ -304,13 +309,15 @@ export function MembersClient({
                           </span>
                         )}
                       </p>
-                      <p className="truncate text-xs text-muted-foreground">
-                        {member.email}
-                        {member.createdAt &&
-                          ` · Joined ${new Date(
-                            member.createdAt
-                          ).toLocaleDateString()}`}
-                      </p>
+                      <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs text-muted-foreground">
+                        <span className="truncate max-w-full">{member.email}</span>
+                        {member.createdAt && (
+                          <span className="shrink-0">
+                            · Joined{" "}
+                            {new Date(member.createdAt).toLocaleDateString()}
+                          </span>
+                        )}
+                      </div>
                     </div>
                   </div>
 
@@ -330,7 +337,7 @@ export function MembersClient({
                         >
                           <SelectTrigger
                             aria-label={`Role for ${member.email}`}
-                            className="h-8 w-28 text-xs"
+                            className="h-8 flex-1 text-xs sm:w-28 sm:flex-none"
                           >
                             <SelectValue />
                           </SelectTrigger>
