@@ -1,5 +1,7 @@
 "use client";
 
+import { Check, Clock, Copy, Link2 } from "lucide-react";
+
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { MoreVertical, Shield, Trash2, UserPlus, Users, X } from "lucide-react";
@@ -39,28 +41,47 @@ function getInitials(label: string): string {
   return label.slice(0, 2).toUpperCase();
 }
 
+export interface PendingInvitationItem {
+  id: string;
+  email: string;
+  role_name: OrganizationRole;
+  expires_at: string;
+  created_at: string;
+}
+
 export function MembersClient({
   tenantId,
   tenantStatus,
   currentUserId,
   currentRole,
   initialMembers,
+  initialInvitations = [],
 }: {
   tenantId: string;
   tenantStatus: TenantStatus;
   currentUserId: string;
   currentRole: OrganizationRole;
   initialMembers: MemberItem[];
+  initialInvitations?: PendingInvitationItem[];
 }) {
   const router = useRouter();
   const { toast } = useToast();
   const [members, setMembers] = useState<MemberItem[]>(initialMembers);
+  const [invitations, setInvitations] =
+    useState<PendingInvitationItem[]>(initialInvitations);
   const [query, setQuery] = useState("");
   const [roleFilter, setRoleFilter] = useState<"all" | OrganizationRole>("all");
   const [showInvite, setShowInvite] = useState(false);
   const [email, setEmail] = useState("");
   const [inviteRole, setInviteRole] = useState<OrganizationRole>("member");
+  const [creatingInviteLink, setCreatingInviteLink] = useState(false);
+  const [generatedInviteUrl, setGeneratedInviteUrl] = useState<string | null>(
+    null,
+  );
+  const [copiedInvite, setCopiedInvite] = useState(false);
   const [removeTarget, setRemoveTarget] = useState<MemberItem | null>(null);
+  const [revokeTarget, setRevokeTarget] =
+    useState<PendingInvitationItem | null>(null);
   const [openMenuId, setOpenMenuId] = useState<string | null>(null);
   const menuContainerRef = useRef<HTMLDivElement>(null);
 
@@ -101,6 +122,98 @@ export function MembersClient({
     );
   });
 
+  async function handleCreateInviteLink(
+    targetEmail: string,
+    targetRole: OrganizationRole,
+  ) {
+    const cleanEmail = targetEmail.trim().toLowerCase();
+    if (!cleanEmail) return;
+
+    setCreatingInviteLink(true);
+    setCopiedInvite(false);
+    try {
+      const res = await fetch(`/api/tenants/${tenantId}/invitations`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: cleanEmail, role: targetRole }),
+      });
+
+      const payload = await res.json();
+      if (!res.ok) {
+        const msg =
+          typeof payload?.error === "string"
+            ? payload.error
+            : payload?.error?.message ?? "Failed to create invitation link";
+        toast.error("Could not create invite link", msg);
+        return;
+      }
+
+      const { invitation, inviteUrl } = payload.data as {
+        invitation: PendingInvitationItem;
+        inviteUrl: string;
+      };
+
+      setGeneratedInviteUrl(inviteUrl);
+      setInvitations((prev) => [
+        invitation,
+        ...prev.filter(
+          (item) => item.email.toLowerCase() !== invitation.email.toLowerCase(),
+        ),
+      ]);
+      toast.success(
+        "Invite link ready",
+        `Share the signed link with ${cleanEmail}.`,
+      );
+      router.refresh();
+    } catch {
+      toast.error("Network error", "Failed to create invitation link.");
+    } finally {
+      setCreatingInviteLink(false);
+    }
+  }
+
+  async function handleCopyInviteUrl() {
+    if (!generatedInviteUrl) return;
+    try {
+      await navigator.clipboard.writeText(generatedInviteUrl);
+      setCopiedInvite(true);
+      toast.success("Copied", "Invitation link copied to clipboard.");
+    } catch {
+      toast.error("Copy failed", "Select and copy the invitation link manually.");
+    }
+  }
+
+  async function handleRevokeInvitation() {
+    if (!revokeTarget) return;
+    const target = revokeTarget;
+    const previous = invitations;
+    setRevokeTarget(null);
+    setInvitations((prev) => prev.filter((item) => item.id !== target.id));
+
+    try {
+      const res = await fetch(
+        `/api/tenants/${tenantId}/invitations/${target.id}`,
+        { method: "DELETE" },
+      );
+      if (!res.ok) {
+        setInvitations(previous);
+        const payload = await res.json().catch(() => ({}));
+        toast.error(
+          "Could not revoke invitation",
+          typeof payload?.error === "string"
+            ? payload.error
+            : payload?.error?.message ?? "Request failed",
+        );
+        return;
+      }
+      toast.success("Invitation revoked", `Revoked invite for ${target.email}.`);
+      router.refresh();
+    } catch {
+      setInvitations(previous);
+      toast.error("Network error", "Failed to revoke invitation.");
+    }
+  }
+
   async function handleInvite(e: React.FormEvent) {
     e.preventDefault();
     const draftEmail = email.trim();
@@ -108,9 +221,9 @@ export function MembersClient({
     if (!draftEmail) return;
     const tempId = `optimistic-${crypto.randomUUID()}`;
 
+    setGeneratedInviteUrl(null);
     setEmail("");
     setShowInvite(false);
-    toast.success("Member added", `${draftEmail} (${draftRole})`);
     setMembers((prev) => [
       ...prev,
       {
@@ -132,13 +245,21 @@ export function MembersClient({
 
       const payload = await res.json();
       if (!res.ok) {
-        const msg = payload?.error?.message ?? "Failed to add member";
         setMembers((prev) => prev.filter((m) => m.id !== tempId));
         setEmail(draftEmail);
         setShowInvite(true);
+
+        if (res.status === 404) {
+          await handleCreateInviteLink(draftEmail, draftRole);
+          return;
+        }
+
+        const msg = payload?.error?.message ?? "Failed to add member";
         toast.error("Could not add member", msg);
         return;
       }
+
+      toast.success("Member added", `${draftEmail} (${draftRole})`);
 
       const listRes = await fetch(`/api/tenants/${tenantId}/members`);
       if (listRes.ok) {
@@ -462,6 +583,77 @@ export function MembersClient({
         </div>
       </Card>
 
+      {currentRole === "admin" && invitations.length > 0 && (
+        <Card className="overflow-hidden">
+          <div className="flex items-center justify-between border-b border-border/60 px-5 py-3.5">
+            <div className="flex items-center gap-2">
+              <Link2 className="size-4 text-muted-foreground" />
+              <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                Pending Invitations ({invitations.length})
+              </span>
+            </div>
+          </div>
+          <div className="divide-y divide-border/60">
+            {invitations.map((invite) => (
+              <div
+                key={invite.id}
+                className="flex flex-col gap-3 px-5 py-3.5 sm:flex-row sm:items-center sm:justify-between"
+              >
+                <div className="min-w-0 space-y-0.5">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="truncate text-sm font-medium text-foreground">
+                      {invite.email}
+                    </span>
+                    <Badge
+                      variant={
+                        invite.role_name === "admin" ? "default" : "secondary"
+                      }
+                    >
+                      {invite.role_name}
+                    </Badge>
+                  </div>
+                  <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                    <Clock className="size-3 shrink-0" />
+                    <span>
+                      Expires {new Date(invite.expires_at).toLocaleDateString()}
+                    </span>
+                  </p>
+                </div>
+
+                {canManage && (
+                  <div className="flex items-center gap-2 self-end sm:self-auto">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() =>
+                        void handleCreateInviteLink(
+                          invite.email,
+                          invite.role_name,
+                        )
+                      }
+                      disabled={creatingInviteLink}
+                    >
+                      <Link2 className="mr-1.5 size-3.5" />
+                      New link
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon-sm"
+                      onClick={() => setRevokeTarget(invite)}
+                      aria-label={`Revoke invite for ${invite.email}`}
+                    >
+                      <Trash2 className="size-3.5 text-destructive" />
+                    </Button>
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+        </Card>
+      )}
+
       <ConfirmDialog
         open={Boolean(removeTarget)}
         title="Remove member"
@@ -471,20 +663,35 @@ export function MembersClient({
         onCancel={() => setRemoveTarget(null)}
       />
 
+      <ConfirmDialog
+        open={Boolean(revokeTarget)}
+        title="Revoke invitation"
+        description={`Revoke the pending invite link for ${revokeTarget?.email || "this email"}?`}
+        confirmLabel="Revoke"
+        onConfirm={handleRevokeInvitation}
+        onCancel={() => setRevokeTarget(null)}
+      />
+
       <ModalDialog
         open={canManage && showInvite}
-        title="Add Registered Member"
-        onClose={() => setShowInvite(false)}
+        title="Invite or Add Member"
+        onClose={() => {
+          setShowInvite(false);
+          setGeneratedInviteUrl(null);
+        }}
       >
         <form onSubmit={handleInvite} className="space-y-4">
           <div className="space-y-1.5">
-            <Label htmlFor="invite-email">Registered user email</Label>
+            <Label htmlFor="invite-email">Email address</Label>
             <Input
               id="invite-email"
               type="email"
               placeholder="teammate@company.com"
               value={email}
-              onChange={(e) => setEmail(e.target.value)}
+              onChange={(e) => {
+                setEmail(e.target.value);
+                setGeneratedInviteUrl(null);
+              }}
               required
               autoFocus
             />
@@ -508,15 +715,69 @@ export function MembersClient({
               </SelectContent>
             </Select>
           </div>
-          <div className="flex justify-end gap-2">
+
+          {generatedInviteUrl && (
+            <div className="space-y-2 rounded-lg border border-border bg-muted/40 p-3">
+              <p className="text-xs font-medium text-foreground">
+                Signed invite link (expires in 7 days)
+              </p>
+              <div className="flex items-center gap-2">
+                <Input
+                  readOnly
+                  value={generatedInviteUrl}
+                  aria-label="Generated invitation link"
+                  className="h-8 text-xs font-mono"
+                />
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={handleCopyInviteUrl}
+                  className="shrink-0"
+                >
+                  {copiedInvite ? (
+                    <>
+                      <Check className="mr-1.5 size-3.5 text-emerald-500" />
+                      Copied
+                    </>
+                  ) : (
+                    <>
+                      <Copy className="mr-1.5 size-3.5" />
+                      Copy
+                    </>
+                  )}
+                </Button>
+              </div>
+              <p className="text-[11px] text-muted-foreground">
+                If they don&apos;t have an account yet, opening this link lets
+                them register and automatically join this workspace.
+              </p>
+            </div>
+          )}
+
+          <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
             <Button
               type="button"
               variant="outline"
-              onClick={() => setShowInvite(false)}
+              onClick={() => {
+                setShowInvite(false);
+                setGeneratedInviteUrl(null);
+              }}
             >
-              Cancel
+              Close
             </Button>
-            <Button type="submit">Add to Workspace</Button>
+            <Button
+              type="button"
+              variant="secondary"
+              disabled={!email.trim() || creatingInviteLink}
+              onClick={() => void handleCreateInviteLink(email, inviteRole)}
+            >
+              <Link2 className="mr-1.5 size-3.5" />
+              {creatingInviteLink ? "Generating..." : "Generate Invite Link"}
+            </Button>
+            <Button type="submit" disabled={creatingInviteLink}>
+              Add to Workspace
+            </Button>
           </div>
         </form>
       </ModalDialog>

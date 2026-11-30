@@ -164,6 +164,16 @@ export const platformSetSuperAdminSchema = z.object({
   isSuperAdmin: z.boolean(),
 });
 
+export const createInvitationSchema = addMemberSchema;
+
+export const acceptInvitationSchema = z.object({
+  token: z
+    .string()
+    .trim()
+    .min(16, "Invalid invitation token")
+    .max(256, "Invalid invitation token"),
+});
+
 /**
  * Safely parses a JSON request body and validates it against a Zod schema.
  * Throws ValidationError (400) if JSON is malformed or schema validation fails.

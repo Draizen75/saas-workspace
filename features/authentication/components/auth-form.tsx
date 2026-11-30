@@ -28,6 +28,17 @@ const registerSchema = loginSchema.extend({
   fullName: z.string().trim().min(2, "Full name must be at least 2 characters"),
 });
 
+function getSafeRedirectTarget(): string {
+  if (typeof window === "undefined") {
+    return "/workspace";
+  }
+  const next = new URLSearchParams(window.location.search).get("next");
+  if (next && next.startsWith("/") && !next.startsWith("//")) {
+    return next;
+  }
+  return "/workspace";
+}
+
 type LoginValues = z.infer<typeof loginSchema>;
 type RegisterValues = z.infer<typeof registerSchema>;
 
@@ -80,7 +91,7 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
         return;
       }
 
-      router.push("/workspace");
+      router.push(getSafeRedirectTarget());
       return;
     }
 
@@ -94,7 +105,7 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
       return;
     }
 
-    router.push("/workspace");
+    router.push(getSafeRedirectTarget());
   }
 
   return (
@@ -205,6 +216,13 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
                   Already have an account?{" "}
                   <Link
                     href="/login"
+                    onClick={(event) => {
+                      const next = getSafeRedirectTarget();
+                      if (next !== "/workspace") {
+                        event.preventDefault();
+                        router.push(`/login?next=${encodeURIComponent(next)}`);
+                      }
+                    }}
                     className="font-medium text-foreground hover:underline"
                   >
                     Sign in
@@ -215,6 +233,13 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
                   Don&apos;t have an account?{" "}
                   <Link
                     href="/register"
+                    onClick={(event) => {
+                      const next = getSafeRedirectTarget();
+                      if (next !== "/workspace") {
+                        event.preventDefault();
+                        router.push(`/register?next=${encodeURIComponent(next)}`);
+                      }
+                    }}
                     className="font-medium text-foreground hover:underline"
                   >
                     Create account

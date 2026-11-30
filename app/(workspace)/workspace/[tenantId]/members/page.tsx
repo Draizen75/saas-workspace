@@ -43,6 +43,29 @@ async function MembersLoader({
     };
   });
 
+  let initialInvitations: {
+    id: string;
+    email: string;
+    role_name: "admin" | "member";
+    expires_at: string;
+    created_at: string;
+  }[] = [];
+
+  if (role === "admin") {
+    const { data: inviteRows } = await supabase
+      .from("tenant_invitations")
+      .select("id, email, role_name, expires_at, created_at")
+      .eq("tenant_id", tenantId)
+      .is("accepted_at", null)
+      .is("revoked_at", null)
+      .gt("expires_at", new Date().toISOString())
+      .order("created_at", { ascending: false });
+
+    if (inviteRows) {
+      initialInvitations = inviteRows as typeof initialInvitations;
+    }
+  }
+
   return (
     <MembersClient
       tenantId={tenantId}
@@ -50,6 +73,7 @@ async function MembersLoader({
       currentUserId={user.id}
       currentRole={role}
       initialMembers={members}
+      initialInvitations={initialInvitations}
     />
   );
 }
