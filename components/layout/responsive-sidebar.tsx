@@ -116,7 +116,7 @@ export function ResponsiveSidebarShell({
                 onClick={toggleCollapsed}
                 aria-label="Collapse sidebar"
                 title="Collapse sidebar"
-                className="shrink-0 text-muted-foreground opacity-0 transition-opacity duration-150 hover:text-foreground group-hover/brand:opacity-100 focus-visible:opacity-100"
+                className="shrink-0 text-muted-foreground transition-colors hover:text-foreground"
               >
                 <PanelLeftClose className="size-4" />
               </Button>
