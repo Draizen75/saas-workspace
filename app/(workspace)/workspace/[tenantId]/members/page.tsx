@@ -60,6 +60,7 @@ async function MembersLoader({
         "id, email, role_name, expires_at, accepted_at, revoked_at, created_at"
       )
       .eq("tenant_id", tenantId)
+      .is("revoked_at", null)
       .order("created_at", { ascending: false })
       .limit(50);
 

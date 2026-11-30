@@ -82,7 +82,8 @@ export function MembersClient({
     useState<PendingInvitationItem[]>(initialInvitations);
   const [query, setQuery] = useState("");
   const [roleFilter, setRoleFilter] = useState<"all" | OrganizationRole>("all");
-  const [inviteFilter, setInviteFilter] = useState<"all" | "pending" | "accepted">("all");
+  const [inviteFilter, setInviteFilter] = useState<"pending" | "accepted" | "all">("pending");
+  const [showAllInvites, setShowAllInvites] = useState(false);
   const [showInvite, setShowInvite] = useState(false);
   const [email, setEmail] = useState("");
   const [inviteRole, setInviteRole] = useState<OrganizationRole>("member");
@@ -204,12 +205,7 @@ export function MembersClient({
     const target = revokeTarget;
     const previous = invitations;
     setRevokeTarget(null);
-    const revokedAt = new Date().toISOString();
-    setInvitations((prev) =>
-      prev.map((item) =>
-        item.id === target.id ? { ...item, revoked_at: revokedAt } : item,
-      ),
-    );
+    setInvitations((prev) => prev.filter((item) => item.id !== target.id));
 
     try {
       const res = await fetch(
@@ -605,12 +601,23 @@ export function MembersClient({
       </Card>
 
       {currentRole === "admin" && invitations.length > 0 && (() => {
+        const pendingCount = invitations.filter(
+          (i) => getInvitationStatus(i) === "pending",
+        ).length;
+        const acceptedCount = invitations.filter(
+          (i) => getInvitationStatus(i) === "accepted",
+        ).length;
+
         const filteredInvitations = invitations.filter((invite) => {
           const status = getInvitationStatus(invite);
           if (inviteFilter === "pending") return status === "pending";
           if (inviteFilter === "accepted") return status === "accepted";
           return true;
         });
+
+        const visibleInvitations = showAllInvites
+          ? filteredInvitations
+          : filteredInvitations.slice(0, 5);
 
         return (
           <Card className="overflow-hidden">
@@ -622,16 +629,24 @@ export function MembersClient({
                 </span>
               </div>
               <div className="flex flex-wrap items-center gap-1.5">
-                {(["all", "pending", "accepted"] as const).map((tab) => (
+                {(
+                  [
+                    { key: "pending", label: `Pending (${pendingCount})` },
+                    { key: "accepted", label: `Accepted (${acceptedCount})` },
+                    { key: "all", label: `All (${invitations.length})` },
+                  ] as const
+                ).map((tab) => (
                   <Button
-                    key={tab}
+                    key={tab.key}
                     type="button"
                     size="xs"
-                    variant={inviteFilter === tab ? "default" : "outline"}
-                    onClick={() => setInviteFilter(tab)}
-                    className="capitalize"
+                    variant={inviteFilter === tab.key ? "default" : "outline"}
+                    onClick={() => {
+                      setInviteFilter(tab.key);
+                      setShowAllInvites(false);
+                    }}
                   >
-                    {tab}
+                    {tab.label}
                   </Button>
                 ))}
               </div>
@@ -639,95 +654,105 @@ export function MembersClient({
             <div className="divide-y divide-border/60">
               {filteredInvitations.length === 0 ? (
                 <div className="px-5 py-6 text-center text-xs text-muted-foreground">
-                  No {inviteFilter} invitations found.
+                  No {inviteFilter === "all" ? "" : `${inviteFilter} `}invitations found.
                 </div>
               ) : (
-                filteredInvitations.map((invite) => {
-                  const status = getInvitationStatus(invite);
-                  return (
-                    <div
-                      key={invite.id}
-                      className="flex flex-col gap-3 px-5 py-3.5 sm:flex-row sm:items-center sm:justify-between"
-                    >
-                      <div className="min-w-0 space-y-0.5">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <span className="truncate text-sm font-medium text-foreground">
-                            {invite.email}
-                          </span>
-                          <Badge
-                            variant={
-                              invite.role_name === "admin"
-                                ? "default"
-                                : "secondary"
-                            }
-                          >
-                            {invite.role_name}
-                          </Badge>
-                          {status === "accepted" && (
-                            <Badge className="gap-1 border-emerald-500/30 bg-emerald-500/15 text-emerald-700 dark:text-emerald-400">
-                              <Check className="size-3" />
-                              Accepted
+                <>
+                  {visibleInvitations.map((invite) => {
+                    const status = getInvitationStatus(invite);
+                    return (
+                      <div
+                        key={invite.id}
+                        className="flex flex-col gap-3 px-5 py-3.5 sm:flex-row sm:items-center sm:justify-between"
+                      >
+                        <div className="min-w-0 space-y-0.5">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className="truncate text-sm font-medium text-foreground">
+                              {invite.email}
+                            </span>
+                            <Badge
+                              variant={
+                                invite.role_name === "admin"
+                                  ? "default"
+                                  : "secondary"
+                              }
+                            >
+                              {invite.role_name}
                             </Badge>
-                          )}
-                          {status === "pending" && (
-                            <Badge variant="outline">Pending</Badge>
-                          )}
-                          {status === "revoked" && (
-                            <Badge variant="outline" className="text-muted-foreground">
-                              Revoked
-                            </Badge>
-                          )}
-                          {status === "expired" && (
-                            <Badge variant="outline" className="text-muted-foreground">
-                              Expired
-                            </Badge>
-                          )}
-                        </div>
-                        <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                          <Clock className="size-3 shrink-0" />
-                          <span>
-                            {status === "accepted" && invite.accepted_at
-                              ? `Accepted ${new Date(invite.accepted_at).toLocaleDateString()}`
-                              : status === "revoked" && invite.revoked_at
-                                ? `Revoked ${new Date(invite.revoked_at).toLocaleDateString()}`
+                            {status === "accepted" && (
+                              <Badge className="gap-1 border-emerald-500/30 bg-emerald-500/15 text-emerald-700 dark:text-emerald-400">
+                                <Check className="size-3" />
+                                Accepted
+                              </Badge>
+                            )}
+                            {status === "pending" && (
+                              <Badge variant="outline">Pending</Badge>
+                            )}
+                            {status === "expired" && (
+                              <Badge variant="outline" className="text-muted-foreground">
+                                Expired
+                              </Badge>
+                            )}
+                          </div>
+                          <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                            <Clock className="size-3 shrink-0" />
+                            <span>
+                              {status === "accepted" && invite.accepted_at
+                                ? `Accepted ${new Date(invite.accepted_at).toLocaleDateString()}`
                                 : status === "expired"
                                   ? `Expired ${new Date(invite.expires_at).toLocaleDateString()}`
                                   : `Expires ${new Date(invite.expires_at).toLocaleDateString()}`}
-                          </span>
-                        </p>
-                      </div>
-
-                      {canManage && status === "pending" && (
-                        <div className="flex items-center gap-2 self-end sm:self-auto">
-                          <Button
-                            type="button"
-                            variant="outline"
-                            size="sm"
-                            onClick={() =>
-                              void handleCreateInviteLink(
-                                invite.email,
-                                invite.role_name,
-                              )
-                            }
-                            disabled={creatingInviteLink}
-                          >
-                            <Link2 className="mr-1.5 size-3.5" />
-                            New link
-                          </Button>
-                          <Button
-                            type="button"
-                            variant="ghost"
-                            size="icon-sm"
-                            onClick={() => setRevokeTarget(invite)}
-                            aria-label={`Revoke invite for ${invite.email}`}
-                          >
-                            <Trash2 className="size-3.5 text-destructive" />
-                          </Button>
+                            </span>
+                          </p>
                         </div>
-                      )}
+
+                        {canManage && status === "pending" && (
+                          <div className="flex items-center gap-2 self-end sm:self-auto">
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              onClick={() =>
+                                void handleCreateInviteLink(
+                                  invite.email,
+                                  invite.role_name,
+                                )
+                              }
+                              disabled={creatingInviteLink}
+                            >
+                              <Link2 className="mr-1.5 size-3.5" />
+                              New link
+                            </Button>
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="icon-sm"
+                              onClick={() => setRevokeTarget(invite)}
+                              aria-label={`Revoke invite for ${invite.email}`}
+                            >
+                              <Trash2 className="size-3.5 text-destructive" />
+                            </Button>
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+
+                  {filteredInvitations.length > 5 && (
+                    <div className="px-5 py-2.5 text-center">
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="xs"
+                        onClick={() => setShowAllInvites((prev) => !prev)}
+                      >
+                        {showAllInvites
+                          ? "Show fewer"
+                          : `Show ${filteredInvitations.length - 5} more`}
+                      </Button>
                     </div>
-                  );
-                })
+                  )}
+                </>
               )}
             </div>
           </Card>
