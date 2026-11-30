@@ -8,6 +8,7 @@ import {
   NotFoundError,
   ValidationError,
 } from "@/lib/errors/app-error";
+import { assertCanCreateTask } from "@/lib/billing/quotas";
 import {
   createTaskSchema,
   parseJsonBody,
@@ -66,8 +67,10 @@ export async function POST(
     const tenantId = parseUuidParam(rawTenantId, "tenantId");
     const projectId = parseUuidParam(rawProjectId, "projectId");
 
-    const { supabase, user } = await requireActiveTenantAdmin(tenantId);
+    const { supabase, user, tenant } = await requireActiveTenantAdmin(tenantId);
     const body = await parseJsonBody(request, createTaskSchema);
+
+    await assertCanCreateTask(supabase, tenant, projectId);
 
     // Verify project exists in this tenant before insert
     const { data: project, error: projectErr } = await supabase

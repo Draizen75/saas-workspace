@@ -13,6 +13,7 @@ import {
   MessageSquare,
   Settings,
   Shield,
+  Sparkles,
   Users,
 } from "lucide-react";
 import { cn } from "cn";
@@ -23,6 +24,7 @@ import { ThemeToggle } from "@/components/shared/theme-toggle";
 import { NotificationBell } from "@/components/layout/notification-bell";
 import { ResponsiveSidebarShell } from "@/components/layout/responsive-sidebar";
 import { getInitials } from "@/lib/utils/format";
+import { getTenantPlan } from "@/lib/billing/plans";
 import type { OrganizationRole, Tenant, TenantStatus } from "@/types/database";
 
 export interface WorkspaceSwitcherItem {
@@ -529,6 +531,15 @@ export function WorkspaceShell({
         <>
           <NotificationBell tenantId={tenant.id} userId={userId} />
           <ThemeToggle />
+          {getTenantPlan(tenant) === "pro" && (
+            <Badge
+              variant="default"
+              className="hidden gap-1 sm:inline-flex"
+            >
+              <Sparkles className="size-3" />
+              Pro
+            </Badge>
+          )}
           {tenant.status === "suspended" && (
             <Badge variant="destructive" className="hidden sm:inline-flex">
               <span className="size-1.5 rounded-full bg-rose-500" />

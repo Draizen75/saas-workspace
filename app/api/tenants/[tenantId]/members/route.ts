@@ -4,6 +4,7 @@ import {
   requireTenantMember,
 } from "@/lib/authorization/rbac";
 import { handleApiError } from "@/lib/errors/app-error";
+import { assertCanAddMember } from "@/lib/billing/quotas";
 import {
   addMemberSchema,
   parseJsonBody,
@@ -56,6 +57,8 @@ export async function POST(
 
     const { supabase, user, tenant } = await requireActiveTenantAdmin(tenantId);
     const body = await parseJsonBody(request, addMemberSchema);
+
+    await assertCanAddMember(supabase, tenant);
 
     const { data, error } = await supabase.rpc("add_tenant_member_by_email", {
       p_tenant_id: tenantId,

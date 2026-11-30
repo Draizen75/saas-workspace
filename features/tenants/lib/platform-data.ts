@@ -47,7 +47,7 @@ export async function loadPlatformData() {
   ] = await Promise.all([
     ctx.supabase
       .from("tenants")
-      .select("id, name, slug, status, created_at, updated_at")
+      .select("id, name, slug, status, plan, plan_started_at, plan_expires_at, plan_updated_at, created_at, updated_at")
       .order("created_at", { ascending: false }),
     ctx.supabase.from("memberships").select("tenant_id, user_id"),
     ctx.supabase

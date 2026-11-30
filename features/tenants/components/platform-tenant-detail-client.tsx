@@ -8,9 +8,11 @@ import {
   CheckSquare,
   FolderKanban,
   MessageSquare,
+  Sparkles,
   Trash2,
   Users,
 } from "lucide-react";
+import { PaginationControls } from "@/components/shared/pagination-controls";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
@@ -25,11 +27,12 @@ import {
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import { StatCard } from "@/components/shared/stat-card";
 import { useToast } from "@/components/shared/toast-provider";
+import { getTenantPlan } from "@/lib/billing/plans";
 import type {
   PlatformTenantMemberItem,
   PlatformTenantMetrics,
 } from "@/features/tenants/lib/platform-data";
-import type { Tenant, TenantStatus } from "@/types/database";
+import type { SubscriptionPlan, Tenant, TenantStatus } from "@/types/database";
 
 export function PlatformTenantDetailClient({
   initialTenant,
@@ -49,6 +52,44 @@ export function PlatformTenantDetailClient({
   const [statusDialogOpen, setStatusDialogOpen] = useState(false);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [actionLoading, setActionLoading] = useState(false);
+  const [rosterPage, setRosterPage] = useState(1);
+  const rosterPageSize = 10;
+
+  const currentPlan: SubscriptionPlan = getTenantPlan(tenant);
+  const nextPlan: SubscriptionPlan = currentPlan === "pro" ? "free" : "pro";
+
+  async function handleSwitchPlan() {
+    const previousTenant = tenant;
+    setTenant((prev) => ({ ...prev, plan: nextPlan }));
+    toast.success(
+      nextPlan === "pro" ? "Upgraded to Pro" : "Switched to Free",
+      tenant.name
+    );
+
+    try {
+      const res = await fetch(`/api/platform/tenants/${tenant.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ plan: nextPlan }),
+      });
+
+      const payload = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setTenant(previousTenant);
+        toast.error(
+          "Could not update plan",
+          payload?.error?.message ?? "Request failed"
+        );
+        return;
+      }
+
+      setTenant(payload.data as Tenant);
+      router.refresh();
+    } catch {
+      setTenant(previousTenant);
+      toast.error("Network error", "Could not update subscription plan.");
+    }
+  }
 
   const nextStatus: TenantStatus =
     tenant.status === "active" ? "suspended" : "active";
@@ -161,13 +202,40 @@ export function PlatformTenantDetailClient({
               >
                 {tenant.status}
               </Badge>
+              <Badge
+                variant={currentPlan === "pro" ? "default" : "secondary"}
+                className="gap-1"
+              >
+                {currentPlan === "pro" && <Sparkles className="size-3" />}
+                {currentPlan === "pro" ? "Pro" : "Free"}
+              </Badge>
             </div>
             <p className="text-xs text-muted-foreground">
               /{tenant.slug} · {tenant.id}
+              {currentPlan === "pro" && tenant.plan_expires_at && (
+                <span>
+                  {" "}
+                  · Pro cycle:{" "}
+                  {tenant.plan_started_at
+                    ? `${new Date(tenant.plan_started_at).toLocaleDateString()} – `
+                    : "Until "}
+                  {new Date(tenant.plan_expires_at).toLocaleDateString()}
+                </span>
+              )}
             </p>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="gap-1.5"
+              onClick={() => void handleSwitchPlan()}
+            >
+              <Sparkles className="size-3.5" />
+              {currentPlan === "pro" ? "Set Free" : "Upgrade to Pro"}
+            </Button>
             <Button
               variant={tenant.status === "active" ? "outline" : "default"}
               size="sm"
@@ -253,30 +321,53 @@ export function PlatformTenantDetailClient({
               Members and roles belonging to this tenant.
             </CardDescription>
           </CardHeader>
-          <CardContent className="divide-y">
+          <CardContent className="p-0">
             {members.length === 0 ? (
-              <p className="text-sm text-muted-foreground">
+              <p className="px-6 py-6 text-sm text-muted-foreground">
                 No members in this tenant.
               </p>
             ) : (
-              members.map((m) => (
-                <div
-                  key={m.id}
-                  className="flex items-center justify-between gap-2 py-2.5 first:pt-0 last:pb-0"
-                >
-                  <div className="min-w-0">
-                    <p className="truncate text-sm font-medium">
-                      {m.fullName || m.email || m.userId}
-                    </p>
-                    <p className="truncate text-xs text-muted-foreground">
-                      {m.email}
-                    </p>
-                  </div>
-                  <Badge variant={m.role === "admin" ? "default" : "secondary"}>
-                    {m.role}
-                  </Badge>
+              <>
+                <div className="divide-y px-6">
+                  {(() => {
+                    const totalPages = Math.max(
+                      1,
+                      Math.ceil(members.length / rosterPageSize)
+                    );
+                    const safePage = Math.min(rosterPage, totalPages);
+                    return members.slice(
+                      (safePage - 1) * rosterPageSize,
+                      safePage * rosterPageSize
+                    );
+                  })().map((m) => (
+                    <div
+                      key={m.id}
+                      className="flex items-center justify-between gap-2 py-2.5"
+                    >
+                      <div className="min-w-0">
+                        <p className="truncate text-sm font-medium">
+                          {m.fullName || m.email || m.userId}
+                        </p>
+                        <p className="truncate text-xs text-muted-foreground">
+                          {m.email}
+                        </p>
+                      </div>
+                      <Badge
+                        variant={m.role === "admin" ? "default" : "secondary"}
+                      >
+                        {m.role}
+                      </Badge>
+                    </div>
+                  ))}
                 </div>
-              ))
+                <PaginationControls
+                  currentPage={rosterPage}
+                  totalItems={members.length}
+                  pageSize={rosterPageSize}
+                  onPageChange={setRosterPage}
+                  itemLabel="members"
+                />
+              </>
             )}
           </CardContent>
         </Card>

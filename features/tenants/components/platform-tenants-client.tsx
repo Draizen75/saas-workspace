@@ -10,8 +10,10 @@ import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import { SearchInput } from "@/components/shared/search-input";
 import { PaginationControls } from "@/components/shared/pagination-controls";
 import { useToast } from "@/components/shared/toast-provider";
+import { getTenantPlan } from "@/lib/billing/plans";
+import { Sparkles } from "lucide-react";
 import type { PlatformTenantItem } from "@/features/tenants/lib/platform-data";
-import type { Tenant, TenantStatus } from "@/types/database";
+import type { SubscriptionPlan, Tenant, TenantStatus } from "@/types/database";
 
 export function PlatformTenantsClient({
   initialTenants,
@@ -23,6 +25,7 @@ export function PlatformTenantsClient({
   const [tenants, setTenants] = useState<PlatformTenantItem[]>(initialTenants);
   const [query, setQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<"all" | TenantStatus>("all");
+  const [planFilter, setPlanFilter] = useState<"all" | SubscriptionPlan>("all");
   const [page, setPage] = useState(1);
   const pageSize = 10;
   const [target, setTarget] = useState<{
@@ -32,6 +35,8 @@ export function PlatformTenantsClient({
 
   const filteredTenants = tenants.filter((t) => {
     if (statusFilter !== "all" && t.status !== statusFilter) return false;
+    const tenantPlan: SubscriptionPlan = getTenantPlan(t);
+    if (planFilter !== "all" && tenantPlan !== planFilter) return false;
     const q = query.trim().toLowerCase();
     if (!q) return true;
     return (
@@ -113,13 +118,35 @@ export function PlatformTenantsClient({
                 type="button"
                 size="xs"
                 variant={statusFilter === status ? "default" : "outline"}
-                onClick={() => setStatusFilter(status)}
+                onClick={() => {
+                  setStatusFilter(status);
+                  setPage(1);
+                }}
               >
                 {status === "all"
                   ? "All"
                   : status === "active"
                     ? "Active"
                     : "Suspended"}
+              </Button>
+            ))}
+            <span className="mx-1 hidden h-4 w-px bg-border sm:inline-block" />
+            {(["all", "pro", "free"] as const).map((plan) => (
+              <Button
+                key={plan}
+                type="button"
+                size="xs"
+                variant={planFilter === plan ? "default" : "outline"}
+                onClick={() => {
+                  setPlanFilter(plan);
+                  setPage(1);
+                }}
+              >
+                {plan === "all"
+                  ? "All Plans"
+                  : plan === "pro"
+                    ? "Pro"
+                    : "Free"}
               </Button>
             ))}
           </div>
@@ -171,6 +198,19 @@ export function PlatformTenantsClient({
                           }`}
                         />
                         {tenant.status}
+                      </Badge>
+                      <Badge
+                        variant={
+                          getTenantPlan(tenant) === "pro"
+                            ? "default"
+                            : "secondary"
+                        }
+                        className="gap-1"
+                      >
+                        {getTenantPlan(tenant) === "pro" && (
+                          <Sparkles className="size-2.5" />
+                        )}
+                        {getTenantPlan(tenant) === "pro" ? "Pro" : "Free"}
                       </Badge>
                       <Badge variant="outline" className="tabular-nums">
                         {tenant.memberCount}{" "}

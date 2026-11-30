@@ -76,10 +76,23 @@ export async function PATCH(
     const { supabase } = await requireSuperAdmin();
     const body = await parseJsonBody(request, platformUpdateTenantSchema);
 
-    const updates: Record<string, string> = {};
+    const updates: Record<string, string | null> = {};
     if (body.name !== undefined) updates.name = body.name;
     if (body.slug !== undefined) updates.slug = body.slug;
     if (body.status !== undefined) updates.status = body.status;
+    if (body.plan !== undefined) {
+      const now = new Date();
+      updates.plan = body.plan;
+      updates.plan_updated_at = now.toISOString();
+      if (body.plan === "pro") {
+        const expiresAt = new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000);
+        updates.plan_started_at = now.toISOString();
+        updates.plan_expires_at = expiresAt.toISOString();
+      } else {
+        updates.plan_started_at = null;
+        updates.plan_expires_at = null;
+      }
+    }
 
     const { data, error } = await supabase
       .from("tenants")

@@ -1,0 +1,84 @@
+import { NextRequest, NextResponse } from "next/server";
+import {
+  requireActiveTenantAdmin,
+  requireTenantAdmin,
+} from "@/lib/authorization/rbac";
+import { ConflictError, handleApiError } from "@/lib/errors/app-error";
+import {
+  createPaymentRequestSchema,
+  parseJsonBody,
+  parseUuidParam,
+} from "@/lib/validation/schemas";
+
+export async function GET(
+  _request: NextRequest,
+  context: { params: Promise<{ tenantId: string }> }
+) {
+  try {
+    const { tenantId: rawTenantId } = await context.params;
+    const tenantId = parseUuidParam(rawTenantId, "tenantId");
+
+    const { supabase } = await requireTenantAdmin(tenantId);
+
+    const { data, error } = await supabase
+      .from("payment_requests")
+      .select("*")
+      .eq("tenant_id", tenantId)
+      .order("created_at", { ascending: false })
+      .limit(30);
+
+    if (error) throw error;
+
+    return NextResponse.json({ data: data ?? [] }, { status: 200 });
+  } catch (error) {
+    return handleApiError(error);
+  }
+}
+
+export async function POST(
+  request: NextRequest,
+  context: { params: Promise<{ tenantId: string }> }
+) {
+  try {
+    const { tenantId: rawTenantId } = await context.params;
+    const tenantId = parseUuidParam(rawTenantId, "tenantId");
+
+    const { supabase, user } = await requireActiveTenantAdmin(tenantId);
+    const body = await parseJsonBody(request, createPaymentRequestSchema);
+
+    const { data: existingPending } = await supabase
+      .from("payment_requests")
+      .select("id")
+      .eq("tenant_id", tenantId)
+      .eq("status", "pending")
+      .limit(1);
+
+    if (existingPending && existingPending.length > 0) {
+      throw new ConflictError(
+        "A payment request is already pending Super Admin review."
+      );
+    }
+
+    const { data, error } = await supabase
+      .from("payment_requests")
+      .insert({
+        tenant_id: tenantId,
+        submitted_by: user.id,
+        requested_plan: "pro",
+        amount_label: "$19.00",
+        payment_method: "qr_transfer",
+        reference_number: body.referenceNumber,
+        proof_url: body.proofUrl || null,
+        notes: body.notes,
+        status: "pending",
+      })
+      .select("*")
+      .single();
+
+    if (error) throw error;
+
+    return NextResponse.json({ data }, { status: 201 });
+  } catch (error) {
+    return handleApiError(error);
+  }
+}

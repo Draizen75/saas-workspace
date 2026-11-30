@@ -10,6 +10,7 @@ import {
   LogOut,
   Plus,
   Shield,
+  Sparkles,
   User,
   Users,
 } from "lucide-react";
@@ -26,6 +27,7 @@ import { SearchInput } from "@/components/shared/search-input";
 import { EmptyState } from "@/components/shared/empty-state";
 import { PaginationControls } from "@/components/shared/pagination-controls";
 import { getInitials } from "@/lib/utils/format";
+import { getTenantPlan } from "@/lib/billing/plans";
 import type { OrganizationRole, Tenant } from "@/types/database";
 
 export interface WorkspaceCardItem extends Tenant {
@@ -288,11 +290,19 @@ export function TenantSelectorClient({
                         </p>
                       </div>
                     </div>
-                    <Badge
-                      variant={tenant.role === "admin" ? "default" : "secondary"}
-                    >
-                      {tenant.role}
-                    </Badge>
+                    <div className="flex shrink-0 items-center gap-1.5">
+                      {getTenantPlan(tenant) === "pro" && (
+                        <Badge variant="default" className="gap-1">
+                          <Sparkles className="size-2.5" />
+                          Pro
+                        </Badge>
+                      )}
+                      <Badge
+                        variant={tenant.role === "admin" ? "default" : "secondary"}
+                      >
+                        {tenant.role}
+                      </Badge>
+                    </div>
                   </div>
 
                   <div className="flex items-center gap-4 text-xs text-muted-foreground">

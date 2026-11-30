@@ -6,6 +6,7 @@ import { usePathname, useRouter } from "next/navigation";
 import {
   ArrowLeft,
   Building2,
+  CreditCard,
   LayoutDashboard,
   LogOut,
   Shield,
@@ -16,6 +17,7 @@ import { createClient } from "@/lib/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { ThemeToggle } from "@/components/shared/theme-toggle";
+import { PlatformNotificationBell } from "@/components/layout/platform-notification-bell";
 import { ResponsiveSidebarShell } from "@/components/layout/responsive-sidebar";
 import { getInitials } from "@/lib/utils/format";
 
@@ -31,10 +33,12 @@ export function PlatformShell({
   const pathname = usePathname();
   const router = useRouter();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [pendingBillingCount, setPendingBillingCount] = useState(0);
 
   const navItems = [
     { href: "/platform", label: "Overview", icon: LayoutDashboard, exact: true },
     { href: "/platform/tenants", label: "Tenants", icon: Building2 },
+    { href: "/platform/billing", label: "Billing", icon: CreditCard },
     { href: "/platform/users", label: "Users", icon: Users },
   ];
 
@@ -88,13 +92,28 @@ export function PlatformShell({
                   ? pathname === item.href
                   : pathname.startsWith(item.href);
                 const Icon = item.icon;
+                const isBillingNav = item.href === "/platform/billing";
+                const badgeCount = isBillingNav ? pendingBillingCount : 0;
+                const badgeLabel = badgeCount > 99 ? "99+" : String(badgeCount);
                 return (
                   <Link
                     key={item.href}
                     href={item.href}
                     onClick={() => setMobileOpen(false)}
-                    title={collapsed ? item.label : undefined}
-                    aria-label={collapsed ? item.label : undefined}
+                    title={
+                      collapsed
+                        ? badgeCount > 0
+                          ? `${item.label} (${badgeLabel} pending)`
+                          : item.label
+                        : undefined
+                    }
+                    aria-label={
+                      collapsed
+                        ? badgeCount > 0
+                          ? `${item.label} (${badgeLabel} pending reviews)`
+                          : item.label
+                        : undefined
+                    }
                     className={cn(
                       "flex items-center rounded-lg py-1.5 text-[13px] font-medium transition-all",
                       collapsed ? "justify-center px-0" : "gap-2.5 px-2.5",
@@ -103,8 +122,26 @@ export function PlatformShell({
                         : "border border-transparent text-muted-foreground hover:bg-muted/60 hover:text-foreground"
                     )}
                   >
-                    <Icon className="size-4 shrink-0" />
-                    {!collapsed && <span>{item.label}</span>}
+                    <span className="relative flex shrink-0 items-center justify-center">
+                      <Icon className="size-4 shrink-0" />
+                      {collapsed && badgeCount > 0 && (
+                        <span className="absolute -top-1.5 -right-2 flex h-4 min-w-4 items-center justify-center rounded-full bg-amber-500 px-1 text-[9px] font-bold leading-none text-white tabular-nums">
+                          {badgeCount > 9 ? "9+" : badgeCount}
+                        </span>
+                      )}
+                    </span>
+                    {!collapsed && (
+                      <>
+                        <span className="min-w-0 flex-1 truncate">
+                          {item.label}
+                        </span>
+                        {badgeCount > 0 && (
+                          <span className="ml-auto flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-amber-500 px-1.5 text-[10px] font-semibold leading-none text-white tabular-nums">
+                            {badgeLabel}
+                          </span>
+                        )}
+                      </>
+                    )}
                   </Link>
                 );
               })}
@@ -181,6 +218,9 @@ export function PlatformShell({
       renderSidebar={renderSidebar}
       headerRight={
         <>
+          <PlatformNotificationBell
+            onPendingCountChange={setPendingBillingCount}
+          />
           <ThemeToggle />
           <Badge>super_admin</Badge>
         </>

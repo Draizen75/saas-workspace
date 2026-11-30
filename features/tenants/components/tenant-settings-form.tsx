@@ -15,14 +15,21 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import type { OrganizationRole, Tenant } from "@/types/database";
+import { TenantBillingSection } from "@/features/tenants/components/tenant-billing-section";
+import type { OrganizationRole, PaymentRequest, Tenant } from "@/types/database";
 
 export function TenantSettingsForm({
   tenant,
   role,
+  memberCount = 0,
+  projectCount = 0,
+  initialPaymentRequests = [],
 }: {
   tenant: Tenant;
   role: OrganizationRole;
+  memberCount?: number;
+  projectCount?: number;
+  initialPaymentRequests?: PaymentRequest[];
 }) {
   const router = useRouter();
   const { toast } = useToast();
@@ -196,6 +203,14 @@ export function TenantSettingsForm({
           </CardContent>
         </Card>
       </div>
+
+      <TenantBillingSection
+        tenant={tenant}
+        role={role}
+        memberCount={memberCount}
+        projectCount={projectCount}
+        initialPaymentRequests={initialPaymentRequests}
+      />
     </div>
   );
 }

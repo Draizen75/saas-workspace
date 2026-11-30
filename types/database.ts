@@ -1,4 +1,6 @@
 export type TenantStatus = "active" | "suspended";
+export type SubscriptionPlan = "free" | "pro";
+export type PaymentRequestStatus = "pending" | "approved" | "rejected";
 export type OrganizationRole = "admin" | "member";
 export type PlatformRole = "super_admin";
 export type ProjectStatus = "active" | "archived";
@@ -19,8 +21,29 @@ export interface Tenant {
   name: string;
   slug: string;
   status: TenantStatus;
+  plan?: SubscriptionPlan;
+  plan_started_at?: string | null;
+  plan_expires_at?: string | null;
+  plan_updated_at?: string | null;
   created_at: string;
   updated_at: string;
+}
+
+export interface PaymentRequest {
+  id: string;
+  tenant_id: string;
+  submitted_by: string | null;
+  requested_plan: "pro";
+  amount_label: string;
+  payment_method: string;
+  reference_number: string;
+  proof_url: string | null;
+  notes: string;
+  status: PaymentRequestStatus;
+  reviewed_by: string | null;
+  reviewed_at: string | null;
+  review_note: string | null;
+  created_at: string;
 }
 
 export interface Role {

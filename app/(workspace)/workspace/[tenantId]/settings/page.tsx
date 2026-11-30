@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import { requirePageTenantMember } from "@/lib/authorization/page-guard";
 import { SettingsContentSkeleton } from "@/components/shared/page-skeletons";
 import { TenantSettingsForm } from "@/features/tenants/components/tenant-settings-form";
+import type { PaymentRequest } from "@/types/database";
 
 async function SettingsLoader({
   params,
@@ -9,8 +10,37 @@ async function SettingsLoader({
   params: Promise<{ tenantId: string }>;
 }) {
   const { tenantId } = await params;
-  const { tenant, role } = await requirePageTenantMember(tenantId);
-  return <TenantSettingsForm tenant={tenant} role={role} />;
+  const { supabase, tenant, role } = await requirePageTenantMember(tenantId);
+
+  const [{ count: memberCount }, { count: projectCount }, paymentRes] =
+    await Promise.all([
+      supabase
+        .from("memberships")
+        .select("id", { count: "exact", head: true })
+        .eq("tenant_id", tenantId),
+      supabase
+        .from("projects")
+        .select("id", { count: "exact", head: true })
+        .eq("tenant_id", tenantId),
+      role === "admin"
+        ? supabase
+            .from("payment_requests")
+            .select("*")
+            .eq("tenant_id", tenantId)
+            .order("created_at", { ascending: false })
+            .limit(30)
+        : Promise.resolve({ data: [] as PaymentRequest[] }),
+    ]);
+
+  return (
+    <TenantSettingsForm
+      tenant={tenant}
+      role={role}
+      memberCount={memberCount ?? 0}
+      projectCount={projectCount ?? 0}
+      initialPaymentRequests={(paymentRes.data ?? []) as PaymentRequest[]}
+    />
+  );
 }
 
 export default function TenantSettingsPage({

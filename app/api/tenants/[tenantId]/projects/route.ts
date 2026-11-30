@@ -4,6 +4,7 @@ import {
   requireTenantMember,
 } from "@/lib/authorization/rbac";
 import { handleApiError } from "@/lib/errors/app-error";
+import { assertCanCreateProject } from "@/lib/billing/quotas";
 import {
   createProjectSchema,
   parseJsonBody,
@@ -47,8 +48,10 @@ export async function POST(
     const { tenantId: rawTenantId } = await context.params;
     const tenantId = parseUuidParam(rawTenantId, "tenantId");
 
-    const { supabase, user } = await requireActiveTenantAdmin(tenantId);
+    const { supabase, user, tenant } = await requireActiveTenantAdmin(tenantId);
     const body = await parseJsonBody(request, createProjectSchema);
+
+    await assertCanCreateProject(supabase, tenant);
 
     const { data, error } = await supabase
       .from("projects")

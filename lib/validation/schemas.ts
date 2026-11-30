@@ -151,12 +151,14 @@ export const platformUpdateTenantSchema = z
       )
       .optional(),
     status: z.enum(["active", "suspended"]).optional(),
+    plan: z.enum(["free", "pro"]).optional(),
   })
   .refine(
     (data) =>
       data.name !== undefined ||
       data.slug !== undefined ||
-      data.status !== undefined,
+      data.status !== undefined ||
+      data.plan !== undefined,
     { message: "At least one field must be provided" }
   );
 
@@ -181,6 +183,36 @@ export const deleteAccountSchema = z.object({
     .refine((val) => val === "DELETE", {
       message: 'Type "DELETE" to confirm account deletion',
     }),
+});
+
+export const createPaymentRequestSchema = z.object({
+  referenceNumber: z
+    .string()
+    .trim()
+    .min(4, "Reference number must be at least 4 characters")
+    .max(120, "Reference number must be at most 120 characters"),
+  proofUrl: z
+    .string()
+    .trim()
+    .url("Proof URL must be a valid URL")
+    .optional()
+    .or(z.literal("")),
+  notes: z
+    .string()
+    .trim()
+    .max(500, "Notes must be at most 500 characters")
+    .optional()
+    .default(""),
+});
+
+export const reviewPaymentRequestSchema = z.object({
+  decision: z.enum(["approved", "rejected"]),
+  reviewNote: z
+    .string()
+    .trim()
+    .max(500, "Review note must be at most 500 characters")
+    .optional()
+    .default(""),
 });
 
 /**

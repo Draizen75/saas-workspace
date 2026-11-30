@@ -12,8 +12,10 @@ import {
   MessageSquare,
   Shield,
   ShieldCheck,
+  Sparkles,
   Zap,
 } from "lucide-react";
+import { PLAN_CONFIG } from "@/lib/billing/plans";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -127,6 +129,12 @@ export default function HomePage() {
               className="transition-colors hover:text-foreground"
             >
               Architecture
+            </a>
+            <a
+              href="#pricing"
+              className="transition-colors hover:text-foreground"
+            >
+              Pricing
             </a>
           </nav>
 
@@ -335,6 +343,91 @@ export default function HomePage() {
             <Reveal delayMs={160}>
               <SecurityFlowSimulator />
             </Reveal>
+          </div>
+        </section>
+
+        {/* Pricing Section */}
+        <section id="pricing" className="mx-auto max-w-6xl px-4 py-16 sm:px-6 sm:py-20">
+          <Reveal>
+            <div className="max-w-2xl space-y-2">
+              <Badge variant="secondary" className="gap-1">
+                <Sparkles className="size-3" />
+                Simple Per-Organization Pricing
+              </Badge>
+              <h2 className="text-2xl font-semibold tracking-[-0.02em] sm:text-3xl">
+                Start free, upgrade your workspace when your team grows
+              </h2>
+              <p className="text-sm text-muted-foreground sm:text-base">
+                Subscriptions apply per organization. Admins can upgrade anytime
+                from Workspace Settings via manual QR transfer.
+              </p>
+            </div>
+          </Reveal>
+
+          <div className="mt-10 grid gap-5 md:grid-cols-2">
+            {(["free", "pro"] as const).map((tier, idx) => {
+              const plan = PLAN_CONFIG[tier];
+              const isPro = tier === "pro";
+              return (
+                <Reveal key={plan.id} delayMs={idx * 80}>
+                  <Card
+                    className={`flex h-full flex-col justify-between p-6 transition-all duration-300 hover:-translate-y-1 hover:shadow-md ${
+                      isPro
+                        ? "border-primary/50 bg-accent/25 shadow-sm"
+                        : "border-border/80 bg-card/80"
+                    }`}
+                  >
+                    <div className="space-y-5">
+                      <div className="flex items-start justify-between gap-3">
+                        <div>
+                          <h3 className="text-lg font-semibold tracking-tight">
+                            {plan.label}
+                          </h3>
+                          <p className="mt-0.5 text-xs text-muted-foreground">
+                            {isPro
+                              ? "For growing teams needing unlimited scale"
+                              : "Everything needed to launch and test a workspace"}
+                          </p>
+                        </div>
+                        <Badge variant={isPro ? "default" : "secondary"}>
+                          {isPro ? "Recommended" : "Starter"}
+                        </Badge>
+                      </div>
+
+                      <div className="flex items-baseline gap-1.5 border-y border-border/60 py-4">
+                        <span className="text-3xl font-bold tracking-tight tabular-nums">
+                          {isPro ? "$19" : "$0"}
+                        </span>
+                        <span className="text-xs text-muted-foreground">
+                          / month per organization
+                        </span>
+                      </div>
+
+                      <ul className="space-y-2.5 text-xs text-muted-foreground sm:text-sm">
+                        {plan.features.map((feature) => (
+                          <li key={feature} className="flex items-start gap-2">
+                            <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-emerald-500" />
+                            <span>{feature}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+
+                    <div className="mt-6 pt-2">
+                      <Link href="/register" className="block">
+                        <Button
+                          variant={isPro ? "default" : "outline"}
+                          className="w-full gap-1.5"
+                        >
+                          {isPro ? "Start Free & Upgrade in Settings" : "Get Started Free"}
+                          <ArrowRight className="size-3.5" />
+                        </Button>
+                      </Link>
+                    </div>
+                  </Card>
+                </Reveal>
+              );
+            })}
           </div>
         </section>
 

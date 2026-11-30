@@ -37,6 +37,10 @@ export async function requireTenantMember(
         name,
         slug,
         status,
+        plan,
+        plan_started_at,
+        plan_expires_at,
+        plan_updated_at,
         created_at,
         updated_at
       ),

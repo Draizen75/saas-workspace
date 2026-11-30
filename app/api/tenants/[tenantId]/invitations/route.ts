@@ -4,6 +4,7 @@ import {
   requireTenantAdmin,
 } from "@/lib/authorization/rbac";
 import { ConflictError, handleApiError } from "@/lib/errors/app-error";
+import { assertCanAddMember } from "@/lib/billing/quotas";
 import { generateInviteToken } from "@/lib/invitations/tokens";
 import {
   createInvitationSchema,
@@ -49,8 +50,10 @@ export async function POST(
     const { tenantId: rawTenantId } = await context.params;
     const tenantId = parseUuidParam(rawTenantId, "tenantId");
 
-    const { supabase, user } = await requireActiveTenantAdmin(tenantId);
+    const { supabase, user, tenant } = await requireActiveTenantAdmin(tenantId);
     const body = await parseJsonBody(request, createInvitationSchema);
+
+    await assertCanAddMember(supabase, tenant);
 
     // Check if an existing member already has this email
     const { data: existingMembers } = await supabase
