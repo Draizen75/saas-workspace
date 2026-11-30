@@ -846,17 +846,8 @@ export function MembersClient({
             >
               Close
             </Button>
-            <Button
-              type="button"
-              variant="secondary"
-              disabled={!email.trim() || creatingInviteLink}
-              onClick={() => void handleCreateInviteLink(email, inviteRole)}
-            >
-              <Link2 className="mr-1.5 size-3.5" />
-              {creatingInviteLink ? "Generating..." : "Generate Invite Link"}
-            </Button>
-            <Button type="submit" disabled={creatingInviteLink}>
-              Add to Workspace
+            <Button type="submit" disabled={!email.trim() || creatingInviteLink}>
+              {creatingInviteLink ? "Generating invite..." : "Add / Invite Member"}
             </Button>
           </div>
         </form>
