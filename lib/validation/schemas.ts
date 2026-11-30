@@ -174,6 +174,15 @@ export const acceptInvitationSchema = z.object({
     .max(256, "Invalid invitation token"),
 });
 
+export const deleteAccountSchema = z.object({
+  confirmation: z
+    .string()
+    .trim()
+    .refine((val) => val === "DELETE", {
+      message: 'Type "DELETE" to confirm account deletion',
+    }),
+});
+
 /**
  * Safely parses a JSON request body and validates it against a Zod schema.
  * Throws ValidationError (400) if JSON is malformed or schema validation fails.

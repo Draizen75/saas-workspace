@@ -9,6 +9,7 @@ import {
   Building2,
   LogOut,
   Shield,
+  Trash2,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -17,6 +18,7 @@ import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { ThemeToggle } from "@/components/shared/theme-toggle";
 import { BrandLogo } from "@/components/shared/brand-logo";
+import { ModalDialog } from "@/components/shared/modal-dialog";
 import { useToast } from "@/components/shared/toast-provider";
 import { getInitials } from "@/lib/utils/format";
 import {
@@ -54,6 +56,10 @@ export function ProfileForm({
   const router = useRouter();
   const { toast } = useToast();
   const [fullName, setFullName] = useState(initialFullName);
+  const [showDeleteModal, setShowDeleteModal] = useState(false);
+  const [deleteConfirmText, setDeleteConfirmText] = useState("");
+  const [deletingAccount, setDeletingAccount] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
 
   const isDedicatedSuperAdmin = isSuperAdmin && memberships.length === 0;
   const backHref = isDedicatedSuperAdmin ? "/platform" : "/workspace";
@@ -93,6 +99,44 @@ export function ProfileForm({
     await supabase.auth.signOut();
     router.push("/login");
     router.refresh();
+  }
+
+  async function handleDeleteAccount(e: React.FormEvent) {
+    e.preventDefault();
+    if (deleteConfirmText.trim() !== "DELETE") {
+      setDeleteError('Type "DELETE" to confirm permanent account deletion.');
+      return;
+    }
+
+    setDeletingAccount(true);
+    setDeleteError(null);
+
+    try {
+      const response = await fetch("/api/profile/account", {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ confirmation: deleteConfirmText.trim() }),
+      });
+
+      const payload = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        const message =
+          typeof payload?.error === "string"
+            ? payload.error
+            : payload?.error?.message ?? "Failed to delete account.";
+        setDeleteError(message);
+        return;
+      }
+
+      setShowDeleteModal(false);
+      toast.success("Account deleted", "Your account has been permanently removed.");
+      router.push("/login");
+      router.refresh();
+    } catch {
+      setDeleteError("Network error while deleting account.");
+    } finally {
+      setDeletingAccount(false);
+    }
   }
 
   const displayName = fullName.trim() || email || "User";
@@ -281,7 +325,102 @@ export function ProfileForm({
             </CardContent>
           </Card>
         </div>
+
+        <Card className="border-destructive/40">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2 text-destructive">
+              <Trash2 className="size-4" />
+              Danger Zone
+            </CardTitle>
+            <CardDescription>
+              Permanently delete your account, profile, and workspace
+              memberships. This action cannot be undone.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <p className="text-xs text-muted-foreground">
+                If you are the sole admin of an organization with other members,
+                transfer admin ownership first.
+              </p>
+              <Button
+                type="button"
+                variant="destructive"
+                className="w-full shrink-0 sm:w-auto"
+                onClick={() => {
+                  setDeleteConfirmText("");
+                  setDeleteError(null);
+                  setShowDeleteModal(true);
+                }}
+              >
+                <Trash2 className="mr-1.5 size-3.5" />
+                Delete account
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
       </main>
+
+      <ModalDialog
+        open={showDeleteModal}
+        title="Delete Account"
+        onClose={() => {
+          if (!deletingAccount) {
+            setShowDeleteModal(false);
+            setDeleteError(null);
+          }
+        }}
+      >
+        <form onSubmit={handleDeleteAccount} className="space-y-4">
+          <p className="text-sm text-muted-foreground">
+            This will permanently delete <span className="font-medium text-foreground">{email}</span> and
+            remove your access from all organizations.
+          </p>
+
+          <div className="space-y-1.5">
+            <Label htmlFor="delete-account-confirm">
+              Type <span className="font-mono font-semibold text-foreground">DELETE</span> to confirm
+            </Label>
+            <Input
+              id="delete-account-confirm"
+              value={deleteConfirmText}
+              onChange={(e) => setDeleteConfirmText(e.target.value)}
+              placeholder="DELETE"
+              autoComplete="off"
+              disabled={deletingAccount}
+              required
+              autoFocus
+            />
+          </div>
+
+          {deleteError && (
+            <div className="rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-xs text-destructive">
+              {deleteError}
+            </div>
+          )}
+
+          <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+            <Button
+              type="button"
+              variant="outline"
+              disabled={deletingAccount}
+              onClick={() => {
+                setShowDeleteModal(false);
+                setDeleteError(null);
+              }}
+            >
+              Cancel
+            </Button>
+            <Button
+              type="submit"
+              variant="destructive"
+              disabled={deletingAccount || deleteConfirmText.trim() !== "DELETE"}
+            >
+              {deletingAccount ? "Deleting..." : "Permanently Delete Account"}
+            </Button>
+          </div>
+        </form>
+      </ModalDialog>
     </div>
   );
 }
