@@ -78,6 +78,12 @@ export function ProjectTasksClient({
   const [dueDate, setDueDate] = useState<string>("");
 
   const [deleteTarget, setDeleteTarget] = useState<Task | null>(null);
+  const [detailTaskId, setDetailTaskId] = useState<string | null>(null);
+
+  const detailTask = useMemo(
+    () => tasks.find((t) => t.id === detailTaskId) ?? null,
+    [tasks, detailTaskId]
+  );
 
   const [editTarget, setEditTarget] = useState<Task | null>(null);
   const [editTitle, setEditTitle] = useState("");
@@ -615,10 +621,6 @@ export function ProjectTasksClient({
           <div ref={menuContainerRef} className="divide-y divide-border/70">
             {filteredTasks.map((task, index) => {
               const isPendingSync = task.id.startsWith("optimistic-");
-              const canUpdateStatus =
-                tenantStatus === "active" &&
-                !isPendingSync &&
-                (role === "admin" || task.assigned_to === currentUserId);
               const isDone = task.status === "done";
               const isInProgress = task.status === "in_progress";
               const isMenuOpen = openMenuId === task.id;
@@ -643,7 +645,11 @@ export function ProjectTasksClient({
                   key={task.id}
                   className="flex items-center justify-between gap-2.5 px-4 py-3 transition-colors hover:bg-muted/25 sm:px-5 sm:py-3.5"
                 >
-                  <div className="flex min-w-0 flex-1 items-start gap-2.5 sm:gap-3">
+                  <button
+                    type="button"
+                    onClick={() => setDetailTaskId(task.id)}
+                    className="flex min-w-0 flex-1 cursor-pointer items-start gap-2.5 text-left sm:gap-3"
+                  >
                     <span
                       title={
                         isDone ? "Completed" : `Priority: ${task.priority}`
@@ -700,35 +706,28 @@ export function ProjectTasksClient({
                           " · Read-only"}
                       </p>
                     </div>
-                  </div>
+                  </button>
 
                   <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
-                    {/* Inline status select across mobile, tablet & desktop */}
-                    <Select
-                      value={task.status}
-                      disabled={!canUpdateStatus}
-                      onValueChange={(val) => {
-                        if (val) void handleStatusChange(task, val as TaskStatus);
-                      }}
+                    <button
+                      type="button"
+                      onClick={() => setDetailTaskId(task.id)}
+                      className="cursor-pointer"
+                      aria-label={`Open details for ${task.title}`}
                     >
-                      <SelectTrigger
-                        aria-label={`Status for ${task.title}`}
-                        className={`h-7 w-[104px] text-[11px] sm:h-8 sm:w-36 sm:text-xs ${
+                      <Badge
+                        variant={
                           isDone
-                            ? "border-emerald-500/35 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
+                            ? "success"
                             : isInProgress
-                              ? "border-primary/35 bg-primary/10 text-primary"
-                              : ""
-                        }`}
+                              ? "default"
+                              : "secondary"
+                        }
+                        className="text-[10px] sm:text-xs"
                       >
-                        <SelectValue>{statusLabel}</SelectValue>
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="todo">To Do</SelectItem>
-                        <SelectItem value="in_progress">In Progress</SelectItem>
-                        <SelectItem value="done">Done</SelectItem>
-                      </SelectContent>
-                    </Select>
+                        {statusLabel}
+                      </Badge>
+                    </button>
 
                     {/* 3-dots action menu (Edit / Delete) */}
                     {isAdmin && !isPendingSync && (
@@ -788,6 +787,148 @@ export function ProjectTasksClient({
           </div>
         </Card>
       )}
+
+      <ModalDialog
+        open={Boolean(detailTask)}
+        title={detailTask?.title ?? "Task Details"}
+        description={
+          detailTask
+            ? `${project.name} · Created ${new Date(
+                detailTask.created_at
+              ).toLocaleDateString()}`
+            : undefined
+        }
+        onClose={() => setDetailTaskId(null)}
+      >
+        {detailTask &&
+          (() => {
+            const isPending = detailTask.id.startsWith("optimistic-");
+            const canChangeStatus =
+              tenantStatus === "active" &&
+              !isPending &&
+              (role === "admin" || detailTask.assigned_to === currentUserId);
+            const isDone = detailTask.status === "done";
+            const isInProgress = detailTask.status === "in_progress";
+            const currentLabel =
+              detailTask.status === "todo"
+                ? "To Do"
+                : isInProgress
+                  ? "In Progress"
+                  : "Done";
+
+            return (
+              <div className="space-y-4">
+                <div className="flex flex-wrap items-center gap-2">
+                  <Badge
+                    variant={
+                      detailTask.priority === "high"
+                        ? "destructive"
+                        : detailTask.priority === "medium"
+                          ? "warning"
+                          : "outline"
+                    }
+                  >
+                    Priority: {detailTask.priority}
+                  </Badge>
+                  {detailTask.due_date && (
+                    <Badge variant="outline" className="gap-1">
+                      <Calendar className="size-3" />
+                      Due {new Date(detailTask.due_date).toLocaleDateString()}
+                    </Badge>
+                  )}
+                </div>
+
+                <div className="space-y-1">
+                  <p className="text-xs font-medium text-muted-foreground">
+                    Description
+                  </p>
+                  <p className="rounded-lg border border-border/70 bg-muted/25 p-3 text-sm leading-relaxed text-foreground">
+                    {detailTask.description?.trim() ||
+                      "No description provided."}
+                  </p>
+                </div>
+
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <div className="space-y-1">
+                    <p className="text-xs font-medium text-muted-foreground">
+                      Assignee
+                    </p>
+                    <p className="text-sm font-medium">
+                      {detailTask.assigned_to
+                        ? memberLookup.get(detailTask.assigned_to) ?? "Member"
+                        : "Unassigned"}
+                    </p>
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <Label htmlFor="detail-task-status">Status</Label>
+                    <Select
+                      value={detailTask.status}
+                      disabled={!canChangeStatus}
+                      onValueChange={(val) => {
+                        if (val) {
+                          void handleStatusChange(
+                            detailTask,
+                            val as TaskStatus
+                          );
+                        }
+                      }}
+                    >
+                      <SelectTrigger
+                        id="detail-task-status"
+                        className={
+                          isDone
+                            ? "border-emerald-500/35 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
+                            : isInProgress
+                              ? "border-primary/35 bg-primary/10 text-primary"
+                              : undefined
+                        }
+                      >
+                        <SelectValue>{currentLabel}</SelectValue>
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="todo">To Do</SelectItem>
+                        <SelectItem value="in_progress">In Progress</SelectItem>
+                        <SelectItem value="done">Done</SelectItem>
+                      </SelectContent>
+                    </Select>
+                    {!canChangeStatus && (
+                      <p className="text-[11px] text-muted-foreground">
+                        {tenantStatus === "suspended"
+                          ? "Workspace suspended (read-only)."
+                          : "Only the assignee or an admin can update status."}
+                      </p>
+                    )}
+                  </div>
+                </div>
+
+                <div className="flex flex-col-reverse gap-2 border-t border-border/70 pt-3 sm:flex-row sm:justify-end">
+                  {isAdmin && !isPending && (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={() => {
+                        const target = detailTask;
+                        setDetailTaskId(null);
+                        openEditModal(target);
+                      }}
+                      className="gap-1.5"
+                    >
+                      <Pencil className="size-3.5" />
+                      Edit Task
+                    </Button>
+                  )}
+                  <Button
+                    type="button"
+                    onClick={() => setDetailTaskId(null)}
+                  >
+                    Close
+                  </Button>
+                </div>
+              </div>
+            );
+          })()}
+      </ModalDialog>
 
       <ConfirmDialog
         open={Boolean(deleteTarget)}
