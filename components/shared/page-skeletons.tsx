@@ -162,7 +162,7 @@ export function ProjectTasksSkeleton() {
               <Skeleton className="h-3 w-28" />
             </div>
             <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
-              <Skeleton className="h-5 w-14 rounded-full sm:h-6 sm:w-16" />
+              <Skeleton className="h-7 w-[104px] rounded-lg sm:h-8 sm:w-36" />
               <Skeleton className="size-7 rounded-md" />
             </div>
           </div>

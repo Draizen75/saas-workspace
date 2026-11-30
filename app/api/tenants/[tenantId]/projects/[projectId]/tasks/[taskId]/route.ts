@@ -111,6 +111,32 @@ export async function PATCH(
     if (body.assigned_to !== undefined) updates.assigned_to = body.assigned_to;
     if (body.due_date !== undefined) updates.due_date = body.due_date;
 
+    if (body.status === "done") {
+      if (existing.status !== "done") {
+        updates.completed_at = new Date().toISOString();
+        updates.completed_by = user.id;
+      }
+      if (body.completion_note !== undefined) {
+        updates.completion_note = body.completion_note || null;
+      }
+      if (body.proof_url !== undefined) {
+        updates.proof_url = body.proof_url || null;
+      }
+    } else if (body.status !== undefined) {
+      // Reopening a task clears prior completion proof
+      updates.completed_at = null;
+      updates.completed_by = null;
+      updates.completion_note = null;
+      updates.proof_url = null;
+    } else {
+      if (body.completion_note !== undefined) {
+        updates.completion_note = body.completion_note || null;
+      }
+      if (body.proof_url !== undefined) {
+        updates.proof_url = body.proof_url || null;
+      }
+    }
+
     const { data, error } = await supabase
       .from("tasks")
       .update(updates)
@@ -139,6 +165,12 @@ export async function PATCH(
         metadata: {
           project_id: projectId,
           ...(statusChanged ? { status: data.status } : {}),
+          ...(data.status === "done" && data.completion_note
+            ? { completion_note: data.completion_note }
+            : {}),
+          ...(data.status === "done" && data.proof_url
+            ? { has_proof: true }
+            : {}),
         },
       }),
       assigneeChanged && data.assigned_to

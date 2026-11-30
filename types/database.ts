@@ -65,6 +65,10 @@ export interface Task {
   assigned_to: string | null;
   created_by: string | null;
   due_date: string | null;
+  completion_note?: string | null;
+  proof_url?: string | null;
+  completed_at?: string | null;
+  completed_by?: string | null;
   created_at: string;
   updated_at: string;
 }

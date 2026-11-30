@@ -107,6 +107,17 @@ export const updateTaskSchema = z
       .regex(/^\d{4}-\d{2}-\d{2}$/, "due_date must be YYYY-MM-DD")
       .nullable()
       .optional(),
+    completion_note: z.string().trim().max(2000).nullable().optional(),
+    proof_url: z
+      .string()
+      .trim()
+      .url("Proof URL must be a valid http/https URL")
+      .refine(
+        (u) => u.startsWith("http://") || u.startsWith("https://"),
+        "Only http/https URLs are allowed"
+      )
+      .nullable()
+      .optional(),
   })
   .refine((data) => Object.values(data).some((v) => v !== undefined), {
     message: "At least one field must be provided",

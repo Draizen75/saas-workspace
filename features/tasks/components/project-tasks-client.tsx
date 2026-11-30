@@ -10,6 +10,7 @@ import {
   CheckCircle2,
   CheckSquare,
   Clock,
+  ExternalLink,
   ListTodo,
   MoreVertical,
   Pencil,
@@ -79,6 +80,9 @@ export function ProjectTasksClient({
 
   const [deleteTarget, setDeleteTarget] = useState<Task | null>(null);
   const [detailTaskId, setDetailTaskId] = useState<string | null>(null);
+  const [completeTarget, setCompleteTarget] = useState<Task | null>(null);
+  const [completionNote, setCompletionNote] = useState("");
+  const [proofUrl, setProofUrl] = useState("");
 
   const detailTask = useMemo(
     () => tasks.find((t) => t.id === detailTaskId) ?? null,
@@ -332,11 +336,52 @@ export function ProjectTasksClient({
     }
   }
 
-  async function handleStatusChange(task: Task, status: TaskStatus) {
+  function requestStatusChange(task: Task, status: TaskStatus) {
+    if (status === "done" && task.status !== "done") {
+      setCompleteTarget(task);
+      setCompletionNote(task.completion_note ?? "");
+      setProofUrl(task.proof_url ?? "");
+      return;
+    }
+    void handleStatusChange(task, status);
+  }
+
+  async function handleStatusChange(
+    task: Task,
+    status: TaskStatus,
+    proof?: { completionNote: string; proofUrl: string }
+  ) {
     const previousTasks = tasks;
+    const trimmedNote = proof ? proof.completionNote.trim() || null : undefined;
+    const trimmedUrl = proof ? proof.proofUrl.trim() || null : undefined;
+
     toast.success("Task status updated", task.title);
     setTasks((prev) =>
-      prev.map((t) => (t.id === task.id ? { ...t, status } : t))
+      prev.map((t) =>
+        t.id === task.id
+          ? {
+              ...t,
+              status,
+              ...(status === "done"
+                ? {
+                    completed_at: new Date().toISOString(),
+                    completed_by: currentUserId,
+                    ...(trimmedNote !== undefined
+                      ? { completion_note: trimmedNote }
+                      : {}),
+                    ...(trimmedUrl !== undefined
+                      ? { proof_url: trimmedUrl }
+                      : {}),
+                  }
+                : {
+                    completed_at: null,
+                    completed_by: null,
+                    completion_note: null,
+                    proof_url: null,
+                  }),
+            }
+          : t
+      )
     );
 
     try {
@@ -345,7 +390,13 @@ export function ProjectTasksClient({
         {
           method: "PATCH",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ status }),
+          body: JSON.stringify({
+            status,
+            ...(trimmedNote !== undefined
+              ? { completion_note: trimmedNote }
+              : {}),
+            ...(trimmedUrl !== undefined ? { proof_url: trimmedUrl } : {}),
+          }),
         }
       );
       const payload = await res.json();
@@ -363,6 +414,19 @@ export function ProjectTasksClient({
       setTasks(previousTasks);
       toast.error("Network error", "Could not update task status.");
     }
+  }
+
+  async function handleConfirmComplete(e: React.FormEvent) {
+    e.preventDefault();
+    if (!completeTarget) return;
+    const target = completeTarget;
+    const note = completionNote;
+    const url = proofUrl;
+    setCompleteTarget(null);
+    await handleStatusChange(target, "done", {
+      completionNote: note,
+      proofUrl: url,
+    });
   }
 
   function openEditModal(task: Task) {
@@ -621,6 +685,10 @@ export function ProjectTasksClient({
           <div ref={menuContainerRef} className="divide-y divide-border/70">
             {filteredTasks.map((task, index) => {
               const isPendingSync = task.id.startsWith("optimistic-");
+              const canUpdateStatus =
+                tenantStatus === "active" &&
+                !isPendingSync &&
+                (role === "admin" || task.assigned_to === currentUserId);
               const isDone = task.status === "done";
               const isInProgress = task.status === "in_progress";
               const isMenuOpen = openMenuId === task.id;
@@ -709,25 +777,31 @@ export function ProjectTasksClient({
                   </button>
 
                   <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
-                    <button
-                      type="button"
-                      onClick={() => setDetailTaskId(task.id)}
-                      className="cursor-pointer"
-                      aria-label={`Open details for ${task.title}`}
+                    <Select
+                      value={task.status}
+                      disabled={!canUpdateStatus}
+                      onValueChange={(val) => {
+                        if (val) requestStatusChange(task, val as TaskStatus);
+                      }}
                     >
-                      <Badge
-                        variant={
+                      <SelectTrigger
+                        aria-label={`Status for ${task.title}`}
+                        className={`h-7 w-[104px] text-[11px] sm:h-8 sm:w-36 sm:text-xs ${
                           isDone
-                            ? "success"
+                            ? "border-emerald-500/35 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
                             : isInProgress
-                              ? "default"
-                              : "secondary"
-                        }
-                        className="text-[10px] sm:text-xs"
+                              ? "border-primary/35 bg-primary/10 text-primary"
+                              : ""
+                        }`}
                       >
-                        {statusLabel}
-                      </Badge>
-                    </button>
+                        <SelectValue>{statusLabel}</SelectValue>
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="todo">To Do</SelectItem>
+                        <SelectItem value="in_progress">In Progress</SelectItem>
+                        <SelectItem value="done">Done</SelectItem>
+                      </SelectContent>
+                    </Select>
 
                     {/* 3-dots action menu (Edit / Delete) */}
                     {isAdmin && !isPendingSync && (
@@ -867,10 +941,7 @@ export function ProjectTasksClient({
                       disabled={!canChangeStatus}
                       onValueChange={(val) => {
                         if (val) {
-                          void handleStatusChange(
-                            detailTask,
-                            val as TaskStatus
-                          );
+                          requestStatusChange(detailTask, val as TaskStatus);
                         }
                       }}
                     >
@@ -902,6 +973,48 @@ export function ProjectTasksClient({
                   </div>
                 </div>
 
+                {isDone && (
+                  <div className="space-y-2 rounded-lg border border-emerald-500/30 bg-emerald-500/[0.05] p-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-700 dark:text-emerald-400">
+                        <CheckCircle2 className="size-3.5 text-emerald-500" />
+                        Completion Details
+                      </span>
+                      {detailTask.completed_at && (
+                        <span className="text-[11px] text-muted-foreground">
+                          {new Date(detailTask.completed_at).toLocaleString()}
+                          {detailTask.completed_by
+                            ? ` · ${
+                                memberLookup.get(detailTask.completed_by) ??
+                                "Member"
+                              }`
+                            : ""}
+                        </span>
+                      )}
+                    </div>
+                    {detailTask.completion_note ? (
+                      <p className="text-xs leading-relaxed text-foreground">
+                        {detailTask.completion_note}
+                      </p>
+                    ) : (
+                      <p className="text-xs text-muted-foreground">
+                        No completion note provided.
+                      </p>
+                    )}
+                    {detailTask.proof_url && (
+                      <a
+                        href={detailTask.proof_url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1.5 text-xs font-medium text-primary hover:underline"
+                      >
+                        <ExternalLink className="size-3" />
+                        View Completion Proof
+                      </a>
+                    )}
+                  </div>
+                )}
+
                 <div className="flex flex-col-reverse gap-2 border-t border-border/70 pt-3 sm:flex-row sm:justify-end">
                   {isAdmin && !isPending && (
                     <Button
@@ -928,6 +1041,54 @@ export function ProjectTasksClient({
               </div>
             );
           })()}
+      </ModalDialog>
+
+      <ModalDialog
+        open={Boolean(completeTarget)}
+        title="Complete Task"
+        description={
+          completeTarget
+            ? `Add an optional completion note or proof link for "${completeTarget.title}".`
+            : undefined
+        }
+        onClose={() => setCompleteTarget(null)}
+      >
+        <form onSubmit={handleConfirmComplete} className="space-y-4">
+          <div className="space-y-1.5">
+            <Label htmlFor="complete-note">Completion Note</Label>
+            <Textarea
+              id="complete-note"
+              value={completionNote}
+              onChange={(e) => setCompletionNote(e.target.value)}
+              placeholder="Summary of what was completed or verified..."
+              rows={3}
+              maxLength={2000}
+            />
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="complete-proof-url">Proof URL (optional)</Label>
+            <Input
+              id="complete-proof-url"
+              type="url"
+              value={proofUrl}
+              onChange={(e) => setProofUrl(e.target.value)}
+              placeholder="https://github.com/... or https://..."
+            />
+          </div>
+          <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setCompleteTarget(null)}
+            >
+              Cancel
+            </Button>
+            <Button type="submit" className="gap-1.5">
+              <CheckCircle2 className="size-3.5" />
+              Mark as Done
+            </Button>
+          </div>
+        </form>
       </ModalDialog>
 
       <ConfirmDialog
