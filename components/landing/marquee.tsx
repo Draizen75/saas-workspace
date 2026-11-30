@@ -10,28 +10,33 @@ interface MarqueeProps {
 }
 
 /**
- * Infinite horizontal marquee with soft edge fades, hover pause,
- * and `prefers-reduced-motion` support.
+ * Infinite horizontal marquee with soft edge fades and desktop hover pause.
  */
 export function Marquee({
   children,
   className,
   reverse = false,
   pauseOnHover = true,
-  durationSeconds = 28,
+  durationSeconds = 20,
 }: MarqueeProps) {
+  const trackStyle: CSSProperties = {
+    animationName: reverse ? "marquee-scroll-reverse" : "marquee-scroll",
+    animationDuration: `${durationSeconds}s`,
+    animationTimingFunction: "linear",
+    animationIterationCount: "infinite",
+  };
+
   return (
     <div
       className={cn(
         "group relative flex w-full overflow-hidden [mask-image:linear-gradient(to_right,transparent,black_8%,black_92%,transparent)]",
         className
       )}
-      style={{ "--marquee-duration": `${durationSeconds}s` } as CSSProperties}
     >
       <div
+        style={trackStyle}
         className={cn(
-          "flex w-max shrink-0 items-center gap-3 pr-3",
-          reverse ? "animate-marquee-reverse" : "animate-marquee",
+          "marquee-track flex w-max shrink-0 items-center gap-3 pr-3 will-change-transform",
           pauseOnHover &&
             "[@media(hover:hover)]:group-hover:[animation-play-state:paused]"
         )}

@@ -2,11 +2,11 @@
 
 import { useEffect, useMemo, useRef, useState, type MouseEvent } from "react";
 import {
+  Activity,
   CheckCircle2,
   Circle,
   MessageSquare,
   Send,
-  ShieldCheck,
   Sparkles,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -17,7 +17,7 @@ interface DemoTask {
   id: string;
   title: string;
   done: boolean;
-  tag: string;
+  priority: "high" | "medium" | "low";
 }
 
 interface DemoChatMsg {
@@ -27,14 +27,25 @@ interface DemoChatMsg {
   time: string;
 }
 
+interface DemoActivity {
+  id: string;
+  action: string;
+  detail: string;
+  time: string;
+}
+
 interface DemoTenant {
   id: string;
   initials: string;
   name: string;
   slug: string;
+  role: "admin" | "member";
   projects: number;
-  baseCompletion: number;
+  baseOpen: number;
+  baseCompleted: number;
+  members: number;
   tasks: DemoTask[];
+  activities: DemoActivity[];
   messages: DemoChatMsg[];
 }
 
@@ -44,16 +55,24 @@ const INITIAL_TENANTS: DemoTenant[] = [
     initials: "AC",
     name: "Acme Engineering",
     slug: "/acme-eng",
-    projects: 12,
-    baseCompletion: 84,
+    role: "admin",
+    projects: 4,
+    baseOpen: 3,
+    baseCompleted: 9,
+    members: 6,
     tasks: [
-      { id: "a1", title: "RLS isolation tests passing", done: true, tag: "Security" },
-      { id: "a2", title: "Realtime #general channel", done: true, tag: "Synced" },
-      { id: "a3", title: "Cross-tenant FK audit", done: false, tag: "Review" },
+      { id: "a1", title: "Verify RLS isolation tests", done: true, priority: "high" },
+      { id: "a2", title: "Ship #general Realtime sync", done: true, priority: "medium" },
+      { id: "a3", title: "Audit composite FK indexes", done: false, priority: "high" },
+    ],
+    activities: [
+      { id: "act1", action: "Task completed", detail: "Verify RLS isolation tests", time: "2m ago" },
+      { id: "act2", action: "Member joined", detail: "Leo (member)", time: "14m ago" },
+      { id: "act3", action: "Project created", detail: "Core Platform v2", time: "1h ago" },
     ],
     messages: [
-      { id: "m1", author: "Maya (Admin)", text: "Deployed composite FK migration.", time: "2m ago" },
-      { id: "m2", author: "Liam (Dev)", text: "All 9 unit & RLS checks green!", time: "Just now" },
+      { id: "m1", author: "Draizen (admin)", text: "Deployed composite FK migration.", time: "2m ago" },
+      { id: "m2", author: "Leo (member)", text: "All task status updates syncing live!", time: "Just now" },
     ],
   },
   {
@@ -61,16 +80,24 @@ const INITIAL_TENANTS: DemoTenant[] = [
     initials: "NS",
     name: "Northstar Ops",
     slug: "/northstar",
-    projects: 7,
-    baseCompletion: 92,
+    role: "member",
+    projects: 3,
+    baseOpen: 2,
+    baseCompleted: 11,
+    members: 4,
     tasks: [
-      { id: "n1", title: "Q4 vendor onboarding flow", done: true, tag: "Ops" },
-      { id: "n2", title: "SOC2 evidence export", done: true, tag: "Audit" },
-      { id: "n3", title: "Member invite RBAC check", done: false, tag: "Pending" },
+      { id: "n1", title: "Q4 vendor onboarding checklist", done: true, priority: "medium" },
+      { id: "n2", title: "Review RBAC role permissions", done: true, priority: "high" },
+      { id: "n3", title: "Prepare weekly ops summary", done: false, priority: "low" },
+    ],
+    activities: [
+      { id: "act4", action: "Task updated", detail: "Review RBAC role permissions", time: "6m ago" },
+      { id: "act5", action: "Project updated", detail: "Vendor Onboarding", time: "35m ago" },
+      { id: "act6", action: "Message posted", detail: "#general channel", time: "1h ago" },
     ],
     messages: [
-      { id: "m3", author: "Elena (Admin)", text: "Zero cross-tenant queries verified.", time: "5m ago" },
-      { id: "m4", author: "Noah (Ops)", text: "Ready for Monday rollout.", time: "1m ago" },
+      { id: "m3", author: "Elena (admin)", text: "Zero cross-tenant queries verified.", time: "5m ago" },
+      { id: "m4", author: "Noah (member)", text: "Ready for Monday rollout.", time: "1m ago" },
     ],
   },
   {
@@ -78,21 +105,29 @@ const INITIAL_TENANTS: DemoTenant[] = [
     initials: "VL",
     name: "Vanguard Labs",
     slug: "/vanguard",
-    projects: 19,
-    baseCompletion: 78,
+    role: "admin",
+    projects: 7,
+    baseOpen: 5,
+    baseCompleted: 14,
+    members: 9,
     tasks: [
-      { id: "v1", title: "Optimistic task mutations", done: true, tag: "UI" },
-      { id: "v2", title: "Next.js 16 proxy refresh", done: false, tag: "Auth" },
-      { id: "v3", title: "Webhook signature guard", done: false, tag: "API" },
+      { id: "v1", title: "Optimistic task mutations", done: true, priority: "high" },
+      { id: "v2", title: "Next.js 16 proxy claims check", done: false, priority: "high" },
+      { id: "v3", title: "Mobile drawer responsive QA", done: false, priority: "medium" },
+    ],
+    activities: [
+      { id: "act7", action: "Task completed", detail: "Optimistic task mutations", time: "4m ago" },
+      { id: "act8", action: "Role updated", detail: "Kai → admin", time: "22m ago" },
+      { id: "act9", action: "Project created", detail: "API Gateway", time: "2h ago" },
     ],
     messages: [
-      { id: "m5", author: "Aria (Lead)", text: "Latency dropped to 18ms p95.", time: "4m ago" },
-      { id: "m6", author: "Kai (Eng)", text: "Testing optimistic rollback now.", time: "Now" },
+      { id: "m5", author: "Aria (admin)", text: "Auth latency dropped significantly.", time: "4m ago" },
+      { id: "m6", author: "Kai (admin)", text: "Testing optimistic rollback now.", time: "Now" },
     ],
   },
 ];
 
-function useAnimatedNumber(target: number, durationMs = 420) {
+function useAnimatedNumber(target: number, durationMs = 360) {
   const [display, setDisplay] = useState(target);
   const previousRef = useRef(target);
 
@@ -134,7 +169,7 @@ function useAnimatedNumber(target: number, durationMs = 420) {
 export function InteractiveHeroPreview() {
   const [tenants, setTenants] = useState<DemoTenant[]>(INITIAL_TENANTS);
   const [activeId, setActiveId] = useState<string>("acme");
-  const [activeTab, setActiveTab] = useState<"tasks" | "chat">("tasks");
+  const [activeTab, setActiveTab] = useState<"tasks" | "activity" | "chat">("tasks");
   const [draft, setDraft] = useState("");
   const [tilt, setTilt] = useState({ rx: 0, ry: 0, gx: 50, gy: 50, hovering: false });
 
@@ -143,16 +178,19 @@ export function InteractiveHeroPreview() {
     [tenants, activeId]
   );
 
-  const completionPct = useMemo(() => {
-    const total = activeTenant.tasks.length;
+  const taskStats = useMemo(() => {
     const done = activeTenant.tasks.filter((t) => t.done).length;
-    const ratio = total > 0 ? Math.round((done / total) * 100) : 0;
-    // Blend base completion with live interactive task toggles
-    return Math.min(100, Math.max(0, Math.round(activeTenant.baseCompletion * 0.5 + ratio * 0.5)));
+    const open = activeTenant.tasks.length - done;
+    return {
+      open: activeTenant.baseOpen + open,
+      completed: activeTenant.baseCompleted + done,
+    };
   }, [activeTenant]);
 
   const animatedProjects = useAnimatedNumber(activeTenant.projects);
-  const animatedCompletion = useAnimatedNumber(completionPct);
+  const animatedOpen = useAnimatedNumber(taskStats.open);
+  const animatedCompleted = useAnimatedNumber(taskStats.completed);
+  const animatedMembers = useAnimatedNumber(activeTenant.members);
 
   function toggleTask(taskId: string) {
     setTenants((prev) =>
@@ -183,7 +221,7 @@ export function InteractiveHeroPreview() {
                 ...tenant.messages.slice(-2),
                 {
                   id: `msg-${Date.now()}`,
-                  author: "You (Preview)",
+                  author: `You (${tenant.role})`,
                   text: trimmed,
                   time: "Just now",
                 },
@@ -225,7 +263,6 @@ export function InteractiveHeroPreview() {
       className="relative"
       style={{ perspective: "1200px" }}
     >
-      {/* Ambient glow behind card */}
       <div
         aria-hidden="true"
         className="pointer-events-none absolute -inset-3 rounded-3xl bg-primary/15 opacity-60 blur-2xl transition-opacity duration-500"
@@ -237,7 +274,6 @@ export function InteractiveHeroPreview() {
           transform: `rotateX(${tilt.rx}deg) rotateY(${tilt.ry}deg)`,
         }}
       >
-        {/* Interactive cursor spotlight */}
         <div
           aria-hidden="true"
           className="pointer-events-none absolute inset-0 transition-opacity duration-300"
@@ -247,7 +283,7 @@ export function InteractiveHeroPreview() {
           }}
         />
 
-        {/* Tenant Switcher Bar */}
+        {/* Organization Switcher Bar */}
         <div className="relative flex flex-wrap items-center justify-between gap-2 border-b border-border/70 bg-muted/35 px-3 py-2.5 sm:px-4">
           <div className="flex items-center gap-1 rounded-lg bg-muted/70 p-0.5">
             {tenants.map((t) => {
@@ -282,75 +318,98 @@ export function InteractiveHeroPreview() {
 
           <Badge variant="success" className="gap-1 text-[10px]">
             <span className="size-1.5 rounded-full bg-emerald-500 animate-pulse" />
-            Live Sync
+            Realtime
           </Badge>
         </div>
 
-        {/* Workspace Header */}
+        {/* Workspace Header (mirrors WorkspaceShell) */}
         <div className="relative flex items-center justify-between border-b border-border/60 px-4 py-2.5">
           <div className="min-w-0">
             <p className="truncate text-xs font-semibold leading-tight">
               {activeTenant.name}
             </p>
             <p className="truncate text-[10px] text-muted-foreground">
-              {activeTenant.slug} · RLS Tenant Isolated
+              {activeTenant.slug} · Scoped Workspace
             </p>
           </div>
-          <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-accent px-2 py-0.5 text-[10px] font-medium text-accent-foreground">
-            <ShieldCheck className="size-3" />
-            Scoped
-          </span>
+          <Badge
+            variant={activeTenant.role === "admin" ? "default" : "secondary"}
+            className="shrink-0 text-[10px]"
+          >
+            {activeTenant.role}
+          </Badge>
         </div>
 
         <CardContent className="relative space-y-3.5 p-4">
-          {/* Animated KPI Row */}
-          <div className="grid grid-cols-2 gap-2.5">
-            <div className="rounded-lg border border-border/70 bg-muted/20 p-3 transition-colors hover:border-primary/40">
-              <p className="text-[10px] font-semibold tracking-wider text-muted-foreground uppercase">
-                Active Projects
+          {/* 4-KPI Grid matching Workspace Overview */}
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+            <div className="rounded-lg border border-border/70 bg-muted/20 p-2.5">
+              <p className="text-[9px] font-semibold tracking-wide text-muted-foreground uppercase">
+                Projects
               </p>
-              <p className="mt-1 text-xl font-semibold tabular-nums">
+              <p className="mt-1 text-lg font-semibold tabular-nums">
                 {animatedProjects}
               </p>
             </div>
-            <div className="rounded-lg border border-border/70 bg-muted/20 p-3 transition-colors hover:border-primary/40">
-              <div className="flex items-center justify-between">
-                <p className="text-[10px] font-semibold tracking-wider text-muted-foreground uppercase">
-                  Completion
-                </p>
-                <span className="text-[10px] font-medium text-primary tabular-nums">
-                  {animatedCompletion}%
-                </span>
-              </div>
-              <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-muted">
-                <div
-                  className="h-full rounded-full bg-primary transition-all duration-500 ease-out"
-                  style={{ width: `${animatedCompletion}%` }}
-                />
-              </div>
+            <div className="rounded-lg border border-border/70 bg-muted/20 p-2.5">
+              <p className="text-[9px] font-semibold tracking-wide text-muted-foreground uppercase">
+                Open Tasks
+              </p>
+              <p className="mt-1 text-lg font-semibold tabular-nums">
+                {animatedOpen}
+              </p>
+            </div>
+            <div className="rounded-lg border border-border/70 bg-muted/20 p-2.5">
+              <p className="text-[9px] font-semibold tracking-wide text-muted-foreground uppercase">
+                Completed
+              </p>
+              <p className="mt-1 text-lg font-semibold text-emerald-600 dark:text-emerald-400 tabular-nums">
+                {animatedCompleted}
+              </p>
+            </div>
+            <div className="rounded-lg border border-border/70 bg-muted/20 p-2.5">
+              <p className="text-[9px] font-semibold tracking-wide text-muted-foreground uppercase">
+                Members
+              </p>
+              <p className="mt-1 text-lg font-semibold tabular-nums">
+                {animatedMembers}
+              </p>
             </div>
           </div>
 
-          {/* Interactive Mode Tabs: Tasks vs #general Chat */}
+          {/* Interactive Tabs matching Workspace modules */}
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="inline-flex rounded-md border border-border/70 bg-muted/30 p-0.5 text-[11px]">
               <button
                 type="button"
                 onClick={() => setActiveTab("tasks")}
                 className={cn(
-                  "rounded px-2.5 py-1 font-medium transition-colors",
+                  "rounded px-2 py-1 font-medium transition-colors",
                   activeTab === "tasks"
                     ? "bg-background text-foreground shadow-xs"
                     : "text-muted-foreground hover:text-foreground"
                 )}
               >
-                Optimistic Tasks
+                My Tasks
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveTab("activity")}
+                className={cn(
+                  "inline-flex items-center gap-1 rounded px-2 py-1 font-medium transition-colors",
+                  activeTab === "activity"
+                    ? "bg-background text-foreground shadow-xs"
+                    : "text-muted-foreground hover:text-foreground"
+                )}
+              >
+                <Activity className="size-3" />
+                Activity
               </button>
               <button
                 type="button"
                 onClick={() => setActiveTab("chat")}
                 className={cn(
-                  "inline-flex items-center gap-1 rounded px-2.5 py-1 font-medium transition-colors",
+                  "inline-flex items-center gap-1 rounded px-2 py-1 font-medium transition-colors",
                   activeTab === "chat"
                     ? "bg-background text-foreground shadow-xs"
                     : "text-muted-foreground hover:text-foreground"
@@ -363,7 +422,7 @@ export function InteractiveHeroPreview() {
 
             <span className="inline-flex items-center gap-1 text-[10px] text-muted-foreground">
               <Sparkles className="size-3 text-primary" />
-              Interactive
+              Live Preview
             </span>
           </div>
 
@@ -378,7 +437,7 @@ export function InteractiveHeroPreview() {
                 >
                   <span className="flex min-w-0 items-center gap-2">
                     {task.done ? (
-                      <CheckCircle2 className="size-3.5 shrink-0 text-emerald-500 transition-transform duration-200 scale-100" />
+                      <CheckCircle2 className="size-3.5 shrink-0 text-emerald-500" />
                     ) : (
                       <Circle className="size-3.5 shrink-0 text-muted-foreground" />
                     )}
@@ -392,16 +451,41 @@ export function InteractiveHeroPreview() {
                     </span>
                   </span>
                   <Badge
-                    variant={task.done ? "success" : "secondary"}
+                    variant={
+                      task.done
+                        ? "success"
+                        : task.priority === "high"
+                          ? "destructive"
+                          : "secondary"
+                    }
                     className="shrink-0 text-[10px]"
                   >
-                    {task.done ? "Done" : task.tag}
+                    {task.done ? "Done" : task.priority}
                   </Badge>
                 </button>
               ))}
               <p className="px-2 pt-1 text-[10px] text-muted-foreground">
-                Tip: Click any task above to test optimistic state updates.
+                Click any task to test optimistic updates on Open / Completed KPIs.
               </p>
+            </div>
+          ) : activeTab === "activity" ? (
+            <div className="space-y-1.5 rounded-lg border border-border/70 p-2.5">
+              {activeTenant.activities.map((item) => (
+                <div
+                  key={item.id}
+                  className="flex items-center justify-between gap-2 rounded-md px-2 py-1.5 text-xs"
+                >
+                  <div className="min-w-0">
+                    <p className="truncate font-medium">{item.action}</p>
+                    <p className="truncate text-[10px] text-muted-foreground">
+                      {item.detail}
+                    </p>
+                  </div>
+                  <span className="shrink-0 text-[10px] text-muted-foreground">
+                    {item.time}
+                  </span>
+                </div>
+              ))}
             </div>
           ) : (
             <div className="space-y-2.5 rounded-lg border border-border/70 p-2.5">
@@ -412,7 +496,9 @@ export function InteractiveHeroPreview() {
                     className="rounded-md bg-muted/40 px-2.5 py-1.5 text-xs"
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <span className="font-semibold text-[11px]">{msg.author}</span>
+                      <span className="text-[11px] font-semibold">
+                        {msg.author}
+                      </span>
                       <span className="text-[10px] text-muted-foreground">
                         {msg.time}
                       </span>

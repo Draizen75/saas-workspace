@@ -210,11 +210,20 @@
 }
 
 @keyframes marquee-scroll {
-  0% {
+  from {
     transform: translate3d(0, 0, 0);
   }
-  100% {
+  to {
     transform: translate3d(-50%, 0, 0);
+  }
+}
+
+@keyframes marquee-scroll-reverse {
+  from {
+    transform: translate3d(-50%, 0, 0);
+  }
+  to {
+    transform: translate3d(0, 0, 0);
   }
 }
 
@@ -226,22 +235,15 @@
   animation: shimmer-sweep 2.8s ease-in-out infinite;
 }
 
-.animate-marquee {
-  animation: marquee-scroll var(--marquee-duration, 28s) linear infinite;
-}
-
-.animate-marquee-reverse {
-  animation: marquee-scroll var(--marquee-duration, 28s) linear infinite reverse;
-}
-
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
   }
   .animate-float-slow,
-  .animate-shimmer-sweep,
-  .animate-marquee,
-  .animate-marquee-reverse {
+  .animate-shimmer-sweep {
     animation: none;
+  }
+  .marquee-track {
+    animation-duration: 90s !important;
   }
 }
