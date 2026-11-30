@@ -216,24 +216,41 @@ export function ProfileSkeleton() {
         </div>
       </div>
       <div className="mx-auto max-w-4xl px-4 py-8 sm:px-6 space-y-6">
-        <div className="rounded-xl border border-border/80 bg-card p-6 flex items-center gap-4">
-          <Skeleton className="size-14 rounded-full shrink-0" />
-          <div className="space-y-2 flex-1">
-            <Skeleton className="h-5 w-44" />
-            <Skeleton className="h-4 w-56 max-w-full" />
+        <Skeleton className="h-3.5 w-32" />
+        <div className="rounded-xl border border-border/80 bg-card p-5 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-center gap-4 min-w-0">
+            <Skeleton className="size-12 rounded-full shrink-0" />
+            <div className="space-y-2 flex-1 min-w-0">
+              <Skeleton className="h-5 w-44 max-w-full" />
+              <Skeleton className="h-3.5 w-56 max-w-full" />
+            </div>
           </div>
+          <Skeleton className="h-5 w-28 rounded-full shrink-0" />
         </div>
         <div className="grid gap-6 lg:grid-cols-2">
           <div className="rounded-xl border border-border/80 bg-card p-6 space-y-4">
             <Skeleton className="h-5 w-32" />
+            <Skeleton className="h-3.5 w-56 max-w-full" />
+            <Skeleton className="h-9 w-full rounded-lg" />
             <Skeleton className="h-9 w-full rounded-lg" />
             <Skeleton className="h-9 w-full rounded-lg" />
             <Skeleton className="h-8 w-28 rounded-lg" />
           </div>
           <div className="rounded-xl border border-border/80 bg-card p-6 space-y-4">
             <Skeleton className="h-5 w-40" />
+            <Skeleton className="h-3.5 w-60 max-w-full" />
             <Skeleton className="h-14 w-full rounded-lg" />
             <Skeleton className="h-14 w-full rounded-lg" />
+          </div>
+        </div>
+        <div className="rounded-xl border border-destructive/30 bg-card p-6 space-y-4">
+          <div className="space-y-1.5">
+            <Skeleton className="h-5 w-28" />
+            <Skeleton className="h-3.5 w-72 max-w-full" />
+          </div>
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <Skeleton className="h-3.5 w-64 max-w-full" />
+            <Skeleton className="h-8 w-full rounded-lg sm:w-32" />
           </div>
         </div>
       </div>
