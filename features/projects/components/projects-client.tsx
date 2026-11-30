@@ -22,6 +22,7 @@ import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import { ModalDialog } from "@/components/shared/modal-dialog";
 import { SearchInput } from "@/components/shared/search-input";
 import { EmptyState } from "@/components/shared/empty-state";
+import { PaginationControls } from "@/components/shared/pagination-controls";
 import { useToast } from "@/components/shared/toast-provider";
 import type {
   OrganizationRole,
@@ -53,6 +54,8 @@ export function ProjectsClient({
   const [showCreate, setShowCreate] = useState(false);
   const [query, setQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<"all" | ProjectStatus>("all");
+  const [page, setPage] = useState(1);
+  const pageSize = 8;
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
 
@@ -446,8 +449,19 @@ export function ProjectsClient({
           }
         />
       ) : (
-        <div className="grid gap-3 sm:grid-cols-2">
-          {filteredProjects.map((project) => {
+        <>
+          <div className="grid gap-3 sm:grid-cols-2">
+            {(() => {
+              const totalPages = Math.max(
+                1,
+                Math.ceil(filteredProjects.length / pageSize)
+              );
+              const safePage = Math.min(page, totalPages);
+              return filteredProjects.slice(
+                (safePage - 1) * pageSize,
+                safePage * pageSize
+              );
+            })().map((project) => {
             const isPendingSync = project.id.startsWith("optimistic-");
             const pct =
               project.totalTasks > 0
@@ -560,7 +574,18 @@ export function ProjectsClient({
               </Card>
             );
           })}
-        </div>
+          </div>
+          <Card className="gap-0 overflow-hidden p-0">
+            <PaginationControls
+              currentPage={page}
+              totalItems={filteredProjects.length}
+              pageSize={pageSize}
+              onPageChange={setPage}
+              itemLabel="projects"
+              className="border-t-0"
+            />
+          </Card>
+        </>
       )}
 
       <ModalDialog

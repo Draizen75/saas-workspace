@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import { SearchInput } from "@/components/shared/search-input";
+import { PaginationControls } from "@/components/shared/pagination-controls";
 import { useToast } from "@/components/shared/toast-provider";
 import type { PlatformUserItem } from "@/features/tenants/lib/platform-data";
 
@@ -22,6 +23,8 @@ export function PlatformUsersClient({
   const { toast } = useToast();
   const [users, setUsers] = useState<PlatformUserItem[]>(initialUsers);
   const [query, setQuery] = useState("");
+  const [page, setPage] = useState(1);
+  const pageSize = 15;
   const [target, setTarget] = useState<{
     user: PlatformUserItem;
     grant: boolean;
@@ -108,7 +111,17 @@ export function PlatformUsersClient({
               No users match your search.
             </p>
           ) : (
-            filteredUsers.map((u) => {
+            (() => {
+              const totalPages = Math.max(
+                1,
+                Math.ceil(filteredUsers.length / pageSize)
+              );
+              const safePage = Math.min(page, totalPages);
+              return filteredUsers.slice(
+                (safePage - 1) * pageSize,
+                safePage * pageSize
+              );
+            })().map((u) => {
               const displayName = u.fullName || u.email || u.id;
               return (
                 <div
@@ -161,6 +174,13 @@ export function PlatformUsersClient({
             })
           )}
         </div>
+        <PaginationControls
+          currentPage={page}
+          totalItems={filteredUsers.length}
+          pageSize={pageSize}
+          onPageChange={setPage}
+          itemLabel="users"
+        />
       </Card>
 
       <ConfirmDialog

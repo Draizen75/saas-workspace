@@ -8,6 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import { SearchInput } from "@/components/shared/search-input";
+import { PaginationControls } from "@/components/shared/pagination-controls";
 import { useToast } from "@/components/shared/toast-provider";
 import type { PlatformTenantItem } from "@/features/tenants/lib/platform-data";
 import type { Tenant, TenantStatus } from "@/types/database";
@@ -22,6 +23,8 @@ export function PlatformTenantsClient({
   const [tenants, setTenants] = useState<PlatformTenantItem[]>(initialTenants);
   const [query, setQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<"all" | TenantStatus>("all");
+  const [page, setPage] = useState(1);
+  const pageSize = 10;
   const [target, setTarget] = useState<{
     tenant: PlatformTenantItem;
     nextStatus: TenantStatus;
@@ -127,7 +130,17 @@ export function PlatformTenantsClient({
               No tenants match your search.
             </p>
           ) : (
-            filteredTenants.map((tenant) => {
+            (() => {
+              const totalPages = Math.max(
+                1,
+                Math.ceil(filteredTenants.length / pageSize)
+              );
+              const safePage = Math.min(page, totalPages);
+              return filteredTenants.slice(
+                (safePage - 1) * pageSize,
+                safePage * pageSize
+              );
+            })().map((tenant) => {
               const nextStatus: TenantStatus =
                 tenant.status === "active" ? "suspended" : "active";
               return (
@@ -190,6 +203,13 @@ export function PlatformTenantsClient({
             })
           )}
         </div>
+        <PaginationControls
+          currentPage={page}
+          totalItems={filteredTenants.length}
+          pageSize={pageSize}
+          onPageChange={setPage}
+          itemLabel="organizations"
+        />
       </Card>
 
       <ConfirmDialog

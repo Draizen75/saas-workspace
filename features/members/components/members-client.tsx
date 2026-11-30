@@ -21,6 +21,7 @@ import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import { ModalDialog } from "@/components/shared/modal-dialog";
 import { SearchInput } from "@/components/shared/search-input";
 import { StatCard } from "@/components/shared/stat-card";
+import { PaginationControls } from "@/components/shared/pagination-controls";
 import { useToast } from "@/components/shared/toast-provider";
 import type { OrganizationRole, TenantStatus } from "@/types/database";
 
@@ -82,6 +83,8 @@ export function MembersClient({
     useState<PendingInvitationItem[]>(initialInvitations);
   const [query, setQuery] = useState("");
   const [roleFilter, setRoleFilter] = useState<"all" | OrganizationRole>("all");
+  const [rosterPage, setRosterPage] = useState(1);
+  const rosterPageSize = 10;
   const [inviteFilter, setInviteFilter] = useState<"pending" | "accepted" | "all">("pending");
   const [showAllInvites, setShowAllInvites] = useState(false);
   const [showInvite, setShowInvite] = useState(false);
@@ -448,14 +451,24 @@ export function MembersClient({
               No members match your filter.
             </p>
           ) : (
-            filteredMembers.map((member, index) => {
-              const isPendingSync = member.id.startsWith("optimistic-");
-              const displayName =
-                member.fullName || member.email || member.userId;
-              const nextRole: OrganizationRole =
-                member.role === "admin" ? "member" : "admin";
-              const isMenuOpen = openMenuId === member.id;
-              const openUpward = index === filteredMembers.length - 1;
+            (() => {
+              const totalPages = Math.max(
+                1,
+                Math.ceil(filteredMembers.length / rosterPageSize)
+              );
+              const safePage = Math.min(rosterPage, totalPages);
+              const pagedMembers = filteredMembers.slice(
+                (safePage - 1) * rosterPageSize,
+                safePage * rosterPageSize
+              );
+              return pagedMembers.map((member, index) => {
+                const isPendingSync = member.id.startsWith("optimistic-");
+                const displayName =
+                  member.fullName || member.email || member.userId;
+                const nextRole: OrganizationRole =
+                  member.role === "admin" ? "member" : "admin";
+                const isMenuOpen = openMenuId === member.id;
+                const openUpward = index === pagedMembers.length - 1;
 
               return (
                 <div
@@ -595,9 +608,17 @@ export function MembersClient({
                   </div>
                 </div>
               );
-            })
+              });
+            })()
           )}
         </div>
+        <PaginationControls
+          currentPage={rosterPage}
+          totalItems={filteredMembers.length}
+          pageSize={rosterPageSize}
+          onPageChange={setRosterPage}
+          itemLabel="members"
+        />
       </Card>
 
       {currentRole === "admin" && invitations.length > 0 && (() => {

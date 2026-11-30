@@ -36,6 +36,7 @@ import { ModalDialog } from "@/components/shared/modal-dialog";
 import { StatCard } from "@/components/shared/stat-card";
 import { SearchInput } from "@/components/shared/search-input";
 import { EmptyState } from "@/components/shared/empty-state";
+import { PaginationControls } from "@/components/shared/pagination-controls";
 import { useToast } from "@/components/shared/toast-provider";
 import type {
   OrganizationRole,
@@ -71,6 +72,8 @@ export function ProjectTasksClient({
   const router = useRouter();
   const { toast } = useToast();
   const [tasks, setTasks] = useState<Task[]>(initialTasks);
+  const [page, setPage] = useState(1);
+  const pageSize = 15;
   const [showCreate, setShowCreate] = useState(false);
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
@@ -683,16 +686,26 @@ export function ProjectTasksClient({
       ) : (
         <Card className="gap-0 p-0">
           <div ref={menuContainerRef} className="divide-y divide-border/70">
-            {filteredTasks.map((task, index) => {
-              const isPendingSync = task.id.startsWith("optimistic-");
-              const canUpdateStatus =
-                tenantStatus === "active" &&
-                !isPendingSync &&
-                (role === "admin" || task.assigned_to === currentUserId);
-              const isDone = task.status === "done";
-              const isInProgress = task.status === "in_progress";
-              const isMenuOpen = openMenuId === task.id;
-              const openUpward = index === filteredTasks.length - 1;
+            {(() => {
+              const totalPages = Math.max(
+                1,
+                Math.ceil(filteredTasks.length / pageSize)
+              );
+              const safePage = Math.min(page, totalPages);
+              const pagedTasks = filteredTasks.slice(
+                (safePage - 1) * pageSize,
+                safePage * pageSize
+              );
+              return pagedTasks.map((task, index) => {
+                const isPendingSync = task.id.startsWith("optimistic-");
+                const canUpdateStatus =
+                  tenantStatus === "active" &&
+                  !isPendingSync &&
+                  (role === "admin" || task.assigned_to === currentUserId);
+                const isDone = task.status === "done";
+                const isInProgress = task.status === "in_progress";
+                const isMenuOpen = openMenuId === task.id;
+                const openUpward = index === pagedTasks.length - 1;
               const statusLabel =
                 task.status === "todo"
                   ? "To Do"
@@ -857,8 +870,16 @@ export function ProjectTasksClient({
                   </div>
                 </div>
               );
-            })}
+              });
+            })()}
           </div>
+          <PaginationControls
+            currentPage={page}
+            totalItems={filteredTasks.length}
+            pageSize={pageSize}
+            onPageChange={setPage}
+            itemLabel="tasks"
+          />
         </Card>
       )}
 

@@ -9,6 +9,7 @@ import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { StatCard } from "@/components/shared/stat-card";
 import { EmptyState } from "@/components/shared/empty-state";
+import { PaginationControls } from "@/components/shared/pagination-controls";
 import { useToast } from "@/components/shared/toast-provider";
 import { formatRelativeTime } from "@/lib/utils/format";
 import type { AppNotification } from "@/types/database";
@@ -27,6 +28,8 @@ export function NotificationsClient({
   const [notifications, setNotifications] =
     useState<AppNotification[]>(initialNotifications);
   const [filter, setFilter] = useState<"all" | "unread">("all");
+  const [page, setPage] = useState(1);
+  const pageSize = 15;
 
   const unreadCount = notifications.filter((n) => !n.read_at).length;
   const readCount = notifications.length - unreadCount;
@@ -203,7 +206,17 @@ export function NotificationsClient({
       ) : (
         <Card className="gap-0 overflow-hidden p-0">
           <div className="divide-y divide-border/70">
-            {visibleNotifications.map((item) => (
+            {(() => {
+              const totalPages = Math.max(
+                1,
+                Math.ceil(visibleNotifications.length / pageSize)
+              );
+              const safePage = Math.min(page, totalPages);
+              return visibleNotifications.slice(
+                (safePage - 1) * pageSize,
+                safePage * pageSize
+              );
+            })().map((item) => (
               <Button
                 key={item.id}
                 type="button"
@@ -239,6 +252,13 @@ export function NotificationsClient({
               </Button>
             ))}
           </div>
+          <PaginationControls
+            currentPage={page}
+            totalItems={visibleNotifications.length}
+            pageSize={pageSize}
+            onPageChange={setPage}
+            itemLabel="notifications"
+          />
         </Card>
       )}
     </div>

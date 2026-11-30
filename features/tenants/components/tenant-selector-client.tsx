@@ -24,6 +24,7 @@ import { StatCard } from "@/components/shared/stat-card";
 import { ModalDialog } from "@/components/shared/modal-dialog";
 import { SearchInput } from "@/components/shared/search-input";
 import { EmptyState } from "@/components/shared/empty-state";
+import { PaginationControls } from "@/components/shared/pagination-controls";
 import { getInitials } from "@/lib/utils/format";
 import type { OrganizationRole, Tenant } from "@/types/database";
 
@@ -48,6 +49,8 @@ export function TenantSelectorClient({
   const [tenants, setTenants] = useState<WorkspaceCardItem[]>(initialTenants);
   const [query, setQuery] = useState("");
   const [roleFilter, setRoleFilter] = useState<"all" | OrganizationRole>("all");
+  const [page, setPage] = useState(1);
+  const pageSize = 9;
   const [modalOpen, setModalOpen] = useState(false);
   const [name, setName] = useState("");
   const [slug, setSlug] = useState("");
@@ -252,8 +255,19 @@ export function TenantSelectorClient({
             }
           />
         ) : (
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {filteredTenants.map((tenant) => (
+          <>
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {(() => {
+                const totalPages = Math.max(
+                  1,
+                  Math.ceil(filteredTenants.length / pageSize)
+                );
+                const safePage = Math.min(page, totalPages);
+                return filteredTenants.slice(
+                  (safePage - 1) * pageSize,
+                  safePage * pageSize
+                );
+              })().map((tenant) => (
               <Link
                 key={tenant.id}
                 href={`/workspace/${tenant.id}`}
@@ -312,7 +326,18 @@ export function TenantSelectorClient({
                 </div>
               </Link>
             ))}
-          </div>
+            </div>
+            <div className="rounded-xl border border-border/80 bg-card">
+              <PaginationControls
+                currentPage={page}
+                totalItems={filteredTenants.length}
+                pageSize={pageSize}
+                onPageChange={setPage}
+                itemLabel="organizations"
+                className="border-t-0"
+              />
+            </div>
+          </>
         )}
       </main>
 

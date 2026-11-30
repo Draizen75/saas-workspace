@@ -10,6 +10,7 @@ import { Card } from "@/components/ui/card";
 import { StatCard } from "@/components/shared/stat-card";
 import { SearchInput } from "@/components/shared/search-input";
 import { EmptyState } from "@/components/shared/empty-state";
+import { PaginationControls } from "@/components/shared/pagination-controls";
 import { formatRelativeTime } from "@/lib/utils/format";
 import {
   actionBadgeLabel,
@@ -34,6 +35,8 @@ export function ActivityPageClient({
     "all"
   );
   const [query, setQuery] = useState("");
+  const [page, setPage] = useState(1);
+  const pageSize = 15;
 
   const projectEvents = activities.filter(
     (a) => a.entity_type === "project"
@@ -161,7 +164,17 @@ export function ActivityPageClient({
       ) : (
         <Card className="gap-0 overflow-hidden p-0">
           <div className="divide-y divide-border/70">
-            {filteredActivities.map((item) => {
+            {(() => {
+              const totalPages = Math.max(
+                1,
+                Math.ceil(filteredActivities.length / pageSize)
+              );
+              const safePage = Math.min(page, totalPages);
+              return filteredActivities.slice(
+                (safePage - 1) * pageSize,
+                safePage * pageSize
+              );
+            })().map((item) => {
               const Icon =
                 item.entity_type === "project" ? FolderKanban : CheckSquare;
               const projectId =
@@ -227,6 +240,13 @@ export function ActivityPageClient({
               );
             })}
           </div>
+          <PaginationControls
+            currentPage={page}
+            totalItems={filteredActivities.length}
+            pageSize={pageSize}
+            onPageChange={setPage}
+            itemLabel="events"
+          />
         </Card>
       )}
     </div>
