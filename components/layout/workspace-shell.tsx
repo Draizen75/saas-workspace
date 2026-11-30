@@ -56,6 +56,7 @@ export function WorkspaceShell({
   const router = useRouter();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [switcherOpen, setSwitcherOpen] = useState(false);
+  const [unreadMessagesCount, setUnreadMessagesCount] = useState(0);
   const switcherRef = useRef<HTMLDivElement>(null);
 
   const orgList: WorkspaceSwitcherItem[] =
@@ -72,7 +73,113 @@ export function WorkspaceShell({
         ];
 
   const base = `/workspace/${tenant.id}`;
-  const isFullBleed = pathname.startsWith(`${base}/conversations`);
+  const isOnConversations = pathname.startsWith(`${base}/conversations`);
+  const isFullBleed = isOnConversations;
+  const effectiveUnreadMessages = isOnConversations ? 0 : unreadMessagesCount;
+  const chatLastSeenKey = `saas-workspace-chat-last-seen:${userId}:${tenant.id}`;
+
+  useEffect(() => {
+    if (isOnConversations) {
+      try {
+        localStorage.setItem(chatLastSeenKey, new Date().toISOString());
+      } catch {
+        // Ignore storage errors
+      }
+      return;
+    }
+
+    let active = true;
+    const supabase = createClient();
+
+    async function loadUnreadCount() {
+      let lastSeenAt: string | null = null;
+      try {
+        lastSeenAt = localStorage.getItem(chatLastSeenKey);
+        if (!lastSeenAt) {
+          lastSeenAt = new Date().toISOString();
+          localStorage.setItem(chatLastSeenKey, lastSeenAt);
+        }
+      } catch {
+        lastSeenAt = new Date().toISOString();
+      }
+
+      const { count, error } = await supabase
+        .from("messages")
+        .select("id", { count: "exact", head: true })
+        .eq("tenant_id", tenant.id)
+        .neq("sender_id", userId)
+        .gt("created_at", lastSeenAt);
+
+      if (!active || error) return;
+      setUnreadMessagesCount(count ?? 0);
+    }
+
+    void loadUnreadCount();
+
+    return () => {
+      active = false;
+    };
+  }, [chatLastSeenKey, isOnConversations, tenant.id, userId]);
+
+  useEffect(() => {
+    const supabase = createClient();
+    let active = true;
+    let channel: ReturnType<typeof supabase.channel> | null = null;
+
+    async function connect() {
+      const {
+        data: { session },
+      } = await supabase.auth.getSession();
+      if (!active) return;
+      if (session?.access_token) {
+        await supabase.realtime.setAuth(session.access_token);
+      }
+      if (!active) return;
+
+      channel = supabase
+        .channel(`workspace-unread-chat:${tenant.id}:${userId}`)
+        .on(
+          "postgres_changes",
+          {
+            event: "INSERT",
+            schema: "public",
+            table: "messages",
+            filter: `tenant_id=eq.${tenant.id}`,
+          },
+          (payload) => {
+            const incoming = payload.new as {
+              sender_id?: string;
+              created_at?: string;
+            };
+            if (incoming.sender_id === userId) return;
+
+            if (isOnConversations) {
+              try {
+                localStorage.setItem(
+                  chatLastSeenKey,
+                  incoming.created_at ?? new Date().toISOString()
+                );
+              } catch {
+                // Ignore storage errors
+              }
+              return;
+            }
+
+            setUnreadMessagesCount((prev) => prev + 1);
+          }
+        )
+        .subscribe();
+    }
+
+    void connect();
+
+    return () => {
+      active = false;
+      if (channel) {
+        void supabase.removeChannel(channel);
+      }
+    };
+  }, [chatLastSeenKey, isOnConversations, tenant.id, userId]);
   const navItems = [
     { href: base, label: "Overview", icon: LayoutDashboard, exact: true },
     { href: `${base}/projects`, label: "Projects", icon: FolderKanban },
@@ -273,13 +380,43 @@ export function WorkspaceShell({
                   ? pathname === item.href
                   : pathname.startsWith(item.href);
                 const Icon = item.icon;
+                const isConversationsNav = item.href === `${base}/conversations`;
+                const badgeCount = isConversationsNav
+                  ? effectiveUnreadMessages
+                  : 0;
+                const badgeLabel = badgeCount > 99 ? "99+" : String(badgeCount);
                 return (
                   <Link
                     key={item.href}
                     href={item.href}
-                    onClick={() => setMobileOpen(false)}
-                    title={collapsed ? item.label : undefined}
-                    aria-label={collapsed ? item.label : undefined}
+                    onClick={() => {
+                      setMobileOpen(false);
+                      if (isConversationsNav) {
+                        setUnreadMessagesCount(0);
+                        try {
+                          localStorage.setItem(
+                            chatLastSeenKey,
+                            new Date().toISOString()
+                          );
+                        } catch {
+                          // Ignore storage errors
+                        }
+                      }
+                    }}
+                    title={
+                      collapsed
+                        ? badgeCount > 0
+                          ? `${item.label} (${badgeLabel} new)`
+                          : item.label
+                        : undefined
+                    }
+                    aria-label={
+                      collapsed
+                        ? badgeCount > 0
+                          ? `${item.label} (${badgeLabel} new messages)`
+                          : item.label
+                        : undefined
+                    }
                     className={cn(
                       "flex items-center rounded-lg py-1.5 text-[13px] font-medium transition-all",
                       collapsed ? "justify-center px-0" : "gap-2.5 px-2.5",
@@ -288,8 +425,26 @@ export function WorkspaceShell({
                         : "border border-transparent text-muted-foreground hover:bg-muted/60 hover:text-foreground"
                     )}
                   >
-                    <Icon className="size-4 shrink-0" />
-                    {!collapsed && <span>{item.label}</span>}
+                    <span className="relative flex shrink-0 items-center justify-center">
+                      <Icon className="size-4 shrink-0" />
+                      {collapsed && badgeCount > 0 && (
+                        <span className="absolute -top-1.5 -right-2 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[9px] font-bold leading-none text-primary-foreground tabular-nums">
+                          {badgeCount > 9 ? "9+" : badgeCount}
+                        </span>
+                      )}
+                    </span>
+                    {!collapsed && (
+                      <>
+                        <span className="min-w-0 flex-1 truncate">
+                          {item.label}
+                        </span>
+                        {badgeCount > 0 && (
+                          <span className="ml-auto flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-primary px-1.5 text-[10px] font-semibold leading-none text-primary-foreground tabular-nums">
+                            {badgeLabel}
+                          </span>
+                        )}
+                      </>
+                    )}
                   </Link>
                 );
               })}
