@@ -46,6 +46,17 @@ export interface PaymentRequest {
   created_at: string;
 }
 
+export interface PlatformBillingSettings {
+  id: number;
+  pro_price_label: string;
+  account_name: string;
+  account_number: string;
+  qr_image_url: string | null;
+  instructions: string;
+  enabled_methods: string[];
+  updated_at: string;
+}
+
 export interface Role {
   id: number;
   name: OrganizationRole;

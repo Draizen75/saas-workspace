@@ -23,7 +23,12 @@ import { SearchInput } from "@/components/shared/search-input";
 import { StatCard } from "@/components/shared/stat-card";
 import { PaginationControls } from "@/components/shared/pagination-controls";
 import { useToast } from "@/components/shared/toast-provider";
-import type { OrganizationRole, TenantStatus } from "@/types/database";
+import Link from "next/link";
+import type {
+  OrganizationRole,
+  SubscriptionPlan,
+  TenantStatus,
+} from "@/types/database";
 
 export interface MemberItem {
   id: string;
@@ -64,6 +69,7 @@ function getInvitationStatus(invite: PendingInvitationItem): InvitationStatus {
 export function MembersClient({
   tenantId,
   tenantStatus,
+  plan = "free",
   currentUserId,
   currentRole,
   initialMembers,
@@ -71,6 +77,7 @@ export function MembersClient({
 }: {
   tenantId: string;
   tenantStatus: TenantStatus;
+  plan?: SubscriptionPlan;
   currentUserId: string;
   currentRole: OrganizationRole;
   initialMembers: MemberItem[];
@@ -381,8 +388,28 @@ export function MembersClient({
     }
   }
 
+  const isOverFreeMembers = plan === "free" && members.length > 5;
+
   return (
     <div className="space-y-6">
+      {isOverFreeMembers && (
+        <div className="flex flex-col gap-2 rounded-xl border border-amber-500/40 bg-amber-500/10 p-4 text-xs sm:flex-row sm:items-center sm:justify-between">
+          <p className="text-foreground">
+            <span className="font-semibold">
+              {members.length} members (Free limit: 5).
+            </span>{" "}
+            Remove {members.length - 5} member
+            {members.length - 5 === 1 ? "" : "s"} you no longer need—or upgrade
+            to Pro—to unlock task editing.
+          </p>
+          <Link
+            href={`/workspace/${tenantId}/settings`}
+            className="shrink-0 font-semibold text-primary hover:underline"
+          >
+            Upgrade in Settings →
+          </Link>
+        </div>
+      )}
 
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4">
         <StatCard

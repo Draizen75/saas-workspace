@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { requirePageTenantMember } from "@/lib/authorization/page-guard";
+import { getTenantQuotaStatus } from "@/lib/billing/quotas";
 import { ProjectTasksSkeleton } from "@/components/shared/page-skeletons";
 import {
   ProjectTasksClient,
@@ -17,7 +18,7 @@ async function ProjectDetailsLoader({
   const { supabase, tenant, role, user } =
     await requirePageTenantMember(tenantId);
 
-  const [{ data: project }, { data: tasks }, { data: memberships }] =
+  const [{ data: project }, { data: tasks }, { data: memberships }, quotaStatus] =
     await Promise.all([
       supabase
         .from("projects")
@@ -35,6 +36,7 @@ async function ProjectDetailsLoader({
         .from("memberships")
         .select("user_id, profile:profiles(full_name, email)")
         .eq("tenant_id", tenantId),
+      getTenantQuotaStatus(supabase, tenant, projectId),
     ]);
 
   if (!project) {
@@ -57,6 +59,7 @@ async function ProjectDetailsLoader({
       currentUserId={user.id}
       initialTasks={(tasks ?? []) as Task[]}
       members={members}
+      quotaStatus={quotaStatus}
     />
   );
 }

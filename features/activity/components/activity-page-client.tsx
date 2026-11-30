@@ -24,10 +24,12 @@ export function ActivityPageClient({
   tenantId,
   initialActivities,
   memberNames,
+  isFreeHistoryLimited = false,
 }: {
   tenantId: string;
   initialActivities: ActivityFeedItem[];
   memberNames: Record<string, string>;
+  isFreeHistoryLimited?: boolean;
 }) {
   const [activities, setActivities] =
     useState<ActivityFeedItem[]>(initialActivities);
@@ -106,6 +108,19 @@ export function ActivityPageClient({
 
   return (
     <div className="space-y-6">
+      {isFreeHistoryLimited && (
+        <div className="flex flex-col gap-2 rounded-xl border border-border/80 bg-muted/35 p-3.5 text-xs sm:flex-row sm:items-center sm:justify-between">
+          <p className="text-muted-foreground">
+            Free plan displays the last <span className="font-medium text-foreground">7 days</span> of workspace activity.
+          </p>
+          <Link
+            href={`/workspace/${tenantId}/settings`}
+            className="shrink-0 font-semibold text-primary hover:underline"
+          >
+            Unlock full history with Pro →
+          </Link>
+        </div>
+      )}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4">
         <StatCard
           label="Total Events"

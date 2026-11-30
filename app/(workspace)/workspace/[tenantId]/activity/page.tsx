@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { requirePageTenantMember } from "@/lib/authorization/page-guard";
+import { getTenantPlan } from "@/lib/billing/plans";
 import { ListContentSkeleton } from "@/components/shared/page-skeletons";
 import { ActivityPageClient } from "@/features/activity/components/activity-page-client";
 import type { ActivityFeedItem } from "@/features/activity/components/recent-activity-card";
@@ -11,15 +12,23 @@ async function ActivityLoader({
   params: Promise<{ tenantId: string }>;
 }) {
   const { tenantId } = await params;
-  const { supabase } = await requirePageTenantMember(tenantId);
+  const { supabase, tenant } = await requirePageTenantMember(tenantId);
+  const effectivePlan = getTenantPlan(tenant);
+  const cutoffDate = new Date();
+  cutoffDate.setDate(cutoffDate.getDate() - 7);
+  const sevenDaysAgo = cutoffDate.toISOString();
+
+  let activityQuery = supabase
+    .from("activity_logs")
+    .select("*")
+    .eq("tenant_id", tenantId);
+
+  if (effectivePlan === "free") {
+    activityQuery = activityQuery.gte("created_at", sevenDaysAgo);
+  }
 
   const [{ data: activityRows }, { data: membershipRows }] = await Promise.all([
-    supabase
-      .from("activity_logs")
-      .select("*")
-      .eq("tenant_id", tenantId)
-      .order("created_at", { ascending: false })
-      .limit(100),
+    activityQuery.order("created_at", { ascending: false }).limit(100),
     supabase
       .from("memberships")
       .select("user_id, profile:profiles(full_name, email)")
@@ -47,6 +56,7 @@ async function ActivityLoader({
       tenantId={tenantId}
       initialActivities={initialActivities}
       memberNames={memberNames}
+      isFreeHistoryLimited={effectivePlan === "free"}
     />
   );
 }

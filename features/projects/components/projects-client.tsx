@@ -28,6 +28,7 @@ import type {
   OrganizationRole,
   Project,
   ProjectStatus,
+  SubscriptionPlan,
   TenantStatus,
 } from "@/types/database";
 
@@ -39,11 +40,13 @@ export interface ProjectWithCounts extends Project {
 export function ProjectsClient({
   tenantId,
   tenantStatus,
+  plan = "free",
   role,
   initialProjects,
 }: {
   tenantId: string;
   tenantStatus: TenantStatus;
+  plan?: SubscriptionPlan;
   role: OrganizationRole;
   initialProjects: ProjectWithCounts[];
 }) {
@@ -359,8 +362,32 @@ export function ProjectsClient({
     }
   }
 
+  const activeProjectCount = projects.filter(
+    (p) => p.status === "active"
+  ).length;
+  const isOverFreeProjects = plan === "free" && activeProjectCount > 3;
+
   return (
     <div className="space-y-6">
+      {isOverFreeProjects && (
+        <div className="flex flex-col gap-2 rounded-xl border border-amber-500/40 bg-amber-500/10 p-4 text-xs sm:flex-row sm:items-center sm:justify-between">
+          <p className="text-foreground">
+            <span className="font-semibold">
+              {activeProjectCount} active projects (Free limit: 3).
+            </span>{" "}
+            Archive {activeProjectCount - 3} project
+            {activeProjectCount - 3 === 1 ? "" : "s"} you don&apos;t need right
+            now—or upgrade to Pro—to unlock task editing.
+          </p>
+          <Link
+            href={`/workspace/${tenantId}/settings`}
+            className="shrink-0 font-semibold text-primary hover:underline"
+          >
+            Upgrade in Settings →
+          </Link>
+        </div>
+      )}
+
       {projects.length > 0 && (
         <div className="flex flex-col justify-between gap-3 sm:flex-row sm:flex-wrap sm:items-center">
           <SearchInput

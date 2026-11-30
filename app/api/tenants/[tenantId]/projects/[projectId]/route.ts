@@ -4,6 +4,7 @@ import {
   requireTenantMember,
 } from "@/lib/authorization/rbac";
 import { handleApiError, NotFoundError } from "@/lib/errors/app-error";
+import { assertCanCreateProject } from "@/lib/billing/quotas";
 import {
   parseJsonBody,
   parseUuidParam,
@@ -53,8 +54,21 @@ export async function PATCH(
     const tenantId = parseUuidParam(rawTenantId, "tenantId");
     const projectId = parseUuidParam(rawProjectId, "projectId");
 
-    const { supabase, user } = await requireActiveTenantAdmin(tenantId);
+    const { supabase, user, tenant } = await requireActiveTenantAdmin(tenantId);
     const body = await parseJsonBody(request, updateProjectSchema);
+
+    if (body.status === "active") {
+      const { data: currentProj } = await supabase
+        .from("projects")
+        .select("status")
+        .eq("tenant_id", tenantId)
+        .eq("id", projectId)
+        .maybeSingle();
+
+      if (currentProj && currentProj.status !== "active") {
+        await assertCanCreateProject(supabase, tenant);
+      }
+    }
 
     const updates: Record<string, string> = {};
     if (body.name !== undefined) updates.name = body.name;

@@ -38,6 +38,7 @@ import { SearchInput } from "@/components/shared/search-input";
 import { EmptyState } from "@/components/shared/empty-state";
 import { PaginationControls } from "@/components/shared/pagination-controls";
 import { useToast } from "@/components/shared/toast-provider";
+import type { TenantQuotaStatus } from "@/lib/billing/quotas";
 import type {
   OrganizationRole,
   Project,
@@ -60,6 +61,7 @@ export function ProjectTasksClient({
   currentUserId,
   initialTasks,
   members,
+  quotaStatus,
 }: {
   tenantId: string;
   tenantStatus: TenantStatus;
@@ -68,6 +70,7 @@ export function ProjectTasksClient({
   currentUserId: string;
   initialTasks: Task[];
   members: MemberOption[];
+  quotaStatus?: TenantQuotaStatus;
 }) {
   const router = useRouter();
   const { toast } = useToast();
@@ -533,8 +536,34 @@ export function ProjectTasksClient({
     }
   }
 
+  const isQuotaLocked = Boolean(quotaStatus?.isWorkspaceOverLimit);
+  const isProPlan = quotaStatus ? quotaStatus.plan === "pro" : true;
+
   return (
     <div className="space-y-6">
+      {isQuotaLocked && quotaStatus && (
+        <div className="flex flex-col gap-2 rounded-xl border border-amber-500/40 bg-amber-500/10 p-4 text-xs sm:flex-row sm:items-center sm:justify-between">
+          <p className="text-foreground">
+            <span className="font-semibold">
+              Read-only mode (Free plan limits exceeded):
+            </span>{" "}
+            {quotaStatus.isOverMembers &&
+              `${quotaStatus.memberCount} members (limit ${quotaStatus.maxMembers}). `}
+            {quotaStatus.isOverProjects &&
+              `${quotaStatus.activeProjectCount} active projects (limit ${quotaStatus.maxProjects}). `}
+            {quotaStatus.isOverTasks &&
+              `${quotaStatus.taskCount} tasks in this project (limit ${quotaStatus.maxTasksPerProject}). `}
+            Trim down to your chosen items or upgrade to Pro to unlock editing.
+          </p>
+          <Link
+            href={`/workspace/${tenantId}/settings`}
+            className="shrink-0 font-semibold text-primary hover:underline"
+          >
+            Upgrade in Settings →
+          </Link>
+        </div>
+      )}
+
       <div className="space-y-3">
         <Link
           href={`/workspace/${tenantId}/projects`}
@@ -567,6 +596,7 @@ export function ProjectTasksClient({
             <Button
               size="sm"
               variant={showCreate ? "outline" : "default"}
+              disabled={isQuotaLocked}
               className="w-full gap-1.5 sm:w-auto"
               onClick={() => setShowCreate((v) => !v)}
             >
@@ -1075,15 +1105,27 @@ export function ProjectTasksClient({
         onClose={() => setCompleteTarget(null)}
       >
         <form onSubmit={handleConfirmComplete} className="space-y-4">
+          {!isProPlan && (
+            <div className="rounded-lg border border-border/80 bg-muted/35 px-3 py-2 text-xs text-muted-foreground">
+              Deliverable completion notes &amp; proof links are a{" "}
+              <span className="font-semibold text-foreground">Pro</span>{" "}
+              feature. You can still mark this task Done now.
+            </div>
+          )}
           <div className="space-y-1.5">
             <Label htmlFor="complete-note">Completion Note</Label>
             <Textarea
               id="complete-note"
               value={completionNote}
               onChange={(e) => setCompletionNote(e.target.value)}
-              placeholder="Summary of what was completed or verified..."
+              placeholder={
+                isProPlan
+                  ? "Summary of what was completed or verified..."
+                  : "Available on Pro plan"
+              }
               rows={3}
               maxLength={2000}
+              disabled={!isProPlan}
             />
           </div>
           <div className="space-y-1.5">
@@ -1093,7 +1135,12 @@ export function ProjectTasksClient({
               type="url"
               value={proofUrl}
               onChange={(e) => setProofUrl(e.target.value)}
-              placeholder="https://github.com/... or https://..."
+              placeholder={
+                isProPlan
+                  ? "https://github.com/... or https://..."
+                  : "Available on Pro plan"
+              }
+              disabled={!isProPlan}
             />
           </div>
           <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">

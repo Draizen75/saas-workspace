@@ -19,6 +19,8 @@ import {
   recordActivity,
   sendTargetedNotifications,
 } from "@/lib/activity/record";
+import { getTenantPlan } from "@/lib/billing/plans";
+import { assertCanMutateTask } from "@/lib/billing/quotas";
 
 export async function GET(
   _request: NextRequest,
@@ -71,8 +73,23 @@ export async function PATCH(
     const projectId = parseUuidParam(rawProjectId, "projectId");
     const taskId = parseUuidParam(rawTaskId, "taskId");
 
-    const { supabase, user, role } = await requireActiveTenantMember(tenantId);
+    const { supabase, user, role, tenant } =
+      await requireActiveTenantMember(tenantId);
     const body = await parseJsonBody(request, updateTaskSchema);
+
+    await assertCanMutateTask(supabase, tenant, projectId);
+
+    const effectivePlan = getTenantPlan(tenant);
+    if (
+      effectivePlan === "free" &&
+      ((typeof body.completion_note === "string" &&
+        body.completion_note.trim().length > 0) ||
+        (typeof body.proof_url === "string" && body.proof_url.trim().length > 0))
+    ) {
+      throw new ForbiddenError(
+        "Completion proof notes and links require the Pro plan."
+      );
+    }
 
     const { data: existing, error: existingErr } = await supabase
       .from("tasks")

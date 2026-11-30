@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { requireSuperAdmin } from "@/lib/authorization/rbac";
+import { getPlatformBillingSettings } from "@/lib/billing/plans";
 import { PlatformListSkeleton } from "@/components/shared/page-skeletons";
 import {
   PlatformBillingClient,
@@ -9,23 +10,31 @@ import {
 async function PlatformBillingLoader() {
   const { supabase } = await requireSuperAdmin();
 
-  const { data } = await supabase
-    .from("payment_requests")
-    .select(
+  const [{ data }, billingSettings] = await Promise.all([
+    supabase
+      .from("payment_requests")
+      .select(
+        `
+        *,
+        tenant:tenants ( id, name, slug, plan )
       `
-      *,
-      tenant:tenants ( id, name, slug, plan )
-    `
-    )
-    .order("created_at", { ascending: false })
-    .limit(100);
+      )
+      .order("created_at", { ascending: false })
+      .limit(100),
+    getPlatformBillingSettings(supabase),
+  ]);
 
   const normalized: PlatformPaymentRequestItem[] = (data ?? []).map((row) => ({
     ...(row as PlatformPaymentRequestItem),
     tenant: Array.isArray(row.tenant) ? row.tenant[0] ?? null : row.tenant,
   }));
 
-  return <PlatformBillingClient initialRequests={normalized} />;
+  return (
+    <PlatformBillingClient
+      initialRequests={normalized}
+      initialSettings={billingSettings}
+    />
+  );
 }
 
 export default function PlatformBillingPage() {

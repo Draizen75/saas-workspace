@@ -186,6 +186,10 @@ export const deleteAccountSchema = z.object({
 });
 
 export const createPaymentRequestSchema = z.object({
+  paymentMethod: z
+    .enum(["gcash", "maya", "bank_qrph", "other_ewallet"])
+    .optional()
+    .default("gcash"),
   referenceNumber: z
     .string()
     .trim()
@@ -213,6 +217,48 @@ export const reviewPaymentRequestSchema = z.object({
     .max(500, "Review note must be at most 500 characters")
     .optional()
     .default(""),
+});
+
+export const updatePlatformBillingSettingsSchema = z.object({
+  proPriceLabel: z
+    .string()
+    .trim()
+    .min(1, "Price label is required")
+    .max(40, "Price label must be at most 40 characters"),
+  accountName: z
+    .string()
+    .trim()
+    .min(1, "Account name is required")
+    .max(120, "Account name must be at most 120 characters"),
+  accountNumber: z
+    .string()
+    .trim()
+    .max(120, "Account number must be at most 120 characters")
+    .optional()
+    .default(""),
+  qrImageUrl: z
+    .string()
+    .trim()
+    .max(1_000_000, "QR image data is too large (max ~750KB)")
+    .refine(
+      (val) =>
+        val === "" ||
+        val.startsWith("https://") ||
+        val.startsWith("http://") ||
+        val.startsWith("data:image/"),
+      "QR image must be a valid image URL or uploaded image"
+    )
+    .optional()
+    .default(""),
+  instructions: z
+    .string()
+    .trim()
+    .max(600, "Instructions must be at most 600 characters")
+    .optional()
+    .default(""),
+  enabledMethods: z
+    .array(z.enum(["gcash", "maya", "bank_qrph", "other_ewallet"]))
+    .min(1, "Enable at least one payment channel"),
 });
 
 /**

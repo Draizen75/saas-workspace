@@ -23,15 +23,40 @@ import {
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { ModalDialog } from "@/components/shared/modal-dialog";
 import { PaginationControls } from "@/components/shared/pagination-controls";
 import { useToast } from "@/components/shared/toast-provider";
-import { getTenantPlan, PLAN_CONFIG } from "@/lib/billing/plans";
-import type { OrganizationRole, PaymentRequest, Tenant } from "@/types/database";
+import {
+  DEFAULT_PLATFORM_BILLING_SETTINGS,
+  getPaymentMethodLabel,
+  getTenantPlan,
+  type ManualPaymentMethod,
+  PAYMENT_METHOD_LABELS,
+  PLAN_CONFIG,
+} from "@/lib/billing/plans";
+import type {
+  OrganizationRole,
+  PaymentRequest,
+  PlatformBillingSettings,
+  Tenant,
+} from "@/types/database";
 
-function PaymentQrGraphic({ slug }: { slug: string }) {
-  // Deterministic 7x7 finder-style QR visual for manual transfer demo
+function PaymentQrGraphic({
+  slug,
+  settings,
+}: {
+  slug: string;
+  settings: PlatformBillingSettings;
+}) {
+  // Deterministic 7x7 finder-style QR visual fallback when no custom QR image is set
   const cells = [
     1, 1, 1, 0, 1, 1, 1,
     1, 0, 1, 1, 1, 0, 1,
@@ -47,41 +72,57 @@ function PaymentQrGraphic({ slug }: { slug: string }) {
 
   return (
     <div className="flex flex-col items-center gap-2 rounded-xl border border-border bg-white p-4 text-zinc-900 shadow-xs">
-      <svg
-        viewBox="0 0 90 90"
-        className="size-32"
-        role="img"
-        aria-label="Manual QR payment code"
-      >
-        <rect width="90" height="90" fill="#ffffff" rx="6" />
-        {cells.map((filled, idx) => {
-          const row = Math.floor(idx / 7);
-          const col = idx % 7;
-          const isFinder =
-            (row < 3 && col < 3) ||
-            (row < 3 && col > 3) ||
-            (row > 3 && col < 3);
-          const active = isFinder ? filled === 1 : ((filled + seed + idx) % 2 === 0);
-          if (!active) return null;
-          return (
-            <rect
-              key={idx}
-              x={8 + col * 10.5}
-              y={8 + row * 10.5}
-              width="9"
-              height="9"
-              rx="1.5"
-              fill="#111827"
-            />
-          );
-        })}
-      </svg>
+      {settings.qr_image_url ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          src={settings.qr_image_url}
+          alt={`${settings.account_name} payment QR code`}
+          className="size-40 rounded-lg object-contain"
+        />
+      ) : (
+        <svg
+          viewBox="0 0 90 90"
+          className="size-32"
+          role="img"
+          aria-label="Manual QR payment code"
+        >
+          <rect width="90" height="90" fill="#ffffff" rx="6" />
+          {cells.map((filled, idx) => {
+            const row = Math.floor(idx / 7);
+            const col = idx % 7;
+            const isFinder =
+              (row < 3 && col < 3) ||
+              (row < 3 && col > 3) ||
+              (row > 3 && col < 3);
+            const active = isFinder
+              ? filled === 1
+              : (filled + seed + idx) % 2 === 0;
+            if (!active) return null;
+            return (
+              <rect
+                key={idx}
+                x={8 + col * 10.5}
+                y={8 + row * 10.5}
+                width="9"
+                height="9"
+                rx="1.5"
+                fill="#111827"
+              />
+            );
+          })}
+        </svg>
+      )}
       <div className="text-center">
         <p className="text-xs font-semibold text-zinc-900">
-          SaaS Workspace Pay
+          {settings.account_name}
         </p>
+        {settings.account_number && (
+          <p className="font-mono text-[11px] text-zinc-700">
+            {settings.account_number}
+          </p>
+        )}
         <p className="font-mono text-[11px] text-zinc-600">
-          Memo: PRO-{slug.toUpperCase()}
+          {settings.pro_price_label} · PRO-{slug.toUpperCase()}
         </p>
       </div>
     </div>
@@ -94,15 +135,21 @@ export function TenantBillingSection({
   memberCount,
   projectCount,
   initialPaymentRequests = [],
+  billingSettings = DEFAULT_PLATFORM_BILLING_SETTINGS,
 }: {
   tenant: Tenant;
   role: OrganizationRole;
   memberCount: number;
   projectCount: number;
   initialPaymentRequests?: PaymentRequest[];
+  billingSettings?: PlatformBillingSettings;
 }) {
   const router = useRouter();
   const { toast } = useToast();
+  const enabledMethods =
+    billingSettings.enabled_methods.length > 0
+      ? (billingSettings.enabled_methods as ManualPaymentMethod[])
+      : (["gcash"] as ManualPaymentMethod[]);
   const [requests, setRequests] = useState<PaymentRequest[]>(
     initialPaymentRequests
   );
@@ -112,6 +159,9 @@ export function TenantBillingSection({
     plan_expires_at: tenant.plan_expires_at,
   });
   const [qrOpen, setQrOpen] = useState(false);
+  const [paymentMethod, setPaymentMethod] = useState<ManualPaymentMethod>(
+    enabledMethods[0]
+  );
   const [referenceNumber, setReferenceNumber] = useState("");
   const [proofUrl, setProofUrl] = useState("");
   const [notes, setNotes] = useState("");
@@ -209,6 +259,7 @@ export function TenantBillingSection({
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
+          paymentMethod,
           referenceNumber: referenceNumber.trim(),
           proofUrl: proofUrl.trim(),
           notes: notes.trim(),
@@ -273,7 +324,9 @@ export function TenantBillingSection({
               {planInfo.label} Plan
             </Badge>
             <span className="text-xs font-medium text-muted-foreground tabular-nums">
-              {planInfo.priceLabel}
+              {plan === "pro"
+                ? `${billingSettings.pro_price_label} / month`
+                : planInfo.priceLabel}
             </span>
           </div>
         </div>
@@ -361,7 +414,7 @@ export function TenantBillingSection({
               <p className="text-sm font-semibold text-foreground">
                 {isExpiredPro
                   ? "Pro Subscription Expired — Renew Pro"
-                  : `Upgrade to Pro (${PLAN_CONFIG.pro.priceLabel})`}
+                  : `Upgrade to Pro (${billingSettings.pro_price_label} / month)`}
               </p>
               <p className="text-xs text-muted-foreground">
                 {isExpiredPro && livePlanState.plan_expires_at
@@ -408,7 +461,8 @@ export function TenantBillingSection({
                 >
                   <div className="min-w-0 space-y-0.5">
                     <p className="truncate text-sm font-medium">
-                      Pro Plan ({req.amount_label}) · Ref:{" "}
+                      Pro Plan ({req.amount_label}) ·{" "}
+                      {getPaymentMethodLabel(req.payment_method)} · Ref:{" "}
                       <span className="font-mono">{req.reference_number}</span>
                     </p>
                     <p className="truncate text-xs text-muted-foreground">
@@ -463,15 +517,42 @@ export function TenantBillingSection({
 
       <ModalDialog
         open={qrOpen}
-        title="Upgrade to Pro via QR Transfer"
-        description="Scan the QR code below to send $19.00, then submit your payment reference for Super Admin verification."
+        title="Upgrade to Pro via QRPh / E-Wallet"
+        description={
+          billingSettings.instructions ||
+          `Send ${billingSettings.pro_price_label} using one of the enabled payment channels, then submit your reference number for Super Admin verification.`
+        }
         onClose={() => {
           if (!submitting) setQrOpen(false);
         }}
       >
         <form onSubmit={handleSubmitPayment} className="space-y-4">
           <div className="flex justify-center">
-            <PaymentQrGraphic slug={tenant.slug} />
+            <PaymentQrGraphic slug={tenant.slug} settings={billingSettings} />
+          </div>
+
+          <div className="space-y-1.5">
+            <Label htmlFor="payment-method">Payment Channel</Label>
+            <Select
+              value={paymentMethod}
+              onValueChange={(val) => {
+                if (val) setPaymentMethod(val as ManualPaymentMethod);
+              }}
+              disabled={submitting}
+            >
+              <SelectTrigger id="payment-method">
+                <SelectValue>
+                  {PAYMENT_METHOD_LABELS[paymentMethod] ?? paymentMethod}
+                </SelectValue>
+              </SelectTrigger>
+              <SelectContent>
+                {enabledMethods.map((method) => (
+                  <SelectItem key={method} value={method}>
+                    {PAYMENT_METHOD_LABELS[method] ?? method}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </div>
 
           <div className="space-y-1.5">

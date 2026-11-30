@@ -359,7 +359,7 @@ export default function HomePage() {
               </h2>
               <p className="text-sm text-muted-foreground sm:text-base">
                 Subscriptions apply per organization. Admins can upgrade anytime
-                from Workspace Settings via manual QR transfer.
+                from Workspace Settings via GCash, Maya, or bank QRPh transfer.
               </p>
             </div>
           </Reveal>
@@ -396,7 +396,7 @@ export default function HomePage() {
 
                       <div className="flex items-baseline gap-1.5 border-y border-border/60 py-4">
                         <span className="text-3xl font-bold tracking-tight tabular-nums">
-                          {isPro ? "$19" : "$0"}
+                          {isPro ? "₱999" : "₱0"}
                         </span>
                         <span className="text-xs text-muted-foreground">
                           / month per organization

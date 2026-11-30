@@ -3,7 +3,12 @@ import {
   requireActiveTenantAdmin,
   requireTenantAdmin,
 } from "@/lib/authorization/rbac";
-import { ConflictError, handleApiError } from "@/lib/errors/app-error";
+import {
+  ConflictError,
+  handleApiError,
+  ValidationError,
+} from "@/lib/errors/app-error";
+import { getPlatformBillingSettings } from "@/lib/billing/plans";
 import {
   createPaymentRequestSchema,
   parseJsonBody,
@@ -59,14 +64,21 @@ export async function POST(
       );
     }
 
+    const settings = await getPlatformBillingSettings(supabase);
+    if (!settings.enabled_methods.includes(body.paymentMethod)) {
+      throw new ValidationError(
+        "The selected payment channel is currently disabled by the platform."
+      );
+    }
+
     const { data, error } = await supabase
       .from("payment_requests")
       .insert({
         tenant_id: tenantId,
         submitted_by: user.id,
         requested_plan: "pro",
-        amount_label: "$19.00",
-        payment_method: "qr_transfer",
+        amount_label: settings.pro_price_label,
+        payment_method: body.paymentMethod,
         reference_number: body.referenceNumber,
         proof_url: body.proofUrl || null,
         notes: body.notes,

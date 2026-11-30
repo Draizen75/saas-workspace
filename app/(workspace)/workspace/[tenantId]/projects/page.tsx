@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { requirePageTenantMember } from "@/lib/authorization/page-guard";
+import { getTenantPlan } from "@/lib/billing/plans";
 import { ProjectsContentSkeleton } from "@/components/shared/page-skeletons";
 import {
   ProjectsClient,
@@ -50,6 +51,7 @@ async function ProjectsLoader({
     <ProjectsClient
       tenantId={tenantId}
       tenantStatus={tenant.status}
+      plan={getTenantPlan(tenant)}
       role={role}
       initialProjects={projects}
     />
