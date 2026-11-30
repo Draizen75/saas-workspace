@@ -155,13 +155,13 @@ export function ProjectTasksSkeleton() {
         {Array.from({ length: 5 }).map((_, i) => (
           <div
             key={i}
-            className="flex flex-col justify-between gap-3 p-4 sm:flex-row sm:items-center"
+            className="flex items-center justify-between gap-2.5 px-4 py-3 sm:px-5 sm:py-3.5"
           >
-            <div className="space-y-1.5 flex-1">
-              <Skeleton className="h-4 w-48 max-w-full" />
-              <Skeleton className="h-3 w-32" />
+            <div className="space-y-1.5 min-w-0 flex-1">
+              <Skeleton className="h-4 w-44 max-w-full" />
+              <Skeleton className="h-3 w-28" />
             </div>
-            <Skeleton className="h-8 w-full rounded-lg sm:w-36" />
+            <Skeleton className="h-6 w-16 rounded-full sm:h-8 sm:w-36 sm:rounded-lg" />
           </div>
         ))}
       </div>

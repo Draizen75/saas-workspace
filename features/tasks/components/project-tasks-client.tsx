@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
@@ -11,6 +11,7 @@ import {
   CheckSquare,
   Clock,
   ListTodo,
+  MoreVertical,
   Pencil,
   Plus,
   Trash2,
@@ -91,6 +92,29 @@ export function ProjectTasksClient({
   const [priorityFilter, setPriorityFilter] = useState<"all" | TaskPriority>(
     "all"
   );
+  const [openMenuId, setOpenMenuId] = useState<string | null>(null);
+  const menuContainerRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!openMenuId) return;
+    function handleOutside(e: MouseEvent) {
+      if (
+        menuContainerRef.current &&
+        !menuContainerRef.current.contains(e.target as Node)
+      ) {
+        setOpenMenuId(null);
+      }
+    }
+    function handleEscape(e: KeyboardEvent) {
+      if (e.key === "Escape") setOpenMenuId(null);
+    }
+    document.addEventListener("mousedown", handleOutside);
+    window.addEventListener("keydown", handleEscape);
+    return () => {
+      document.removeEventListener("mousedown", handleOutside);
+      window.removeEventListener("keydown", handleEscape);
+    };
+  }, [openMenuId]);
 
   const isAdmin = role === "admin" && tenantStatus === "active";
   const memberLookup = useMemo(
@@ -587,14 +611,24 @@ export function ProjectTasksClient({
           }
         />
       ) : (
-        <Card className="gap-0 overflow-hidden p-0">
-          <div className="divide-y divide-border/70">
-            {filteredTasks.map((task) => {
+        <Card className="gap-0 p-0">
+          <div ref={menuContainerRef} className="divide-y divide-border/70">
+            {filteredTasks.map((task, index) => {
               const isPendingSync = task.id.startsWith("optimistic-");
               const canUpdateStatus =
                 tenantStatus === "active" &&
                 !isPendingSync &&
                 (role === "admin" || task.assigned_to === currentUserId);
+              const hasMobileActions =
+                canUpdateStatus || (isAdmin && !isPendingSync);
+              const isMenuOpen = openMenuId === task.id;
+              const openUpward = index === filteredTasks.length - 1;
+              const statusLabel =
+                task.status === "todo"
+                  ? "To Do"
+                  : task.status === "in_progress"
+                    ? "In Progress"
+                    : "Done";
 
               const priorityDot =
                 task.priority === "high"
@@ -606,16 +640,16 @@ export function ProjectTasksClient({
               return (
                 <div
                   key={task.id}
-                  className="flex flex-col justify-between gap-3 px-4 py-3.5 transition-colors hover:bg-muted/25 sm:flex-row sm:items-center"
+                  className="flex items-center justify-between gap-2.5 px-4 py-3 transition-colors hover:bg-muted/25 sm:px-5 sm:py-3.5"
                 >
-                  <div className="flex min-w-0 items-start gap-3">
+                  <div className="flex min-w-0 flex-1 items-start gap-2.5 sm:gap-3">
                     <span
                       title={`Priority: ${task.priority}`}
                       className={`mt-1.5 size-2 shrink-0 rounded-full ${priorityDot}`}
                     />
-                    <div className="min-w-0 space-y-1">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span className="text-sm font-medium">
+                    <div className="min-w-0 flex-1 space-y-1">
+                      <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+                        <span className="truncate text-sm font-medium">
                           {task.title}
                         </span>
                         <Badge
@@ -630,21 +664,30 @@ export function ProjectTasksClient({
                           {task.priority}
                         </Badge>
                         {task.due_date && (
-                          <Badge variant="outline" className="gap-1">
+                          <Badge
+                            variant="outline"
+                            className="hidden gap-1 sm:inline-flex"
+                          >
                             <Calendar className="size-3" />
                             {new Date(task.due_date).toLocaleDateString()}
                           </Badge>
                         )}
                       </div>
                       {task.description && (
-                        <p className="line-clamp-2 text-xs text-muted-foreground">
+                        <p className="hidden line-clamp-2 text-xs text-muted-foreground sm:block">
                           {task.description}
                         </p>
                       )}
-                      <p className="text-xs text-muted-foreground">
+                      <p className="truncate text-xs text-muted-foreground">
                         {task.assigned_to
                           ? memberLookup.get(task.assigned_to) ?? "Member"
                           : "Unassigned"}
+                        {task.due_date && (
+                          <span className="sm:hidden">
+                            {" "}
+                            · {new Date(task.due_date).toLocaleDateString()}
+                          </span>
+                        )}
                         {role !== "admin" &&
                           task.assigned_to !== currentUserId &&
                           " · Read-only"}
@@ -652,53 +695,147 @@ export function ProjectTasksClient({
                     </div>
                   </div>
 
-                  <div className="flex w-full shrink-0 items-center gap-2 sm:w-auto">
-                    <Select
-                      value={task.status}
-                      disabled={!canUpdateStatus}
-                      onValueChange={(val) => {
-                        if (val) void handleStatusChange(task, val as TaskStatus);
-                      }}
-                    >
-                      <SelectTrigger
-                        aria-label={`Status for ${task.title}`}
-                        className="h-8 flex-1 text-xs sm:w-36 sm:flex-none"
-                      >
-                        <SelectValue>
-                          {task.status === "todo"
-                            ? "To Do"
+                  <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+                    {/* Mobile: compact status badge + 3-dots action menu */}
+                    <div className="relative flex items-center gap-1 sm:hidden">
+                      <Badge
+                        variant={
+                          task.status === "done"
+                            ? "success"
                             : task.status === "in_progress"
-                              ? "In Progress"
-                              : "Done"}
-                        </SelectValue>
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="todo">To Do</SelectItem>
-                        <SelectItem value="in_progress">In Progress</SelectItem>
-                        <SelectItem value="done">Done</SelectItem>
-                      </SelectContent>
-                    </Select>
+                              ? "default"
+                              : "secondary"
+                        }
+                        className="text-[10px]"
+                      >
+                        {statusLabel}
+                      </Badge>
 
-                    {isAdmin && !isPendingSync && (
-                      <>
+                      {hasMobileActions && (
                         <Button
+                          type="button"
                           variant="ghost"
                           size="icon-sm"
-                          onClick={() => openEditModal(task)}
-                          aria-label={`Edit ${task.title}`}
+                          aria-label={`Actions for ${task.title}`}
+                          aria-expanded={isMenuOpen}
+                          onClick={() =>
+                            setOpenMenuId(isMenuOpen ? null : task.id)
+                          }
                         >
-                          <Pencil className="size-3.5 text-muted-foreground" />
+                          <MoreVertical className="size-4 text-muted-foreground" />
                         </Button>
-                        <Button
-                          variant="ghost"
-                          size="icon-sm"
-                          onClick={() => setDeleteTarget(task)}
-                          aria-label={`Delete ${task.title}`}
+                      )}
+
+                      {isMenuOpen && (
+                        <div
+                          role="menu"
+                          className={`absolute right-0 z-30 w-44 rounded-lg border border-border bg-popover p-1 text-popover-foreground shadow-lg ${
+                            openUpward ? "bottom-full mb-1" : "top-full mt-1"
+                          }`}
                         >
-                          <Trash2 className="size-3.5 text-destructive" />
-                        </Button>
-                      </>
-                    )}
+                          {canUpdateStatus &&
+                            (
+                              [
+                                { value: "todo", label: "Set To Do" },
+                                { value: "in_progress", label: "Set In Progress" },
+                                { value: "done", label: "Set Done" },
+                              ] as const
+                            )
+                              .filter((opt) => opt.value !== task.status)
+                              .map((opt) => (
+                                <button
+                                  key={opt.value}
+                                  type="button"
+                                  role="menuitem"
+                                  onClick={() => {
+                                    setOpenMenuId(null);
+                                    void handleStatusChange(task, opt.value);
+                                  }}
+                                  className="flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-left text-xs font-medium transition-colors hover:bg-muted/70"
+                                >
+                                  <CheckCircle2 className="size-3.5 text-muted-foreground" />
+                                  {opt.label}
+                                </button>
+                              ))}
+
+                          {isAdmin && !isPendingSync && (
+                            <>
+                              {canUpdateStatus && (
+                                <div className="my-1 border-t border-border/70" />
+                              )}
+                              <button
+                                type="button"
+                                role="menuitem"
+                                onClick={() => {
+                                  setOpenMenuId(null);
+                                  openEditModal(task);
+                                }}
+                                className="flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-left text-xs font-medium transition-colors hover:bg-muted/70"
+                              >
+                                <Pencil className="size-3.5 text-muted-foreground" />
+                                Edit task
+                              </button>
+                              <button
+                                type="button"
+                                role="menuitem"
+                                onClick={() => {
+                                  setOpenMenuId(null);
+                                  setDeleteTarget(task);
+                                }}
+                                className="flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-left text-xs font-medium text-destructive transition-colors hover:bg-destructive/10"
+                              >
+                                <Trash2 className="size-3.5" />
+                                Delete
+                              </button>
+                            </>
+                          )}
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Tablet / Desktop: inline status select + edit/delete */}
+                    <div className="hidden items-center gap-2 sm:flex">
+                      <Select
+                        value={task.status}
+                        disabled={!canUpdateStatus}
+                        onValueChange={(val) => {
+                          if (val) void handleStatusChange(task, val as TaskStatus);
+                        }}
+                      >
+                        <SelectTrigger
+                          aria-label={`Status for ${task.title}`}
+                          className="h-8 w-36 text-xs"
+                        >
+                          <SelectValue>{statusLabel}</SelectValue>
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="todo">To Do</SelectItem>
+                          <SelectItem value="in_progress">In Progress</SelectItem>
+                          <SelectItem value="done">Done</SelectItem>
+                        </SelectContent>
+                      </Select>
+
+                      {isAdmin && !isPendingSync && (
+                        <>
+                          <Button
+                            variant="ghost"
+                            size="icon-sm"
+                            onClick={() => openEditModal(task)}
+                            aria-label={`Edit ${task.title}`}
+                          >
+                            <Pencil className="size-3.5 text-muted-foreground" />
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="icon-sm"
+                            onClick={() => setDeleteTarget(task)}
+                            aria-label={`Delete ${task.title}`}
+                          >
+                            <Trash2 className="size-3.5 text-destructive" />
+                          </Button>
+                        </>
+                      )}
+                    </div>
                   </div>
                 </div>
               );
