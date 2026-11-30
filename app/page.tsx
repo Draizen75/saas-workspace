@@ -20,6 +20,7 @@ import { Card } from "@/components/ui/card";
 import { ThemeToggle } from "@/components/shared/theme-toggle";
 import { BrandLogo } from "@/components/shared/brand-logo";
 import { InteractiveHeroPreview } from "@/components/landing/interactive-hero-preview";
+import { Marquee } from "@/components/landing/marquee";
 import { Reveal } from "@/components/landing/reveal";
 import { SecurityFlowSimulator } from "@/components/landing/security-flow-simulator";
 
@@ -81,6 +82,17 @@ const securityPillars = [
     description:
       "Platform-level Super Admins can inspect global metrics, manage users, and suspend or reactivate organizations without bypassing tenant boundaries.",
   },
+];
+
+const marqueeItems = [
+  { icon: Database, label: "PostgreSQL RLS" },
+  { icon: ShieldCheck, label: "Composite Foreign Keys" },
+  { icon: Lock, label: "Server-Verified JWT" },
+  { icon: MessageSquare, label: "Supabase Realtime Chat" },
+  { icon: Zap, label: "Next.js 16 Turbopack" },
+  { icon: Building2, label: "Per-Tenant RBAC" },
+  { icon: Activity, label: "Live Audit Trail" },
+  { icon: CheckSquare, label: "Optimistic Task Sync" },
 ];
 
 export default function HomePage() {
@@ -211,6 +223,29 @@ export default function HomePage() {
             <div className="lg:col-span-5">
               <InteractiveHeroPreview />
             </div>
+          </div>
+        </section>
+
+        {/* Architecture & Capabilities Marquee */}
+        <section
+          aria-label="Platform capabilities"
+          className="border-b border-border/60 bg-muted/20 py-4"
+        >
+          <div className="mx-auto max-w-6xl px-4 sm:px-6">
+            <Marquee durationSeconds={30}>
+              {marqueeItems.map((item) => {
+                const Icon = item.icon;
+                return (
+                  <div
+                    key={item.label}
+                    className="inline-flex items-center gap-2 rounded-full border border-border/80 bg-background/95 px-3.5 py-1.5 text-xs font-medium text-foreground shadow-xs transition-colors hover:border-primary/40"
+                  >
+                    <Icon className="size-3.5 text-primary" />
+                    <span>{item.label}</span>
+                  </div>
+                );
+              })}
+            </Marquee>
           </div>
         </section>
 
