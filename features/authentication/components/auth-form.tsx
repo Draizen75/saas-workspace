@@ -98,7 +98,7 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
       return;
     }
 
-    const { error } = await supabase.auth.signInWithPassword({
+    const { data, error } = await supabase.auth.signInWithPassword({
       email: values.email,
       password: values.password,
     });
@@ -108,7 +108,28 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
       return;
     }
 
-    router.push(getSafeRedirectTarget());
+    let destination = getSafeRedirectTarget();
+    if (destination === "/workspace" && data.user) {
+      const [{ data: platformRole }, { count: membershipCount }] =
+        await Promise.all([
+          supabase
+            .from("platform_roles")
+            .select("role")
+            .eq("user_id", data.user.id)
+            .eq("role", "super_admin")
+            .maybeSingle(),
+          supabase
+            .from("memberships")
+            .select("id", { count: "exact", head: true })
+            .eq("user_id", data.user.id),
+        ]);
+
+      if (platformRole && (membershipCount ?? 0) === 0) {
+        destination = "/platform";
+      }
+    }
+
+    router.push(destination);
   }
 
   return (

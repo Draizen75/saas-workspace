@@ -31,7 +31,7 @@ export function ShellSkeleton() {
           </div>
         </div>
         <div className="mx-auto w-full max-w-5xl flex-1 p-4 sm:p-6 lg:p-8">
-          <DashboardSkeleton />
+          <DashboardSkeleton cards={4} />
         </div>
       </div>
     </div>
