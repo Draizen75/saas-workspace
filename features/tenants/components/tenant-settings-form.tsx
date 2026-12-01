@@ -43,6 +43,7 @@ export function TenantSettingsForm({
   const [name, setName] = useState(tenant.name);
   const [slug, setSlug] = useState(tenant.slug);
   const [copied, setCopied] = useState(false);
+  const [saving, setSaving] = useState(false);
 
   const canEdit = role === "admin" && tenant.status === "active";
 
@@ -55,6 +56,8 @@ export function TenantSettingsForm({
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    if (saving) return;
+    setSaving(true);
 
     try {
       const res = await fetch(`/api/tenants/${tenant.id}`, {
@@ -74,6 +77,8 @@ export function TenantSettingsForm({
       router.refresh();
     } catch {
       toast.error("Network error", "Could not save organization settings.");
+    } finally {
+      setSaving(false);
     }
   }
 
@@ -131,7 +136,9 @@ export function TenantSettingsForm({
               </div>
 
               {canEdit && (
-                <Button type="submit">Save changes</Button>
+                <Button type="submit" disabled={saving} className="w-full sm:w-auto">
+                  {saving ? "Saving..." : "Save changes"}
+                </Button>
               )}
             </form>
           </CardContent>

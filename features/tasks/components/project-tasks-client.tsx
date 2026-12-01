@@ -78,6 +78,7 @@ export function ProjectTasksClient({
   const [page, setPage] = useState(1);
   const pageSize = 15;
   const [showCreate, setShowCreate] = useState(false);
+  const [creatingTask, setCreatingTask] = useState(false);
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [priority, setPriority] = useState<TaskPriority>("medium");
@@ -266,11 +267,13 @@ export function ProjectTasksClient({
 
   async function handleCreateTask(e: React.FormEvent) {
     e.preventDefault();
+    if (creatingTask) return;
     const draftTitle = title;
     const draftDesc = description;
     const draftPriority = priority;
     const draftAssignee = assignedTo || null;
     const draftDueDate = dueDate || null;
+    setCreatingTask(true);
 
     try {
       const res = await fetch(
@@ -308,6 +311,8 @@ export function ProjectTasksClient({
       router.refresh();
     } catch {
       toast.error("Network error", "Could not create task.");
+    } finally {
+      setCreatingTask(false);
     }
   }
 
@@ -1237,7 +1242,9 @@ export function ProjectTasksClient({
                   >
                     Cancel
                   </Button>
-                  <Button type="submit">Create Task</Button>
+                  <Button type="submit" disabled={creatingTask}>
+                    {creatingTask ? "Creating..." : "Create Task"}
+                  </Button>
                 </div>
               </form>
       </ModalDialog>

@@ -56,6 +56,7 @@ export function ProfileForm({
   const router = useRouter();
   const { toast } = useToast();
   const [fullName, setFullName] = useState(initialFullName);
+  const [saving, setSaving] = useState(false);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [deleteConfirmText, setDeleteConfirmText] = useState("");
   const [deletingAccount, setDeletingAccount] = useState(false);
@@ -69,6 +70,7 @@ export function ProfileForm({
 
   async function handleSave(e: React.FormEvent) {
     e.preventDefault();
+    if (saving) return;
     const trimmedName = fullName.trim();
     if (trimmedName.length < 2 || trimmedName.length > 100) {
       toast.error(
@@ -78,19 +80,24 @@ export function ProfileForm({
       return;
     }
 
-    const supabase = createClient();
-    const { error: updateErr } = await supabase
-      .from("profiles")
-      .update({ full_name: trimmedName })
-      .eq("id", userId);
+    setSaving(true);
+    try {
+      const supabase = createClient();
+      const { error: updateErr } = await supabase
+        .from("profiles")
+        .update({ full_name: trimmedName })
+        .eq("id", userId);
 
-    if (updateErr) {
-      toast.error("Could not update profile", updateErr.message);
-      return;
+      if (updateErr) {
+        toast.error("Could not update profile", updateErr.message);
+        return;
+      }
+
+      toast.success("Profile updated");
+      router.refresh();
+    } finally {
+      setSaving(false);
     }
-
-    toast.success("Profile updated");
-    router.refresh();
   }
 
   async function handleSignOut() {
@@ -248,7 +255,9 @@ export function ProfileForm({
                   />
                 </div>
 
-                <Button type="submit">Save changes</Button>
+                <Button type="submit" disabled={saving} className="w-full sm:w-auto">
+                  {saving ? "Saving..." : "Save changes"}
+                </Button>
               </form>
             </CardContent>
           </Card>

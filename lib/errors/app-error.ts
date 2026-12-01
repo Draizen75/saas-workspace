@@ -101,7 +101,12 @@ export function handleApiError(error: unknown): NextResponse {
         { status: 409 }
       );
     }
-    if (pgCode === "23503" || pgCode === "22P02" || pgCode === "23514") {
+    if (
+      pgCode === "23503" ||
+      pgCode === "22P02" ||
+      pgCode === "23514" ||
+      pgCode === "22023"
+    ) {
       return NextResponse.json(
         {
           error: {
