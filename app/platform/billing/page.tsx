@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import { requireSuperAdmin } from "@/lib/authorization/rbac";
 import { getPlatformBillingSettings } from "@/lib/billing/plans";
-import { PlatformListSkeleton } from "@/components/shared/page-skeletons";
+import { PlatformBillingSkeleton } from "@/components/shared/page-skeletons";
 import {
   PlatformBillingClient,
   type PlatformPaymentRequestItem,
@@ -49,7 +49,7 @@ export default function PlatformBillingPage() {
           activate Pro subscriptions.
         </p>
       </div>
-      <Suspense fallback={<PlatformListSkeleton />}>
+      <Suspense fallback={<PlatformBillingSkeleton />}>
         <PlatformBillingLoader />
       </Suspense>
     </div>

@@ -195,16 +195,45 @@ All endpoints return `{ data }` on success and `{ error: { code, message, detail
 - `PATCH /api/tenants/[tenantId]/projects/[projectId]/tasks/[taskId]` — Update task (active admin: all fields; assigned member: `status` only)
 - `DELETE /api/tenants/[tenantId]/projects/[projectId]/tasks/[taskId]` — Delete task (active admin)
 
-### Messaging & Platform Admin
+### Messaging, Activity & Notifications
 - `GET /api/tenants/[tenantId]/conversations` — Get organization conversation channel (member)
 - `GET /api/tenants/[tenantId]/conversations/[conversationId]/messages` — List messages (member)
 - `POST /api/tenants/[tenantId]/conversations/[conversationId]/messages` — Send persisted message (active member)
+- `PATCH /api/tenants/[tenantId]/conversations/[conversationId]/messages/[messageId]` — Hide or unsend message (author / member)
+- `GET /api/tenants/[tenantId]/activity` — List recent organization activity logs (member)
+- `GET /api/tenants/[tenantId]/notifications` — List notifications for current user (member)
+- `PATCH /api/tenants/[tenantId]/notifications` — Mark notifications as read (member)
+
+### Invitations, Billing & Account Management
+- `GET /api/tenants/[tenantId]/invitations` — List pending invitations (active admin)
+- `POST /api/tenants/[tenantId]/invitations` — Create invitation token/link (active admin, rate-limited)
+- `DELETE /api/tenants/[tenantId]/invitations/[invitationId]` — Revoke invitation (active admin)
+- `POST /api/invitations/accept` — Accept invitation token (authenticated user, rate-limited)
+- `GET /api/tenants/[tenantId]/billing` — Get plan status, quotas, over-limit flags, and payment requests (member)
+- `POST /api/tenants/[tenantId]/billing/requests` — Submit manual QRPh/e-wallet/bank upgrade proof (active admin, rate-limited)
+- `POST /api/tenants/[tenantId]/billing/reconcile` — Select kept projects/members/tasks after Pro-to-Free downgrade (active admin)
+- `DELETE /api/profile/account` — Permanently delete authenticated user account (`DELETE MY ACCOUNT` confirmation, rate-limited)
+
+### Platform Admin
 - `GET /api/platform/tenants` — List all tenants with member counts (Super Admin only)
 - `GET /api/platform/tenants/[tenantId]` — Inspect tenant details, aggregate metrics, and roster (Super Admin only)
 - `PATCH /api/platform/tenants/[tenantId]` — Update tenant metadata or suspend/activate tenant (Super Admin only)
 - `DELETE /api/platform/tenants/[tenantId]` — Delete tenant (Super Admin only)
 - `GET /api/platform/users` — List global registered users and org counts (Super Admin only)
 - `PATCH /api/platform/users/[userId]/role` — Grant or revoke `super_admin` privilege (Super Admin only)
+- `GET /api/platform/billing` — List tenant payment upgrade requests (Super Admin only)
+- `PATCH /api/platform/billing/[requestId]` — Approve or reject payment request (Super Admin only)
+- `GET /api/platform/billing/settings` — Read platform payment methods & QR settings (Super Admin only)
+- `PATCH /api/platform/billing/settings` — Update platform payment methods & QR settings (Super Admin only)
+
+---
+
+## Subscriptions & Quotas
+
+- **Free Plan**: Up to **3 active projects**, **5 members**, and **25 tasks per project** (enforced both in API routes and atomically in PostgreSQL via `0017_p0_database_security_hardening.sql`).
+- **Pro Plan**: Unlimited projects, members, tasks, and task completion proof attachments on a **30-day** billing cycle (`subscription_expires_at`).
+- **Downgrade & Soft-Locking**: When a Pro subscription expires, the effective plan falls back to Free. Existing resources above Free limits are preserved in read-only/soft-locked state until the admin reconciles kept items via `/api/tenants/[tenantId]/billing/reconcile` or renews Pro.
+- **Manual Payment Verification**: Tenants submit PHP (₱) payment references/proofs against Super Admin–configured QRPh/e-wallet/bank methods; Super Admins approve or reject requests from `/platform`.
 
 ---
 
@@ -217,22 +246,50 @@ NEXT_PUBLIC_SUPABASE_URL=https://your-project-ref.supabase.co
 NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=your-publishable-or-anon-key
 ```
 
+Optional server-side environment variables:
+
+- `INVITE_TOKEN_SECRET` — Dedicated HMAC secret for invitation tokens (falls back cleanly if unset)
+- `UPSTASH_REDIS_REST_URL` & `UPSTASH_REDIS_REST_TOKEN` — Enables distributed sliding-window rate limiting across serverless instances (falls back to in-memory per-instance rate limiting when unset)
+
 Never commit `.env.local` or any service-role keys.
 
 ---
 
 ## Database Migrations & Seeding
 
-Run the SQL files in order in your **Supabase Dashboard → SQL Editor**:
+Run the SQL files in order in your **Supabase Dashboard → SQL Editor** or via `npm run db:push` (`npx supabase db push --remote`):
 
 1. `supabase/migrations/0001_initial_schema.sql` — Tables, composite FKs, indexes, and triggers
 2. `supabase/migrations/0002_rls_policies.sql` — RLS enablement, helper functions, and RBAC policies
 3. `supabase/migrations/0003_member_invite_rpc.sql` — `add_tenant_member_by_email` RPC
 4. `supabase/migrations/0004_realtime_messaging.sql` — Realtime publication & channel authorization
 5. `supabase/migrations/0005_super_admin_operations.sql` — Super Admin tenant delete RLS, aggregate metrics RPC, and `super_admin` grant/revoke RPC
-6. *(Optional)* `supabase/seed/seed.sql` — Idempotent seed data for roles and sample tenants
+6. `supabase/migrations/0006_message_hides.sql` — Per-user message hiding
+7. `supabase/migrations/0007_message_unsent.sql` — Message unsending support
+8. `supabase/migrations/0008_realtime_activity_notifications.sql` — Activity logs & notifications tables, RLS, and Realtime publication
+9. `supabase/migrations/0009_task_completion_proof.sql` — Task completion proof columns and constraints
+10. `supabase/migrations/0010_tenant_invitations.sql` — Tokenized tenant invitations & acceptance RPC
+11. `supabase/migrations/0011_delete_user_account.sql` — Self-service account deletion RPC
+12. `supabase/migrations/0012_subscriptions_and_payments.sql` — Tenant subscriptions and payment requests
+13. `supabase/migrations/0013_subscription_period.sql` — 30-day Pro subscription expiry tracking
+14. `supabase/migrations/0014_billing_guard_and_realtime.sql` — Billing Realtime updates and downgrade reconciliation guards
+15. `supabase/migrations/0015_peso_payment_methods.sql` — PHP (`₱`) payment methods & QR support
+16. `supabase/migrations/0016_platform_billing_settings.sql` — Super Admin customizable billing payment methods
+17. `supabase/migrations/0017_p0_database_security_hardening.sql` — Database-level triggers & RPCs for task-field RBAC, atomic advisory-locked quotas, authenticated-only activity/notification RPCs, and atomic last-admin protection
+18. *(Optional)* `supabase/seed/seed.sql` — Idempotent seed data for roles and sample tenants
 
 To promote a registered user to **Super Admin**, run the commented `INSERT INTO public.platform_roles` snippet in `supabase/seed/seed.sql` with their email address.
+
+---
+
+## Privacy, Operations & Known Limitations
+
+- **Privacy & Data Protection**: See [PRIVACY.md](PRIVACY.md) for data inventory, Supabase/client boundary, and deletion behavior.
+- **Operations & Security Controls**: See [docs/OPERATIONS.md](docs/OPERATIONS.md) for CSP headers, rate limiting, backup/recovery, forward-fix migrations, and secret rotation.
+- **Known Limitations**:
+  - No outbound SMTP/email provider is wired for invitations; admins share generated invitation links directly.
+  - Billing upgrades use manual QRPh/e-wallet/bank proof review by a Super Admin rather than an automated payment gateway webhook.
+  - Without `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN`, rate limiting uses an in-memory per-instance store.
 
 ---
 

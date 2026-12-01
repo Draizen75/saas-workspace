@@ -7,6 +7,7 @@ import {
   NotFoundError,
 } from "@/lib/errors/app-error";
 import { hashInviteToken } from "@/lib/invitations/tokens";
+import { enforceRateLimit } from "@/lib/rate-limit/limiter";
 import {
   acceptInvitationSchema,
   parseJsonBody,
@@ -14,7 +15,12 @@ import {
 
 export async function POST(request: NextRequest) {
   try {
-    const { supabase } = await requireAuth();
+    const { supabase, user } = await requireAuth();
+    await enforceRateLimit({
+      key: `invite-accept:${user.id}`,
+      limit: 10,
+      windowMs: 60_000,
+    });
     const body = await parseJsonBody(request, acceptInvitationSchema);
     const tokenHash = hashInviteToken(body.token);
 

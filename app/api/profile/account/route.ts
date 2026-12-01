@@ -6,10 +6,16 @@ import {
   UnauthorizedError,
 } from "@/lib/errors/app-error";
 import { deleteAccountSchema, parseJsonBody } from "@/lib/validation/schemas";
+import { enforceRateLimit } from "@/lib/rate-limit/limiter";
 
 export async function DELETE(request: NextRequest) {
   try {
-    const { supabase } = await requireAuth();
+    const { supabase, user } = await requireAuth();
+    await enforceRateLimit({
+      key: `account-delete:${user.id}`,
+      limit: 5,
+      windowMs: 15 * 60_000,
+    });
     await parseJsonBody(request, deleteAccountSchema);
 
     const { error } = await supabase.rpc("delete_my_account");

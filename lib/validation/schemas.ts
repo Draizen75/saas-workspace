@@ -198,7 +198,11 @@ export const createPaymentRequestSchema = z.object({
   proofUrl: z
     .string()
     .trim()
-    .url("Proof URL must be a valid URL")
+    .url("Proof URL must be a valid http/https URL")
+    .refine(
+      (u) => u.startsWith("https://") || u.startsWith("http://"),
+      "Only http/https URLs are allowed"
+    )
     .optional()
     .or(z.literal("")),
   notes: z
@@ -245,8 +249,10 @@ export const updatePlatformBillingSettingsSchema = z.object({
         val === "" ||
         val.startsWith("https://") ||
         val.startsWith("http://") ||
-        val.startsWith("data:image/"),
-      "QR image must be a valid image URL or uploaded image"
+        /^data:image\/(png|jpeg|jpg|webp|gif);base64,[A-Za-z0-9+/=]+$/i.test(
+          val
+        ),
+      "QR image must be an http/https URL or a PNG/JPEG/WebP/GIF image"
     )
     .optional()
     .default(""),

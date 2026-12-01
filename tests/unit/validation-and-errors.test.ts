@@ -2,11 +2,14 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import {
   addMemberSchema,
+  createPaymentRequestSchema,
   createProjectSchema,
   createTaskSchema,
   createTenantSchema,
+  deleteAccountSchema,
   parseUuidParam,
   sendMessageSchema,
+  updatePlatformBillingSettingsSchema,
   updateTaskSchema,
 } from "../../lib/validation/schemas";
 import {
@@ -72,6 +75,64 @@ describe("Validation Schemas", () => {
 
   it("rejects empty messages", () => {
     assert.equal(sendMessageSchema.safeParse({ content: "   " }).success, false);
+  });
+
+  it("rejects javascript: and data: URLs in task proof_url and payment proofUrl", () => {
+    assert.equal(
+      updateTaskSchema.safeParse({ proof_url: "javascript:alert(1)" }).success,
+      false
+    );
+    assert.equal(
+      createPaymentRequestSchema.safeParse({
+        referenceNumber: "TXN-12345",
+        proofUrl: "javascript:alert(1)",
+      }).success,
+      false
+    );
+    assert.equal(
+      createPaymentRequestSchema.safeParse({
+        referenceNumber: "TXN-12345",
+        proofUrl: "data:text/html,<script>alert(1)</script>",
+      }).success,
+      false
+    );
+    assert.equal(
+      createPaymentRequestSchema.safeParse({
+        paymentMethod: "gcash",
+        referenceNumber: "TXN-12345",
+        proofUrl: "https://example.com/receipt.png",
+      }).success,
+      true
+    );
+  });
+
+  it("rejects SVG data URLs in billing qrImageUrl and requires DELETE confirmation", () => {
+    assert.equal(
+      updatePlatformBillingSettingsSchema.safeParse({
+        proPriceLabel: "₱999.00",
+        accountName: "SaaS Workspace",
+        qrImageUrl: "data:image/svg+xml;base64,PHN2Zz4=",
+        enabledMethods: ["gcash"],
+      }).success,
+      false
+    );
+    assert.equal(
+      updatePlatformBillingSettingsSchema.safeParse({
+        proPriceLabel: "₱999.00",
+        accountName: "SaaS Workspace",
+        qrImageUrl: "data:image/png;base64,iVBORw0KGgo=",
+        enabledMethods: ["gcash", "maya"],
+      }).success,
+      true
+    );
+    assert.equal(
+      deleteAccountSchema.safeParse({ confirmation: "delete" }).success,
+      false
+    );
+    assert.equal(
+      deleteAccountSchema.safeParse({ confirmation: "DELETE" }).success,
+      true
+    );
   });
 });
 

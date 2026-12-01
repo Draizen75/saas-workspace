@@ -5,10 +5,10 @@ import type {
   NotificationType,
 } from "@/types/database";
 
-function isMissingTableError(error: unknown): boolean {
+function isMissingRpcError(error: unknown): boolean {
   if (!error || typeof error !== "object") return false;
   const code = "code" in error ? String(error.code) : "";
-  return code === "42P01" || code === "PGRST205";
+  return code === "42883" || code === "PGRST202" || code === "42P01";
 }
 
 export async function recordActivity(
@@ -24,17 +24,16 @@ export async function recordActivity(
   }
 ): Promise<void> {
   try {
-    const { error } = await supabase.from("activity_logs").insert({
-      tenant_id: input.tenantId,
-      actor_id: input.actorId,
-      entity_type: input.entityType,
-      entity_id: input.entityId,
-      entity_title: input.entityTitle,
-      action: input.action,
-      metadata: input.metadata ?? {},
+    const { error } = await supabase.rpc("log_tenant_activity", {
+      p_tenant_id: input.tenantId,
+      p_entity_type: input.entityType,
+      p_entity_id: input.entityId,
+      p_entity_title: input.entityTitle,
+      p_action: input.action,
+      p_metadata: input.metadata ?? {},
     });
 
-    if (error && !isMissingTableError(error)) {
+    if (error && !isMissingRpcError(error)) {
       console.error("Failed to record activity:", error);
     }
   } catch (err) {
@@ -65,18 +64,16 @@ export async function sendTargetedNotifications(
   if (uniqueRecipients.length === 0) return;
 
   try {
-    const rows = uniqueRecipients.map((userId) => ({
-      tenant_id: input.tenantId,
-      user_id: userId,
-      actor_id: input.actorId,
-      type: input.type,
-      title: input.title,
-      body: input.body ?? "",
-      link: input.link ?? null,
-    }));
+    const { error } = await supabase.rpc("create_tenant_notification", {
+      p_tenant_id: input.tenantId,
+      p_recipient_ids: uniqueRecipients,
+      p_type: input.type,
+      p_title: input.title,
+      p_body: input.body ?? "",
+      p_link: input.link ?? null,
+    });
 
-    const { error } = await supabase.from("notifications").insert(rows);
-    if (error && !isMissingTableError(error)) {
+    if (error && !isMissingRpcError(error)) {
       console.error("Failed to send notifications:", error);
     }
   } catch (err) {
@@ -94,11 +91,12 @@ export async function getOtherAdminIds(
       .from("memberships")
       .select("user_id, role:roles!inner(name)")
       .eq("tenant_id", tenantId)
-      .eq("role.name", "admin")
-      .neq("user_id", excludeUserId);
+      .eq("roles.name", "admin");
 
-    if (error) return [];
-    return (data ?? []).map((row) => row.user_id as string);
+    if (error || !data) return [];
+    return data
+      .map((row) => row.user_id as string)
+      .filter((id) => id !== excludeUserId);
   } catch {
     return [];
   }

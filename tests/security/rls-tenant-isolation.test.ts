@@ -119,5 +119,99 @@ describe("Supabase RLS & Multi-Tenant Isolation", () => {
       content: "Unauthorized message",
     });
     assert.notEqual(msgErr, null);
+
+    // P0.3: Direct INSERT into activity_logs and notifications must be rejected
+    const { error: forgedActivityErr } = await clientA
+      .from("activity_logs")
+      .insert({
+        tenant_id: tenantA.id,
+        actor_id: authA.data.user!.id,
+        entity_type: "project",
+        entity_id: tenantA.id,
+        entity_title: "Forged",
+        action: "created",
+      });
+    assert.notEqual(forgedActivityErr, null);
+
+    const { error: forgedNotifErr } = await clientA
+      .from("notifications")
+      .insert({
+        tenant_id: tenantA.id,
+        user_id: authA.data.user!.id,
+        actor_id: authA.data.user!.id,
+        type: "task_assigned",
+        title: "Forged",
+      });
+    assert.notEqual(forgedNotifErr, null);
+
+    // P0.2: Direct Supabase project inserts beyond 3 active projects on Free must be rejected
+    for (let i = 1; i <= 3; i++) {
+      const { error }: { error: unknown } = await clientA
+        .from("projects")
+        .insert({
+          tenant_id: tenantA.id,
+          name: `Free Project ${i}`,
+          created_by: authA.data.user!.id,
+        });
+      assert.equal(error, null);
+    }
+    const { error: fourthProjErr } = await clientA.from("projects").insert({
+      tenant_id: tenantA.id,
+      name: "Over-limit Project 4",
+      created_by: authA.data.user!.id,
+    });
+    assert.notEqual(fourthProjErr, null);
+
+    // P0.1 & P0.4: Add User B as member of Tenant A, test task-field bypass & last-admin protection
+    const { error: addMemberErr } = await clientA.rpc(
+      "add_tenant_member_by_email",
+      {
+        p_tenant_id: tenantA.id,
+        p_email: USER_B_EMAIL!,
+        p_role_name: "member",
+      }
+    );
+    assert.equal(addMemberErr, null);
+
+    // Last admin (User A) cannot delete or demote themselves while User B is a member
+    const { error: lastAdminDelErr } = await clientA
+      .from("memberships")
+      .delete()
+      .eq("tenant_id", tenantA.id)
+      .eq("user_id", authA.data.user!.id);
+    assert.notEqual(lastAdminDelErr, null);
+
+    // Assigned member (User B) cannot modify task title directly via Supabase
+    const { data: projA } = await clientA
+      .from("projects")
+      .select("id")
+      .eq("tenant_id", tenantA.id)
+      .limit(1)
+      .single();
+
+    const { data: taskA } = await clientA
+      .from("tasks")
+      .insert({
+        tenant_id: tenantA.id,
+        project_id: projA!.id,
+        title: "Original Title",
+        assigned_to: authB.data.user!.id,
+        created_by: authA.data.user!.id,
+      })
+      .select("*")
+      .single();
+
+    const { error: bypassTitleErr } = await clientB
+      .from("tasks")
+      .update({ title: "Tampered Title" })
+      .eq("id", taskA!.id);
+    assert.notEqual(bypassTitleErr, null);
+
+    // Assigned member CAN update status cleanly
+    const { error: validStatusErr } = await clientB
+      .from("tasks")
+      .update({ status: "in_progress" })
+      .eq("id", taskA!.id);
+    assert.equal(validStatusErr, null);
   });
 });

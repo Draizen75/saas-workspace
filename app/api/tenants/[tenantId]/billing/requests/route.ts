@@ -9,6 +9,7 @@ import {
   ValidationError,
 } from "@/lib/errors/app-error";
 import { getPlatformBillingSettings } from "@/lib/billing/plans";
+import { enforceRateLimit } from "@/lib/rate-limit/limiter";
 import {
   createPaymentRequestSchema,
   parseJsonBody,
@@ -49,6 +50,11 @@ export async function POST(
     const tenantId = parseUuidParam(rawTenantId, "tenantId");
 
     const { supabase, user } = await requireActiveTenantAdmin(tenantId);
+    await enforceRateLimit({
+      key: `billing-submit:${tenantId}`,
+      limit: 5,
+      windowMs: 5 * 60_000,
+    });
     const body = await parseJsonBody(request, createPaymentRequestSchema);
 
     const { data: existingPending } = await supabase

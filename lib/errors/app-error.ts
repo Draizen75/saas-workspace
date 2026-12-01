@@ -50,6 +50,12 @@ export class ConflictError extends AppError {
   }
 }
 
+export class TooManyRequestsError extends AppError {
+  constructor(message = "Too many requests. Please try again later.") {
+    super(message, 429, "RATE_LIMITED");
+  }
+}
+
 /**
  * Converts known application, validation, or PostgreSQL errors into safe
  * JSON HTTP responses without leaking internal database details.

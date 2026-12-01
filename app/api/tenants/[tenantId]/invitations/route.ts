@@ -5,6 +5,7 @@ import {
 } from "@/lib/authorization/rbac";
 import { ConflictError, handleApiError } from "@/lib/errors/app-error";
 import { assertCanAddMember } from "@/lib/billing/quotas";
+import { enforceRateLimit } from "@/lib/rate-limit/limiter";
 import { generateInviteToken } from "@/lib/invitations/tokens";
 import {
   createInvitationSchema,
@@ -51,6 +52,11 @@ export async function POST(
     const tenantId = parseUuidParam(rawTenantId, "tenantId");
 
     const { supabase, user, tenant } = await requireActiveTenantAdmin(tenantId);
+    await enforceRateLimit({
+      key: `invite-create:${tenantId}:${user.id}`,
+      limit: 20,
+      windowMs: 60_000,
+    });
     const body = await parseJsonBody(request, createInvitationSchema);
 
     await assertCanAddMember(supabase, tenant);
