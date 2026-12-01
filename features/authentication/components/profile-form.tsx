@@ -78,8 +78,6 @@ export function ProfileForm({
       return;
     }
 
-    toast.success("Profile updated");
-
     const supabase = createClient();
     const { error: updateErr } = await supabase
       .from("profiles")
@@ -91,6 +89,7 @@ export function ProfileForm({
       return;
     }
 
+    toast.success("Profile updated");
     router.refresh();
   }
 

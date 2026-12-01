@@ -55,6 +55,7 @@ export function ProjectsClient({
   const [projects, setProjects] =
     useState<ProjectWithCounts[]>(initialProjects);
   const [showCreate, setShowCreate] = useState(false);
+  const [creating, setCreating] = useState(false);
   const [query, setQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<"all" | ProjectStatus>("all");
   const [page, setPage] = useState(1);
@@ -181,30 +182,10 @@ export function ProjectsClient({
 
   async function handleCreate(e: React.FormEvent) {
     e.preventDefault();
+    if (creating) return;
     const draftName = name;
     const draftDescription = description;
-    const tempId = `optimistic-${crypto.randomUUID()}`;
-    const now = new Date().toISOString();
-
-    setName("");
-    setDescription("");
-    setShowCreate(false);
-    toast.success("Project created", draftName.trim() || draftName);
-    setProjects((prev) => [
-      {
-        id: tempId,
-        tenant_id: tenantId,
-        name: draftName.trim() || draftName,
-        description: draftDescription,
-        status: "active",
-        created_by: null,
-        created_at: now,
-        updated_at: now,
-        totalTasks: 0,
-        doneTasks: 0,
-      },
-      ...prev,
-    ]);
+    setCreating(true);
 
     try {
       const res = await fetch(`/api/tenants/${tenantId}/projects`, {
@@ -216,27 +197,25 @@ export function ProjectsClient({
       const payload = await res.json();
       if (!res.ok) {
         const msg = payload?.error?.message ?? "Failed to create project";
-        setProjects((prev) => prev.filter((p) => p.id !== tempId));
-        setName(draftName);
-        setDescription(draftDescription);
-        setShowCreate(true);
         toast.error("Could not create project", msg);
         return;
       }
 
       const created = payload.data as Project;
       setProjects((prev) =>
-        prev.map((p) =>
-          p.id === tempId ? { ...created, totalTasks: 0, doneTasks: 0 } : p
-        )
+        prev.some((p) => p.id === created.id)
+          ? prev
+          : [{ ...created, totalTasks: 0, doneTasks: 0 }, ...prev]
       );
+      setName("");
+      setDescription("");
+      setShowCreate(false);
+      toast.success("Project created", created.name);
       router.refresh();
     } catch {
-      setProjects((prev) => prev.filter((p) => p.id !== tempId));
-      setName(draftName);
-      setDescription(draftDescription);
-      setShowCreate(true);
       toast.error("Network error", "Could not create project.");
+    } finally {
+      setCreating(false);
     }
   }
 
@@ -255,7 +234,6 @@ export function ProjectsClient({
     const previousProjects = projects;
 
     setEditTarget(null);
-    toast.success("Project updated", nextName.trim() || editTarget.name);
     setProjects((prev) =>
       prev.map((p) =>
         p.id === targetId
@@ -285,6 +263,7 @@ export function ProjectsClient({
             : p
         )
       );
+      toast.success("Project updated", updated.name);
       router.refresh();
     } catch {
       setProjects(previousProjects);
@@ -294,15 +273,6 @@ export function ProjectsClient({
 
   async function handleToggleStatus(project: ProjectWithCounts) {
     const nextStatus = project.status === "active" ? "archived" : "active";
-    const previousProjects = projects;
-
-    toast.success(
-      nextStatus === "archived" ? "Project archived" : "Project restored",
-      project.name
-    );
-    setProjects((prev) =>
-      prev.map((p) => (p.id === project.id ? { ...p, status: nextStatus } : p))
-    );
 
     try {
       const res = await fetch(
@@ -316,7 +286,6 @@ export function ProjectsClient({
       const payload = await res.json();
       if (!res.ok) {
         const msg = payload?.error?.message ?? "Failed to update project status";
-        setProjects(previousProjects);
         toast.error("Could not update status", msg);
         return;
       }
@@ -328,9 +297,12 @@ export function ProjectsClient({
             : p
         )
       );
+      toast.success(
+        nextStatus === "archived" ? "Project archived" : "Project restored",
+        project.name
+      );
       router.refresh();
     } catch {
-      setProjects(previousProjects);
       toast.error("Network error", "Could not update project status.");
     }
   }
@@ -341,7 +313,6 @@ export function ProjectsClient({
     const previousProjects = projects;
 
     setDeleteTarget(null);
-    toast.success("Project deleted");
     setProjects((prev) => prev.filter((p) => p.id !== targetId));
 
     try {
@@ -355,6 +326,7 @@ export function ProjectsClient({
         toast.error("Could not delete project", msg);
         return;
       }
+      toast.success("Project deleted");
       router.refresh();
     } catch {
       setProjects(previousProjects);
@@ -693,10 +665,13 @@ export function ProjectsClient({
               type="button"
               variant="outline"
               onClick={() => setShowCreate(false)}
+              disabled={creating}
             >
               Cancel
             </Button>
-            <Button type="submit">Create Project</Button>
+            <Button type="submit" disabled={creating}>
+              {creating ? "Creating..." : "Create Project"}
+            </Button>
           </div>
         </form>
       </ModalDialog>

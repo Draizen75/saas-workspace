@@ -46,10 +46,6 @@ export function PlatformUsersClient({
     const previousUsers = users;
 
     setTarget(null);
-    toast.success(
-      grant ? "Super Admin granted" : "Super Admin revoked",
-      targetUser.email || targetUser.id
-    );
     setUsers((prev) =>
       prev.map((u) =>
         u.id === targetUser.id ? { ...u, isSuperAdmin: grant } : u
@@ -70,6 +66,11 @@ export function PlatformUsersClient({
         toast.error("Could not update role", msg);
         return;
       }
+
+      toast.success(
+        grant ? "Super Admin granted" : "Super Admin revoked",
+        targetUser.email || targetUser.id
+      );
 
       setUsers((prev) =>
         prev.map((u) =>

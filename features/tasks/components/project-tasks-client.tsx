@@ -271,32 +271,6 @@ export function ProjectTasksClient({
     const draftPriority = priority;
     const draftAssignee = assignedTo || null;
     const draftDueDate = dueDate || null;
-    const tempId = `optimistic-${crypto.randomUUID()}`;
-    const now = new Date().toISOString();
-
-    setTitle("");
-    setDescription("");
-    setAssignedTo("");
-    setDueDate("");
-    setShowCreate(false);
-    toast.success("Task created", draftTitle.trim() || draftTitle);
-    setTasks((prev) => [
-      {
-        id: tempId,
-        tenant_id: tenantId,
-        project_id: project.id,
-        title: draftTitle.trim() || draftTitle,
-        description: draftDesc,
-        status: "todo",
-        priority: draftPriority,
-        assigned_to: draftAssignee,
-        created_by: currentUserId,
-        due_date: draftDueDate,
-        created_at: now,
-        updated_at: now,
-      },
-      ...prev,
-    ]);
 
     try {
       const res = await fetch(
@@ -317,27 +291,22 @@ export function ProjectTasksClient({
       const payload = await res.json();
       if (!res.ok) {
         const msg = payload?.error?.message ?? "Failed to create task";
-        setTasks((prev) => prev.filter((t) => t.id !== tempId));
-        setTitle(draftTitle);
-        setDescription(draftDesc);
-        setAssignedTo(draftAssignee ?? "");
-        setDueDate(draftDueDate ?? "");
-        setShowCreate(true);
         toast.error("Could not create task", msg);
         return;
       }
 
+      const created = payload.data as Task;
       setTasks((prev) =>
-        prev.map((t) => (t.id === tempId ? (payload.data as Task) : t))
+        prev.some((t) => t.id === created.id) ? prev : [created, ...prev]
       );
+      setTitle("");
+      setDescription("");
+      setAssignedTo("");
+      setDueDate("");
+      setShowCreate(false);
+      toast.success("Task created", created.title);
       router.refresh();
     } catch {
-      setTasks((prev) => prev.filter((t) => t.id !== tempId));
-      setTitle(draftTitle);
-      setDescription(draftDesc);
-      setAssignedTo(draftAssignee ?? "");
-      setDueDate(draftDueDate ?? "");
-      setShowCreate(true);
       toast.error("Network error", "Could not create task.");
     }
   }
@@ -361,7 +330,6 @@ export function ProjectTasksClient({
     const trimmedNote = proof ? proof.completionNote.trim() || null : undefined;
     const trimmedUrl = proof ? proof.proofUrl.trim() || null : undefined;
 
-    toast.success("Task status updated", task.title);
     setTasks((prev) =>
       prev.map((t) =>
         t.id === task.id
@@ -415,6 +383,7 @@ export function ProjectTasksClient({
       setTasks((prev) =>
         prev.map((t) => (t.id === task.id ? (payload.data as Task) : t))
       );
+      toast.success("Task status updated", task.title);
       router.refresh();
     } catch {
       setTasks(previousTasks);
@@ -458,7 +427,6 @@ export function ProjectTasksClient({
     const previousTasks = tasks;
 
     setEditTarget(null);
-    toast.success("Task updated", nextTitle.trim() || editTarget.title);
     setTasks((prev) =>
       prev.map((t) =>
         t.id === targetId
@@ -501,6 +469,7 @@ export function ProjectTasksClient({
       setTasks((prev) =>
         prev.map((t) => (t.id === targetId ? (payload.data as Task) : t))
       );
+      toast.success("Task updated", (payload.data as Task).title);
       router.refresh();
     } catch {
       setTasks(previousTasks);
@@ -514,7 +483,6 @@ export function ProjectTasksClient({
     const previousTasks = tasks;
 
     setDeleteTarget(null);
-    toast.success("Task deleted");
     setTasks((prev) => prev.filter((t) => t.id !== targetId));
 
     try {
@@ -529,6 +497,7 @@ export function ProjectTasksClient({
         toast.error("Could not delete task", msg);
         return;
       }
+      toast.success("Task deleted");
       router.refresh();
     } catch {
       setTasks(previousTasks);

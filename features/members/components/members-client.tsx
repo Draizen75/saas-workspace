@@ -249,19 +249,6 @@ export function MembersClient({
     const tempId = `optimistic-${crypto.randomUUID()}`;
 
     setGeneratedInviteUrl(null);
-    setEmail("");
-    setShowInvite(false);
-    setMembers((prev) => [
-      ...prev,
-      {
-        id: tempId,
-        userId: tempId,
-        email: draftEmail,
-        fullName: "",
-        role: draftRole,
-        createdAt: new Date().toISOString(),
-      },
-    ]);
 
     try {
       const res = await fetch(`/api/tenants/${tenantId}/members`, {
@@ -272,11 +259,9 @@ export function MembersClient({
 
       const payload = await res.json();
       if (!res.ok) {
-        setMembers((prev) => prev.filter((m) => m.id !== tempId));
-        setEmail(draftEmail);
-        setShowInvite(true);
-
         if (res.status === 404) {
+          setEmail("");
+          setShowInvite(false);
           await handleCreateInviteLink(draftEmail, draftRole);
           return;
         }
@@ -286,6 +271,8 @@ export function MembersClient({
         return;
       }
 
+      setEmail("");
+      setShowInvite(false);
       toast.success("Member added", `${draftEmail} (${draftRole})`);
 
       const listRes = await fetch(`/api/tenants/${tenantId}/members`);
@@ -328,7 +315,6 @@ export function MembersClient({
 
   async function handleRoleChange(member: MemberItem, newRole: OrganizationRole) {
     const previousMembers = members;
-    toast.success("Role updated", `${member.email || "Member"} is now ${newRole}`);
     setMembers((prev) =>
       prev.map((m) =>
         m.userId === member.userId ? { ...m, role: newRole } : m
@@ -353,6 +339,7 @@ export function MembersClient({
         return;
       }
 
+      toast.success("Role updated", `${member.email || "Member"} is now ${newRole}`);
       router.refresh();
     } catch {
       setMembers(previousMembers);
@@ -366,7 +353,6 @@ export function MembersClient({
     const previousMembers = members;
 
     setRemoveTarget(null);
-    toast.success("Member removed");
     setMembers((prev) => prev.filter((m) => m.userId !== targetUserId));
 
     try {
@@ -381,6 +367,7 @@ export function MembersClient({
         toast.error("Could not remove member", msg);
         return;
       }
+      toast.success("Member removed");
       router.refresh();
     } catch {
       setMembers(previousMembers);

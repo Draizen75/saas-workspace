@@ -61,10 +61,6 @@ export function PlatformTenantDetailClient({
   async function handleSwitchPlan() {
     const previousTenant = tenant;
     setTenant((prev) => ({ ...prev, plan: nextPlan }));
-    toast.success(
-      nextPlan === "pro" ? "Upgraded to Pro" : "Switched to Free",
-      tenant.name
-    );
 
     try {
       const res = await fetch(`/api/platform/tenants/${tenant.id}`, {
@@ -84,6 +80,10 @@ export function PlatformTenantDetailClient({
       }
 
       setTenant(payload.data as Tenant);
+      toast.success(
+        nextPlan === "pro" ? "Upgraded to Pro" : "Switched to Free",
+        tenant.name
+      );
       router.refresh();
     } catch {
       setTenant(previousTenant);
@@ -97,7 +97,6 @@ export function PlatformTenantDetailClient({
   async function handleSave(e: React.FormEvent) {
     e.preventDefault();
     const previousTenant = tenant;
-    toast.success("Tenant details updated");
     setTenant((prev) => ({
       ...prev,
       name: name.trim() || prev.name,
@@ -120,6 +119,7 @@ export function PlatformTenantDetailClient({
       }
 
       setTenant(payload.data as Tenant);
+      toast.success("Tenant details updated");
       router.refresh();
     } catch {
       setTenant(previousTenant);
@@ -130,9 +130,6 @@ export function PlatformTenantDetailClient({
   async function handleToggleStatus() {
     const previousTenant = tenant;
     setStatusDialogOpen(false);
-    toast.success(
-      nextStatus === "suspended" ? "Organization suspended" : "Organization activated"
-    );
     setTenant((prev) => ({ ...prev, status: nextStatus }));
 
     try {
@@ -148,6 +145,9 @@ export function PlatformTenantDetailClient({
         toast.error("Could not change status", msg);
         return;
       }
+      toast.success(
+        nextStatus === "suspended" ? "Organization suspended" : "Organization activated"
+      );
       setTenant(payload.data as Tenant);
       router.refresh();
     } catch {

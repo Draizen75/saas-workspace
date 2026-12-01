@@ -52,10 +52,6 @@ export function PlatformTenantsClient({
     const previousTenants = tenants;
 
     setTarget(null);
-    toast.success(
-      nextStatus === "suspended" ? "Organization suspended" : "Organization activated",
-      targetTenant.name
-    );
     setTenants((prev) =>
       prev.map((t) =>
         t.id === targetTenant.id ? { ...t, status: nextStatus } : t
@@ -76,6 +72,11 @@ export function PlatformTenantsClient({
         toast.error("Could not update tenant", msg);
         return;
       }
+
+      toast.success(
+        nextStatus === "suspended" ? "Organization suspended" : "Organization activated",
+        targetTenant.name
+      );
 
       setTenants((prev) =>
         prev.map((t) =>

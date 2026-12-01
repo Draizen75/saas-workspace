@@ -55,7 +55,6 @@ export function TenantSettingsForm({
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    toast.success("Organization settings updated");
 
     try {
       const res = await fetch(`/api/tenants/${tenant.id}`, {
@@ -71,6 +70,7 @@ export function TenantSettingsForm({
         return;
       }
 
+      toast.success("Organization settings updated");
       router.refresh();
     } catch {
       toast.error("Network error", "Could not save organization settings.");
