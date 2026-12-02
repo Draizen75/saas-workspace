@@ -16,7 +16,8 @@ type TargetFilter =
   | "membership"
   | "user"
   | "project"
-  | "task";
+  | "task"
+  | "billing";
 
 function getActionVariant(
   action: string
@@ -64,17 +65,24 @@ export function PlatformAuditClient({
   const filteredLogs = useMemo(() => {
     const q = query.trim().toLowerCase();
     return initialLogs.filter((log) => {
-      if (targetFilter !== "all" && log.target_type !== targetFilter) {
-        return false;
-      }
-      if (!q) return true;
-      return (
-        log.action.toLowerCase().includes(q) ||
-        log.actor_email.toLowerCase().includes(q) ||
-        log.target_label.toLowerCase().includes(q) ||
-        (log.target_id ?? "").toLowerCase().includes(q)
-      );
-    });
+        if (targetFilter === "billing") {
+          if (
+            log.target_type !== "payment_request" &&
+            log.target_type !== "billing_settings"
+          ) {
+            return false;
+          }
+        } else if (targetFilter !== "all" && log.target_type !== targetFilter) {
+          return false;
+        }
+        if (!q) return true;
+        return (
+          log.action.toLowerCase().includes(q) ||
+          log.actor_email.toLowerCase().includes(q) ||
+          log.target_label.toLowerCase().includes(q) ||
+          (log.target_id ?? "").toLowerCase().includes(q)
+        );
+      });
   }, [initialLogs, query, targetFilter]);
 
   const hasActiveFilters = query.trim().length > 0 || targetFilter !== "all";
@@ -165,6 +173,7 @@ export function PlatformAuditClient({
                   { id: "user", label: "Users" },
                   { id: "project", label: "Projects" },
                   { id: "task", label: "Tasks" },
+                  { id: "billing", label: "Billing" },
                 ] as const
               ).map((item) => (
                 <Button

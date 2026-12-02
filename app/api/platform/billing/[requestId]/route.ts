@@ -6,6 +6,7 @@ import {
   handleApiError,
   NotFoundError,
 } from "@/lib/errors/app-error";
+import { recordPlatformAuditLog } from "@/lib/platform/audit";
 import {
   parseJsonBody,
   parseUuidParam,
@@ -20,7 +21,7 @@ export async function PATCH(
     const { requestId: rawRequestId } = await context.params;
     const requestId = parseUuidParam(rawRequestId, "requestId");
 
-    const { supabase } = await requireSuperAdmin();
+    const { supabase, user } = await requireSuperAdmin();
     const body = await parseJsonBody(request, reviewPaymentRequestSchema);
 
     const { data, error } = await supabase.rpc("review_payment_request", {
@@ -35,6 +36,22 @@ export async function PATCH(
       if (error.code === "23505") throw new ConflictError(error.message);
       throw error;
     }
+
+    await recordPlatformAuditLog(supabase, {
+      actorId: user.id,
+      actorEmail: user.email,
+      action:
+        body.decision === "approved"
+          ? "billing.approved"
+          : "billing.rejected",
+      targetType: "payment_request",
+      targetId: requestId,
+      targetLabel: `Payment request ${requestId.slice(0, 8)} (${body.decision})`,
+      metadata: {
+        decision: body.decision,
+        reviewNote: body.reviewNote,
+      },
+    });
 
     return NextResponse.json({ data }, { status: 200 });
   } catch (error) {
