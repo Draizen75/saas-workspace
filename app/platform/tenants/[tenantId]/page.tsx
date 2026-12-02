@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import { loadPlatformTenantDetail } from "@/features/tenants/lib/platform-data";
 import { PlatformTenantDetailClient } from "@/features/tenants/components/platform-tenant-detail-client";
-import { DashboardSkeleton } from "@/components/shared/page-skeletons";
+import { PlatformTenantDetailSkeleton } from "@/components/shared/page-skeletons";
 
 export const instant = false;
 
@@ -11,12 +11,16 @@ async function TenantDetailLoader({
   params: Promise<{ tenantId: string }>;
 }) {
   const { tenantId } = await params;
-  const { tenant, members, metrics } = await loadPlatformTenantDetail(tenantId);
+  const { tenant, members, availableUsers, metrics, projects, tasks } =
+    await loadPlatformTenantDetail(tenantId);
 
   return (
     <PlatformTenantDetailClient
       initialTenant={tenant}
-      members={members}
+      initialMembers={members}
+      initialAvailableUsers={availableUsers}
+      initialProjects={projects}
+      initialTasks={tasks}
       metrics={metrics}
     />
   );
@@ -28,7 +32,7 @@ export default function PlatformTenantDetailPage({
   params: Promise<{ tenantId: string }>;
 }) {
   return (
-    <Suspense fallback={<DashboardSkeleton cards={4} />}>
+    <Suspense fallback={<PlatformTenantDetailSkeleton />}>
       <TenantDetailLoader params={params} />
     </Suspense>
   );

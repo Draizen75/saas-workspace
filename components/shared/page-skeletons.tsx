@@ -221,6 +221,248 @@ export function PlatformBillingSkeleton({ rows = 5 }: { rows?: number }) {
   );
 }
 
+export function PlatformAuditSkeleton({ rows = 8 }: { rows?: number }) {
+  return (
+    <div className="space-y-6">
+      <div className="space-y-2">
+        <Skeleton className="h-7 w-44" />
+        <Skeleton className="h-4 w-96 max-w-full" />
+      </div>
+      <div className="rounded-xl border border-border/80 bg-card overflow-hidden">
+        <div className="space-y-3 border-b border-border/70 px-4 py-4 sm:px-5">
+          <div className="flex items-center justify-between gap-2">
+            <Skeleton className="h-4 w-36" />
+          </div>
+          <div className="flex flex-col gap-2.5 lg:flex-row lg:items-center lg:justify-between">
+            <Skeleton className="h-9 w-full lg:max-w-xs rounded-lg" />
+            <div className="flex flex-wrap gap-1.5">
+              <Skeleton className="h-7 w-12 rounded-md" />
+              <Skeleton className="h-7 w-16 rounded-md" />
+              <Skeleton className="h-7 w-24 rounded-md" />
+              <Skeleton className="h-7 w-14 rounded-md" />
+              <Skeleton className="h-7 w-16 rounded-md" />
+              <Skeleton className="h-7 w-14 rounded-md" />
+            </div>
+          </div>
+        </div>
+        <div className="divide-y divide-border/70">
+          {Array.from({ length: rows }).map((_, i) => (
+            <div
+              key={i}
+              className="flex flex-col justify-between gap-2 px-4 py-3.5 sm:flex-row sm:items-center sm:px-5"
+            >
+              <div className="space-y-1.5 min-w-0 flex-1">
+                <Skeleton className="h-4 w-56 max-w-full" />
+                <Skeleton className="h-3 w-64 max-w-full" />
+              </div>
+              <Skeleton className="h-4 w-24 shrink-0" />
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export function PlatformUsersSkeleton({ rows = 5 }: { rows?: number }) {
+  return (
+    <div className="space-y-6">
+      <div className="space-y-2">
+        <Skeleton className="h-7 w-36" />
+        <Skeleton className="h-4 w-96 max-w-full" />
+      </div>
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+        {Array.from({ length: 4 }).map((_, i) => (
+          <div
+            key={i}
+            className="rounded-xl border border-border/80 bg-card p-3.5 sm:p-5 space-y-2.5"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <Skeleton className="h-3 w-20" />
+              <Skeleton className="size-4 rounded" />
+            </div>
+            <Skeleton className="h-7 w-12" />
+            <Skeleton className="h-3 w-24" />
+          </div>
+        ))}
+      </div>
+      <div className="rounded-xl border border-border/80 bg-card overflow-hidden">
+        <div className="space-y-3 border-b border-border/70 px-4 py-4 sm:px-5">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <Skeleton className="h-4 w-36" />
+            <Skeleton className="h-7 w-32 rounded-md" />
+          </div>
+          <div className="flex flex-col gap-2.5 lg:flex-row lg:items-center lg:justify-between">
+            <Skeleton className="h-9 w-full lg:max-w-xs rounded-lg" />
+            <div className="flex flex-wrap gap-1.5">
+              <Skeleton className="h-7 w-14 rounded-md" />
+              <Skeleton className="h-7 w-24 rounded-md" />
+              <Skeleton className="h-7 w-20 rounded-md" />
+              <Skeleton className="h-7 w-16 rounded-md" />
+              <Skeleton className="h-7 w-16 rounded-md" />
+            </div>
+          </div>
+        </div>
+        <div className="divide-y divide-border/70">
+          {Array.from({ length: rows }).map((_, i) => (
+            <div
+              key={i}
+              className="flex items-center justify-between gap-4 px-4 py-3.5 sm:px-5"
+            >
+              <div className="flex items-center gap-3 min-w-0 flex-1">
+                <Skeleton className="size-9 shrink-0 rounded-full" />
+                <div className="space-y-1.5 flex-1">
+                  <Skeleton className="h-4 w-44 max-w-full" />
+                  <Skeleton className="h-3 w-64 max-w-full" />
+                </div>
+              </div>
+              <Skeleton className="size-8 rounded-md" />
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export function PlatformTenantDetailSkeleton() {
+  return (
+    <div className="space-y-6">
+      <div className="space-y-3">
+        <Skeleton className="h-4 w-28" />
+        <div className="flex flex-col justify-between gap-4 rounded-xl border border-border/80 bg-card p-4 sm:flex-row sm:items-center sm:p-5">
+          <div className="flex items-center gap-3.5 min-w-0">
+            <Skeleton className="size-11 shrink-0 rounded-xl" />
+            <div className="space-y-2 min-w-0">
+              <Skeleton className="h-6 w-48 max-w-full" />
+              <Skeleton className="h-3.5 w-64 max-w-full" />
+            </div>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <Skeleton className="h-8 w-full sm:w-32 rounded-lg" />
+            <Skeleton className="h-8 w-full sm:w-32 rounded-lg" />
+          </div>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+        {Array.from({ length: 4 }).map((_, i) => (
+          <div
+            key={i}
+            className="rounded-xl border border-border/80 bg-card p-3.5 sm:p-5 space-y-2.5"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <Skeleton className="h-3 w-20" />
+              <Skeleton className="size-4 rounded" />
+            </div>
+            <Skeleton className="h-7 w-12" />
+          </div>
+        ))}
+      </div>
+
+      <div className="grid gap-6 lg:grid-cols-2">
+        <div className="rounded-xl border border-border/80 bg-card p-6 space-y-4">
+          <Skeleton className="h-5 w-40" />
+          <Skeleton className="h-3.5 w-64 max-w-full" />
+          <Skeleton className="h-9 w-full rounded-lg" />
+          <Skeleton className="h-9 w-full rounded-lg" />
+          <Skeleton className="h-8 w-28 rounded-lg" />
+        </div>
+        <div className="rounded-xl border border-border/80 bg-card overflow-hidden">
+          <div className="border-b border-border/70 px-5 py-4 space-y-1.5">
+            <Skeleton className="h-5 w-40" />
+            <Skeleton className="h-3.5 w-32" />
+          </div>
+          <div className="divide-y divide-border/70">
+            {Array.from({ length: 3 }).map((_, i) => (
+              <div key={i} className="flex items-center justify-between gap-3 px-5 py-3">
+                <div className="flex items-center gap-3 min-w-0 flex-1">
+                  <Skeleton className="size-8 shrink-0 rounded-full" />
+                  <div className="space-y-1.5 flex-1">
+                    <Skeleton className="h-4 w-32" />
+                    <Skeleton className="h-3 w-48 max-w-full" />
+                  </div>
+                </div>
+                <Skeleton className="h-5 w-14 rounded-full" />
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      <div className="rounded-xl border border-destructive/30 bg-card p-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="space-y-1.5">
+          <Skeleton className="h-5 w-28" />
+          <Skeleton className="h-3.5 w-72 max-w-full" />
+        </div>
+        <Skeleton className="h-8 w-full sm:w-36 rounded-lg" />
+      </div>
+    </div>
+  );
+}
+
+export function PlatformTenantsSkeleton({ rows = 5 }: { rows?: number }) {
+  return (
+    <div className="space-y-6">
+      <div className="space-y-2">
+        <Skeleton className="h-7 w-28" />
+        <Skeleton className="h-4 w-80 max-w-full" />
+      </div>
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+        {Array.from({ length: 4 }).map((_, i) => (
+          <div
+            key={i}
+            className="rounded-xl border border-border/80 bg-card p-3.5 sm:p-5 space-y-2.5"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <Skeleton className="h-3 w-20" />
+              <Skeleton className="size-4 rounded" />
+            </div>
+            <Skeleton className="h-7 w-12" />
+            <Skeleton className="h-3 w-24" />
+          </div>
+        ))}
+      </div>
+      <div className="rounded-xl border border-border/80 bg-card overflow-hidden">
+        <div className="space-y-3 border-b border-border/70 px-4 py-4 sm:px-5">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <Skeleton className="h-4 w-40" />
+            <Skeleton className="h-7 w-28 rounded-md" />
+          </div>
+          <div className="flex flex-col gap-2.5 lg:flex-row lg:items-center lg:justify-between">
+            <Skeleton className="h-9 w-full lg:max-w-xs rounded-lg" />
+            <div className="flex flex-wrap gap-1.5">
+              <Skeleton className="h-7 w-14 rounded-md" />
+              <Skeleton className="h-7 w-16 rounded-md" />
+              <Skeleton className="h-7 w-20 rounded-md" />
+              <Skeleton className="h-7 w-20 rounded-md" />
+              <Skeleton className="h-7 w-14 rounded-md" />
+              <Skeleton className="h-7 w-14 rounded-md" />
+            </div>
+          </div>
+        </div>
+        <div className="divide-y divide-border/70">
+          {Array.from({ length: rows }).map((_, i) => (
+            <div
+              key={i}
+              className="flex flex-col justify-between gap-3 px-4 py-3.5 sm:flex-row sm:items-center sm:px-5"
+            >
+              <div className="flex items-center gap-3 min-w-0 flex-1">
+                <Skeleton className="size-9 shrink-0 rounded-lg" />
+                <div className="space-y-1.5 flex-1">
+                  <Skeleton className="h-4 w-52 max-w-full" />
+                  <Skeleton className="h-3 w-64 max-w-full" />
+                </div>
+              </div>
+              <Skeleton className="size-8 shrink-0 rounded-md self-center" />
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export function PlatformListSkeleton({ rows = 5 }: { rows?: number }) {
   return (
     <div className="space-y-6">

@@ -7,6 +7,7 @@ import {
   ArrowLeft,
   Building2,
   CreditCard,
+  History,
   LayoutDashboard,
   LogOut,
   Shield,
@@ -40,6 +41,7 @@ export function PlatformShell({
     { href: "/platform/tenants", label: "Tenants", icon: Building2 },
     { href: "/platform/billing", label: "Billing", icon: CreditCard },
     { href: "/platform/users", label: "Users", icon: Users },
+    { href: "/platform/audit", label: "Audit Log", icon: History },
   ];
 
   async function handleSignOut() {

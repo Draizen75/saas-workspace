@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireSuperAdmin } from "@/lib/authorization/rbac";
 import { handleApiError, NotFoundError } from "@/lib/errors/app-error";
+import { recordPlatformAuditLog } from "@/lib/platform/audit";
 import {
   parseJsonBody,
   parseUuidParam,
@@ -73,7 +74,7 @@ export async function PATCH(
     const { tenantId: rawTenantId } = await context.params;
     const tenantId = parseUuidParam(rawTenantId, "tenantId");
 
-    const { supabase } = await requireSuperAdmin();
+    const { supabase, user } = await requireSuperAdmin();
     const body = await parseJsonBody(request, platformUpdateTenantSchema);
 
     const updates: Record<string, string | null> = {};
@@ -104,6 +105,25 @@ export async function PATCH(
     if (error) throw error;
     if (!data) throw new NotFoundError("Tenant not found");
 
+    const action =
+      body.status !== undefined
+        ? body.status === "suspended"
+          ? "tenant.suspended"
+          : "tenant.activated"
+        : body.plan !== undefined
+          ? "tenant.plan_updated"
+          : "tenant.updated";
+
+    await recordPlatformAuditLog(supabase, {
+      actorId: user.id,
+      actorEmail: user.email,
+      action,
+      targetType: "tenant",
+      targetId: tenantId,
+      targetLabel: data.name,
+      metadata: body,
+    });
+
     return NextResponse.json({ data }, { status: 200 });
   } catch (error) {
     return handleApiError(error);
@@ -118,17 +138,26 @@ export async function DELETE(
     const { tenantId: rawTenantId } = await context.params;
     const tenantId = parseUuidParam(rawTenantId, "tenantId");
 
-    const { supabase } = await requireSuperAdmin();
+    const { supabase, user } = await requireSuperAdmin();
 
     const { data, error } = await supabase
       .from("tenants")
       .delete()
       .eq("id", tenantId)
-      .select("id")
+      .select("id, name")
       .maybeSingle();
 
     if (error) throw error;
     if (!data) throw new NotFoundError("Tenant not found");
+
+    await recordPlatformAuditLog(supabase, {
+      actorId: user.id,
+      actorEmail: user.email,
+      action: "tenant.deleted",
+      targetType: "tenant",
+      targetId: tenantId,
+      targetLabel: data.name ?? tenantId,
+    });
 
     return NextResponse.json({ data: { deleted: true } }, { status: 200 });
   } catch (error) {

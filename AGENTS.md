@@ -20,6 +20,9 @@ Follow these project standards automatically on every task without needing repea
 
 ## 2. Frontend Performance & Component Hygiene
 - **Zero Duplicated UI**: Reuse existing primitives in `components/ui/` and shared components in `components/shared/` (`BrandLogo`, `ThemeToggle`, `ThemeProvider`, `ToastProvider`, etc.) rather than duplicating cards, headers, or badges across pages.
+- **Base UI `Select` & `SelectValue`**: Always use `Select`, `SelectTrigger`, `SelectValue`, `SelectContent`, and `SelectItem` from `components/ui/select.tsx` (never native `<select>`), and always pass explicit human-readable text inside `<SelectValue>{label}</SelectValue>` so raw values or UUIDs never render.
+- **List, Row & Modal UX**: Make list rows clickable to inspect (`role="link"` or `role="button"` with keyboard support), group row actions into a single `⋮` 3-dot menu (`overflow-visible` on the parent `Card` so menus don't clip), and use a dedicated detail page or modal dialog instead of inline row expansion.
+- **Platform Console (`super_admin`) Scope**: `super_admin` has monitoring and emergency intervention access across tenant memberships, projects, and tasks (via `requireSuperAdmin()` + `is_super_admin()` RLS). Exclude the signed-in `super_admin`'s own `(You)` account from `/platform/users` lists and exclude `super_admin`s from `Unassigned` customer metrics.
 - **Accurate Loading Skeletons**: Every route (`loading.tsx` / Suspense fallback) must mirror the exact layout structure (header, grid columns, cards, table rows) of its target page.
 - **Optimistic & Realtime UI**: Apply optimistic state updates with automatic rollback on failure and clean up Supabase Realtime channels on unmount.
 - **React 19 Hook Safety**: Avoid synchronous `setState` calls inside `useEffect` bodies (`react-hooks/set-state-in-effect`); prefer derived state, event handlers, or callback/animation-frame updates.

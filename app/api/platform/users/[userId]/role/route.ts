@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireSuperAdmin } from "@/lib/authorization/rbac";
 import { ConflictError, handleApiError } from "@/lib/errors/app-error";
+import { recordPlatformAuditLog } from "@/lib/platform/audit";
 import {
   parseJsonBody,
   parseUuidParam,
@@ -15,7 +16,7 @@ export async function PATCH(
     const { userId: rawUserId } = await context.params;
     const targetUserId = parseUuidParam(rawUserId, "userId");
 
-    const { supabase } = await requireSuperAdmin();
+    const { supabase, user } = await requireSuperAdmin();
     const body = await parseJsonBody(request, platformSetSuperAdminSchema);
 
     const { data, error } = await supabase.rpc("set_platform_super_admin", {
@@ -29,6 +30,17 @@ export async function PATCH(
       }
       throw error;
     }
+
+    await recordPlatformAuditLog(supabase, {
+      actorId: user.id,
+      actorEmail: user.email,
+      action: body.isSuperAdmin
+        ? "user.super_admin_granted"
+        : "user.super_admin_revoked",
+      targetType: "user",
+      targetId: targetUserId,
+      targetLabel: targetUserId,
+    });
 
     return NextResponse.json(
       { data: { user_id: targetUserId, is_super_admin: Boolean(data) } },
