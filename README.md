@@ -21,23 +21,6 @@ Provide a unified, lightweight, production-minded SaaS platform where multiple o
 
 ---
 
-## Table of Contents
-
-1. [Goal, Objectives & Problem Solved](#goal-objectives--problem-solved)
-2. [System Architecture](#system-architecture)
-3. [Tech Stack & Key Decisions](#tech-stack--key-decisions)
-4. [Database Schema & ERD](#database-schema--erd)
-5. [Multi-Tenancy, RLS & Cross-Tenant Integrity](#multi-tenancy-rls--cross-tenant-integrity)
-6. [Roles & Permissions](#roles--permissions)
-7. [API Reference](#api-reference)
-8. [Environment Variables](#environment-variables)
-9. [Database Migrations & Seeding](#database-migrations--seeding)
-10. [Running Locally](#running-locally)
-11. [Testing](#testing)
-12. [AI Assistance Disclosure](#ai-assistance-disclosure)
-
----
-
 ## System Architecture
 
 SaaS Workspace enforces **defense-in-depth** across three independent layers:
