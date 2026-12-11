@@ -144,7 +144,7 @@ erDiagram
 
 | Role | Scope | Permissions |
 |---|---|---|
-| **Super Admin** | Platform (`platform_roles`) | View all tenants, suspend or activate tenants via `/platform` and `/api/platform/tenants`. Cannot be self-assigned via public signup. |
+| **Super Admin** | Platform (`platform_roles`) | Inspect, rename, suspend/activate, switch Free/Pro plans, and delete tenants; manage tenant memberships (add/remove/change role), projects (archive/restore/delete), and tasks (status/reassign/delete); manage global users (edit display name, grant/revoke `super_admin`, delete accounts); review billing requests/settings; and inspect the immutable Platform Audit Log (`/platform/audit`). Cannot be self-assigned via public signup. |
 | **Admin** | Organization (`memberships`) | Update organization settings, invite/remove members, change member roles (protected against removing/demoting the last admin), full CRUD on projects and tasks, participate in `#general` chat. |
 | **Member** | Organization (`memberships`) | View organization, projects, tasks, and member roster; update `status` on tasks assigned to them; participate in `#general` chat. |
 
@@ -199,10 +199,15 @@ All endpoints return `{ data }` on success and `{ error: { code, message, detail
 
 ### Platform Admin
 - `GET /api/platform/tenants` — List all tenants with member counts (Super Admin only)
-- `GET /api/platform/tenants/[tenantId]` — Inspect tenant details, aggregate metrics, and roster (Super Admin only)
-- `PATCH /api/platform/tenants/[tenantId]` — Update tenant metadata or suspend/activate tenant (Super Admin only)
+- `GET /api/platform/tenants/[tenantId]` — Inspect tenant details, aggregate metrics, roster, projects, and tasks (Super Admin only)
+- `PATCH /api/platform/tenants/[tenantId]` — Update tenant metadata, plan (`free`/`pro`), or suspend/activate tenant (Super Admin only)
 - `DELETE /api/platform/tenants/[tenantId]` — Delete tenant (Super Admin only)
+- `POST /api/platform/tenants/[tenantId]/members` — Assign an existing user to a tenant with `admin` or `member` role (Super Admin only)
+- `PATCH / DELETE /api/platform/tenants/[tenantId]/members/[userId]` — Update member role or remove member from a tenant (Super Admin only)
+- `PATCH / DELETE /api/platform/tenants/[tenantId]/projects/[projectId]` — Archive/restore, update, or delete a tenant project (Super Admin only)
+- `PATCH / DELETE /api/platform/tenants/[tenantId]/tasks/[taskId]` — Update task status/assignment/metadata or delete a tenant task (Super Admin only)
 - `GET /api/platform/users` — List global registered users and org counts (Super Admin only)
+- `PATCH / DELETE /api/platform/users/[userId]` — Update user display name or safely delete a user account via `platform_delete_user` (Super Admin only)
 - `PATCH /api/platform/users/[userId]/role` — Grant or revoke `super_admin` privilege (Super Admin only)
 - `GET /api/platform/billing` — List tenant payment upgrade requests (Super Admin only)
 - `PATCH /api/platform/billing/[requestId]` — Approve or reject payment request (Super Admin only)
@@ -259,7 +264,10 @@ Run the SQL files in order in your **Supabase Dashboard → SQL Editor** or via 
 15. `supabase/migrations/0015_peso_payment_methods.sql` — PHP (`₱`) payment methods & QR support
 16. `supabase/migrations/0016_platform_billing_settings.sql` — Super Admin customizable billing payment methods
 17. `supabase/migrations/0017_p0_database_security_hardening.sql` — Database-level triggers & RPCs for task-field RBAC, atomic advisory-locked quotas, authenticated-only activity/notification RPCs, and atomic last-admin protection
-18. *(Optional)* `supabase/seed/seed.sql` — Idempotent seed data for roles and sample tenants
+18. `supabase/migrations/0018_super_admin_tenant_operations.sql` — Super Admin RLS policies and trigger support for inspecting/managing tenant projects, tasks, and memberships
+19. `supabase/migrations/0019_super_admin_user_operations.sql` — Super Admin profile update RLS policy and `platform_delete_user` RPC
+20. `supabase/migrations/0020_platform_audit_and_member_assign.sql` — Super Admin membership assignment RLS policy and immutable `platform_audit_logs` table
+21. *(Optional)* `supabase/seed/seed.sql` — Idempotent seed data for roles and sample tenants
 
 To promote a registered user to **Super Admin**, run the commented `INSERT INTO public.platform_roles` snippet in `supabase/seed/seed.sql` with their email address.
 
@@ -297,8 +305,8 @@ npm run build
 
 ## Testing
 
-### Unit Tests (Validation & Error Mapping)
-Runs offline using Node's built-in test runner:
+### Unit Tests (Validation, Permissions, Billing & Lifecycle)
+Runs offline using Node's built-in test runner (**29 tests** across 6 suites covering billing/expiration, validation & error mapping, user/role permissions, and platform lifecycle/audit logging):
 
 ```powershell
 npm test
