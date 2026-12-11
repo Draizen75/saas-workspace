@@ -61,6 +61,17 @@ export class TooManyRequestsError extends AppError {
  * JSON HTTP responses without leaking internal database details.
  */
 export function handleApiError(error: unknown): NextResponse {
+  // Let Next.js internal prerender signals (e.g. from `await connection()`)
+  // propagate so dynamic Route Handlers are not logged as 500s during build.
+  if (
+    typeof error === "object" &&
+    error !== null &&
+    "digest" in error &&
+    (error as { digest?: unknown }).digest === "HANGING_PROMISE_REJECTION"
+  ) {
+    throw error;
+  }
+
   if (error instanceof AppError) {
     return NextResponse.json(
       {
