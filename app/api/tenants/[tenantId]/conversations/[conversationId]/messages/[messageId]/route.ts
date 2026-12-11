@@ -50,16 +50,34 @@ export async function DELETE(
     // Only the original sender can unsend their message for everyone.
     if (existing.sender_id === user.id) {
       const unsentAt = new Date().toISOString();
-      const { error: unsentErr } = await supabase
+      let { error: unsentErr } = await supabase
         .from("messages")
         .update({
           unsent_at: unsentAt,
           content: "[unsent]",
+          ciphertext: null,
+          iv: null,
+          auth_tag: null,
+          key_version: null,
         })
         .eq("tenant_id", tenantId)
         .eq("conversation_id", conversationId)
         .eq("id", messageId)
         .eq("sender_id", user.id);
+
+      if (unsentErr && isMissingSchemaError(unsentErr)) {
+        const retry = await supabase
+          .from("messages")
+          .update({
+            unsent_at: unsentAt,
+            content: "[unsent]",
+          })
+          .eq("tenant_id", tenantId)
+          .eq("conversation_id", conversationId)
+          .eq("id", messageId)
+          .eq("sender_id", user.id);
+        unsentErr = retry.error;
+      }
 
       if (unsentErr) {
         if (!isMissingSchemaError(unsentErr)) {

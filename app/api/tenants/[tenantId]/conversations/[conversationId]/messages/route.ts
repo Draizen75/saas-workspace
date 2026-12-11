@@ -5,6 +5,11 @@ import {
 } from "@/lib/authorization/rbac";
 import { handleApiError, NotFoundError } from "@/lib/errors/app-error";
 import {
+  decryptTenantMessages,
+  encryptMessage,
+  getOrCreateTenantDek,
+} from "@/lib/security/encryption";
+import {
   parseJsonBody,
   parseUuidParam,
   sendMessageSchema,
@@ -57,8 +62,13 @@ export async function GET(
     const hiddenIds = new Set(
       (hiddenRows ?? []).map((row) => row.message_id as string)
     );
-    const messages = ((rows ?? []) as Message[]).filter(
+    const visibleMessages = ((rows ?? []) as Message[]).filter(
       (m) => !hiddenIds.has(m.id)
+    );
+    const messages = await decryptTenantMessages(
+      supabase,
+      tenantId,
+      visibleMessages
     );
     const senderIds = [...new Set(messages.map((m) => m.sender_id))];
     const senderMap = new Map<string, SenderSummary>();
@@ -110,14 +120,31 @@ export async function POST(
     if (convErr) throw convErr;
     if (!conversation) throw new NotFoundError("Conversation not found");
 
+    const keyInfo = await getOrCreateTenantDek(supabase, tenantId);
+    const insertPayload = keyInfo
+      ? (() => {
+          const encrypted = encryptMessage(body.content, keyInfo.dek);
+          return {
+            tenant_id: tenantId,
+            conversation_id: conversationId,
+            sender_id: user.id,
+            content: "[encrypted]",
+            ciphertext: encrypted.ciphertext,
+            iv: encrypted.iv,
+            auth_tag: encrypted.auth_tag,
+            key_version: keyInfo.keyVersion,
+          };
+        })()
+      : {
+          tenant_id: tenantId,
+          conversation_id: conversationId,
+          sender_id: user.id,
+          content: body.content,
+        };
+
     const { data: inserted, error } = await supabase
       .from("messages")
-      .insert({
-        tenant_id: tenantId,
-        conversation_id: conversationId,
-        sender_id: user.id,
-        content: body.content,
-      })
+      .insert(insertPayload)
       .select("id, tenant_id, conversation_id, sender_id, content, created_at")
       .single();
 
@@ -130,7 +157,13 @@ export async function POST(
       .maybeSingle();
 
     return NextResponse.json(
-      { data: { ...inserted, sender: senderProfile ?? null } },
+      {
+        data: {
+          ...inserted,
+          content: body.content,
+          sender: senderProfile ?? null,
+        },
+      },
       { status: 201 }
     );
   } catch (error) {

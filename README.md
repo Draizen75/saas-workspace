@@ -237,6 +237,7 @@ NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=your-publishable-or-anon-key
 Optional server-side environment variables:
 
 - `INVITE_TOKEN_SECRET` — Dedicated HMAC secret for invitation tokens (falls back cleanly if unset)
+- `MESSAGE_ENCRYPTION_KEY` — 64-char hex (or base64) Master Key (KEK) for AES-256-GCM server-side envelope encryption of tenant messages
 - `UPSTASH_REDIS_REST_URL` & `UPSTASH_REDIS_REST_TOKEN` — Enables distributed sliding-window rate limiting across serverless instances (falls back to in-memory per-instance rate limiting when unset)
 
 Never commit `.env.local` or any service-role keys.
@@ -267,7 +268,8 @@ Run the SQL files in order in your **Supabase Dashboard → SQL Editor** or via 
 18. `supabase/migrations/0018_super_admin_tenant_operations.sql` — Super Admin RLS policies and trigger support for inspecting/managing tenant projects, tasks, and memberships
 19. `supabase/migrations/0019_super_admin_user_operations.sql` — Super Admin profile update RLS policy and `platform_delete_user` RPC
 20. `supabase/migrations/0020_platform_audit_and_member_assign.sql` — Super Admin membership assignment RLS policy and immutable `platform_audit_logs` table
-21. *(Optional)* `supabase/seed/seed.sql` — Idempotent seed data for roles and sample tenants
+21. `supabase/migrations/0021_message_envelope_encryption.sql` — Per-tenant wrapped DEKs (`tenant_encryption_keys`) and AES-256-GCM encrypted message columns (`ciphertext`, `iv`, `auth_tag`, `key_version`)
+22. *(Optional)* `supabase/seed/seed.sql` — Idempotent seed data for roles and sample tenants
 
 To promote a registered user to **Super Admin**, run the commented `INSERT INTO public.platform_roles` snippet in `supabase/seed/seed.sql` with their email address.
 

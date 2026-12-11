@@ -138,6 +138,46 @@ export function ChatClient({
     let active = true;
     let channel: ReturnType<typeof supabase.channel> | null = null;
 
+    async function refreshDecryptedMessages() {
+      try {
+        const res = await fetch(
+          `/api/tenants/${tenantId}/conversations/${conversation.id}/messages`
+        );
+        if (!res.ok || !active) return;
+        const payload = await res.json();
+        const rows = (payload?.data ?? []) as Array<
+          Message & {
+            sender?: { full_name?: string; email?: string | null } | null;
+          }
+        >;
+        if (!active) return;
+        setMessages((prev) => {
+          const pendingOptimistic = prev.filter((m) => m.optimistic || m.failed);
+          const decrypted: ChatMessage[] = rows.map((row) => ({
+            ...row,
+            senderName:
+              row.sender?.full_name?.trim() ||
+              row.sender?.email ||
+              senderNames[row.sender_id] ||
+              row.sender_id.slice(0, 8),
+          }));
+          return [...decrypted, ...pendingOptimistic];
+        });
+      } catch {
+        // Ignore transient network errors during realtime refresh
+      }
+    }
+
+    if (
+      initialMessages.some(
+        (m) =>
+          !m.unsent_at &&
+          (m.content === "[encrypted]" || Boolean(m.ciphertext))
+      )
+    ) {
+      void refreshDecryptedMessages();
+    }
+
     async function connectRealtime() {
       const {
         data: { session },
@@ -163,6 +203,14 @@ export function ChatClient({
           },
           (payload) => {
             const incoming = payload.new as Message;
+            if (
+              !incoming.unsent_at &&
+              (incoming.content === "[encrypted]" ||
+                Boolean(incoming.ciphertext))
+            ) {
+              void refreshDecryptedMessages();
+              return;
+            }
             setMessages((prev) => {
               if (prev.some((m) => m.id === incoming.id)) {
                 return prev;
@@ -239,7 +287,7 @@ export function ChatClient({
         void supabase.removeChannel(channel);
       }
     };
-  }, [conversation.id, currentUserId, senderNames]);
+  }, [conversation.id, currentUserId, initialMessages, senderNames, tenantId]);
 
   async function sendMessage(text: string, retryTempId?: string) {
     const tempId = retryTempId ?? `optimistic-${crypto.randomUUID()}`;

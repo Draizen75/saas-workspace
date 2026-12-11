@@ -120,6 +120,10 @@ export interface Message {
   conversation_id: string;
   sender_id: string;
   content: string;
+  ciphertext?: string | null;
+  iv?: string | null;
+  auth_tag?: string | null;
+  key_version?: number | null;
   unsent_at?: string | null;
   created_at: string;
 }
