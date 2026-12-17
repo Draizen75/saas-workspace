@@ -177,6 +177,14 @@ export function MembersClient({
       };
 
       setGeneratedInviteUrl(inviteUrl);
+      if (!showInvite) {
+        try {
+          await navigator.clipboard.writeText(inviteUrl);
+          setCopiedInvite(true);
+        } catch {
+          // Clipboard may be blocked; banner below still displays the link
+        }
+      }
       setInvitations((prev) => [
         invitation,
         ...prev.filter(
@@ -687,6 +695,50 @@ export function MembersClient({
               </div>
             </div>
             <div className="divide-y divide-border/70">
+              {generatedInviteUrl && !showInvite && (
+                <div className="space-y-2 bg-muted/35 px-4 py-3 sm:px-5">
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="text-xs font-medium text-foreground">
+                      Signed invite link (expires in 7 days)
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => setGeneratedInviteUrl(null)}
+                      aria-label="Dismiss invite link"
+                      className="text-muted-foreground transition-colors hover:text-foreground"
+                    >
+                      <X className="size-3.5" />
+                    </button>
+                  </div>
+                  <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+                    <Input
+                      readOnly
+                      value={generatedInviteUrl}
+                      onFocus={(e) => e.currentTarget.select()}
+                      className="h-8 font-mono text-xs"
+                    />
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      onClick={() => void handleCopyInviteUrl()}
+                      className="w-full shrink-0 gap-1.5 sm:w-auto"
+                    >
+                      {copiedInvite ? (
+                        <>
+                          <Check className="size-3.5 text-emerald-500" />
+                          Copied
+                        </>
+                      ) : (
+                        <>
+                          <Copy className="size-3.5" />
+                          Copy link
+                        </>
+                      )}
+                    </Button>
+                  </div>
+                </div>
+              )}
               {filteredInvitations.length === 0 ? (
                 <div className="px-4 py-8 text-center text-xs text-muted-foreground sm:px-5">
                   No {inviteFilter === "all" ? "" : `${inviteFilter} `}invitations found.
