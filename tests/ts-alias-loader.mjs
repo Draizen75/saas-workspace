@@ -1,7 +1,7 @@
 import { registerHooks } from "node:module";
 import { existsSync } from "node:fs";
 import path from "node:path";
-import { pathToFileURL } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 
 const rootDir = process.cwd();
 
@@ -15,7 +15,7 @@ registerHooks({
       (specifier.startsWith("./") || specifier.startsWith("../")) &&
       context.parentURL
     ) {
-      const parentDir = path.dirname(new URL(context.parentURL).pathname.replace(/^\/([A-Za-z]:)/, "$1"));
+      const parentDir = path.dirname(fileURLToPath(context.parentURL));
       target = path.resolve(parentDir, specifier);
     } else if (specifier === "next/server") {
       return nextResolve("next/server.js", context);

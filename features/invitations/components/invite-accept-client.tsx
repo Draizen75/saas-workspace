@@ -3,7 +3,8 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowRight, CheckCircle2, MailCheck, ShieldAlert } from "lucide-react";
+import { ArrowRight, CheckCircle2, LogOut, MailCheck, ShieldAlert } from "lucide-react";
+import { createClient } from "@/lib/supabase/client";
 import { BrandLogo } from "@/components/shared/brand-logo";
 import { useToast } from "@/components/shared/toast-provider";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -27,6 +28,7 @@ export function InviteAcceptClient({
   const router = useRouter();
   const { toast } = useToast();
   const [submitting, setSubmitting] = useState(false);
+  const [signingOut, setSigningOut] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [acceptedOrg, setAcceptedOrg] = useState<{
     tenant_id: string;
@@ -81,6 +83,18 @@ export function InviteAcceptClient({
       setErrorMessage("Network error while accepting invitation.");
     } finally {
       setSubmitting(false);
+    }
+  }
+
+  async function handleSwitchAccount() {
+    setSigningOut(true);
+    try {
+      const supabase = createClient();
+      await supabase.auth.signOut();
+      router.push(`/login?next=${encodeURIComponent(nextPath)}`);
+      router.refresh();
+    } finally {
+      setSigningOut(false);
     }
   }
 
@@ -189,7 +203,20 @@ export function InviteAcceptClient({
                   {submitting ? "Joining workspace..." : "Accept invitation"}
                 </Button>
 
-                <div className="text-center">
+                <div className="flex flex-col items-center gap-2">
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="xs"
+                    disabled={signingOut}
+                    onClick={() => void handleSwitchAccount()}
+                    className="gap-1.5 text-muted-foreground hover:text-foreground"
+                  >
+                    <LogOut className="size-3.5" />
+                    {signingOut
+                      ? "Signing out..."
+                      : "Sign out & use a different account"}
+                  </Button>
                   <Link
                     href="/workspace"
                     className="text-xs text-muted-foreground hover:text-foreground hover:underline"
