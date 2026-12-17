@@ -1,18 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireActiveTenantMember } from "@/lib/authorization/rbac";
-import { handleApiError, NotFoundError } from "@/lib/errors/app-error";
+import {
+  handleApiError,
+  isMissingSchemaError,
+  NotFoundError,
+} from "@/lib/errors/app-error";
 import { parseUuidParam } from "@/lib/validation/schemas";
-
-function isMissingSchemaError(error: unknown): boolean {
-  if (!error || typeof error !== "object") return false;
-  const code = "code" in error ? String(error.code) : "";
-  return (
-    code === "42P01" ||
-    code === "42703" ||
-    code === "PGRST204" ||
-    code === "PGRST205"
-  );
-}
 
 export async function DELETE(
   _request: NextRequest,

@@ -1,23 +1,18 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
-import Link from "next/link";
+import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   ArrowUpDown,
   Building2,
-  Calendar,
   Check,
   Copy,
   Eye,
-  MoreVertical,
   RotateCcw,
   Shield,
   ShieldOff,
   Trash2,
   UserCheck,
-  UserMinus,
-  UserPlus,
   Users,
   UserX,
   X,
@@ -25,8 +20,6 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import {
   Select,
   SelectContent,
@@ -34,11 +27,13 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { ActionMenu } from "@/components/shared/action-menu";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import { SearchInput } from "@/components/shared/search-input";
 import { PaginationControls } from "@/components/shared/pagination-controls";
 import { StatCard } from "@/components/shared/stat-card";
 import { useToast } from "@/components/shared/toast-provider";
+import { PlatformUserDetailModal } from "@/features/tenants/components/platform-user-detail-modal";
 import { formatRelativeTime, getInitials } from "@/lib/utils/format";
 import { cn } from "@/lib/utils";
 import type {
@@ -96,8 +91,6 @@ export function PlatformUsersClient({
   const [assignRole, setAssignRole] = useState<OrganizationRole>("member");
   const [assigningOrg, setAssigningOrg] = useState(false);
   const [copiedId, setCopiedId] = useState<string | null>(null);
-  const [openMenuId, setOpenMenuId] = useState<string | null>(null);
-  const menuContainerRef = useRef<HTMLDivElement>(null);
 
   const [roleTarget, setRoleTarget] = useState<{
     user: PlatformUserItem;
@@ -117,32 +110,6 @@ export function PlatformUsersClient({
     () => users.find((u) => u.id === inspectedUserId) ?? null,
     [users, inspectedUserId]
   );
-
-  useEffect(() => {
-    if (!openMenuId) return;
-
-    function handlePointerDown(e: MouseEvent) {
-      if (
-        menuContainerRef.current &&
-        !menuContainerRef.current.contains(e.target as Node)
-      ) {
-        setOpenMenuId(null);
-      }
-    }
-
-    function handleKeyDown(e: KeyboardEvent) {
-      if (e.key === "Escape") {
-        setOpenMenuId(null);
-      }
-    }
-
-    document.addEventListener("mousedown", handlePointerDown);
-    window.addEventListener("keydown", handleKeyDown);
-    return () => {
-      document.removeEventListener("mousedown", handlePointerDown);
-      window.removeEventListener("keydown", handleKeyDown);
-    };
-  }, [openMenuId]);
 
   useEffect(() => {
     if (!inspectedUserId) return;
@@ -786,7 +753,6 @@ export function PlatformUsersClient({
           ) : (
             paginatedUsers.map((u) => {
               const displayName = u.fullName || u.email || u.id;
-              const isMenuOpen = openMenuId === u.id;
 
               return (
                 <div
@@ -865,83 +831,39 @@ export function PlatformUsersClient({
                     </div>
                   </div>
 
-                  <div
-                    ref={isMenuOpen ? menuContainerRef : undefined}
-                    className="relative shrink-0"
-                    onClick={(e) => e.stopPropagation()}
-                  >
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="icon-sm"
-                      aria-label={`Actions for ${displayName}`}
-                      aria-haspopup="menu"
-                      aria-expanded={isMenuOpen}
-                      onClick={() =>
-                        setOpenMenuId((prev) => (prev === u.id ? null : u.id))
-                      }
-                    >
-                      <MoreVertical className="size-4" />
-                    </Button>
-
-                    {isMenuOpen && (
-                      <div
-                        role="menu"
-                        aria-label={`Options for ${displayName}`}
-                        className="absolute right-0 z-30 mt-1 w-48 rounded-lg border border-border bg-popover p-1 text-popover-foreground shadow-lg"
-                      >
-                        <button
-                          type="button"
-                          role="menuitem"
-                          onClick={() => {
-                            setOpenMenuId(null);
-                            openInspector(u);
-                          }}
-                          className="flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-left text-xs font-medium transition-colors hover:bg-muted"
-                        >
-                          <Eye className="size-3.5 text-muted-foreground" />
-                          Inspect &amp; manage
-                        </button>
-                        <button
-                          type="button"
-                          role="menuitem"
-                          onClick={() => {
-                            setOpenMenuId(null);
-                            setRoleTarget({
-                              user: u,
-                              grant: !u.isSuperAdmin,
-                            });
-                          }}
-                          className="flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-left text-xs font-medium transition-colors hover:bg-muted"
-                        >
-                          {u.isSuperAdmin ? (
-                            <>
-                              <ShieldOff className="size-3.5 text-amber-500" />
-                              Revoke Super Admin
-                            </>
-                          ) : (
-                            <>
-                              <Shield className="size-3.5 text-primary" />
-                              Make Super Admin
-                            </>
-                          )}
-                        </button>
-                        <div className="my-1 h-px bg-border/70" />
-                        <button
-                          type="button"
-                          role="menuitem"
-                          onClick={() => {
-                            setOpenMenuId(null);
-                            setDeleteUserTarget(u);
-                          }}
-                          className="flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-left text-xs font-medium text-destructive transition-colors hover:bg-destructive/10"
-                        >
-                          <Trash2 className="size-3.5" />
-                          Delete account
-                        </button>
-                      </div>
-                    )}
-                  </div>
+                  <ActionMenu
+                    label={displayName}
+                    menuClassName="w-48"
+                    items={[
+                      {
+                        label: "Inspect & manage",
+                        icon: <Eye className="size-3.5 text-muted-foreground" />,
+                        onClick: () => openInspector(u),
+                      },
+                      {
+                        label: u.isSuperAdmin
+                          ? "Revoke Super Admin"
+                          : "Make Super Admin",
+                        icon: u.isSuperAdmin ? (
+                          <ShieldOff className="size-3.5 text-amber-500" />
+                        ) : (
+                          <Shield className="size-3.5 text-primary" />
+                        ),
+                        onClick: () =>
+                          setRoleTarget({
+                            user: u,
+                            grant: !u.isSuperAdmin,
+                          }),
+                      },
+                      { type: "divider" },
+                      {
+                        label: "Delete account",
+                        destructive: true,
+                        icon: <Trash2 className="size-3.5" />,
+                        onClick: () => setDeleteUserTarget(u),
+                      },
+                    ]}
+                  />
                 </div>
               );
             })
@@ -958,318 +880,34 @@ export function PlatformUsersClient({
       </Card>
 
       {inspectedUser && (
-        <div
-          className="fixed inset-0 z-40 flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs"
-          role="dialog"
-          aria-modal="true"
-          aria-label={`Manage ${inspectedUser.fullName || inspectedUser.email}`}
-          onMouseDown={(e) => {
-            if (e.target === e.currentTarget) {
-              setInspectedUserId(null);
-            }
-          }}
-        >
-          <div className="max-h-[85vh] w-full max-w-lg overflow-y-auto rounded-xl border border-border bg-background shadow-xl">
-            <div className="flex items-start justify-between gap-3 border-b border-border/70 px-5 py-4">
-              <div className="flex min-w-0 items-center gap-3">
-                <div
-                  className={cn(
-                    "flex size-10 shrink-0 items-center justify-center rounded-full border text-xs font-semibold",
-                    inspectedUser.isSuperAdmin
-                      ? "border-primary/30 bg-primary/10 text-primary"
-                      : "border-border/70 bg-secondary/70 text-secondary-foreground"
-                  )}
-                >
-                  {getInitials(
-                    inspectedUser.fullName ||
-                      inspectedUser.email ||
-                      inspectedUser.id
-                  )}
-                </div>
-                <div className="min-w-0">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <h2 className="truncate text-base font-semibold">
-                      {inspectedUser.fullName || inspectedUser.email}
-                    </h2>
-                    {inspectedUser.isSuperAdmin && (
-                      <Badge className="gap-1">
-                        <Shield className="size-3" />
-                        super_admin
-                      </Badge>
-                    )}
-                  </div>
-                  <p className="truncate text-xs text-muted-foreground">
-                    {inspectedUser.email}
-                  </p>
-                </div>
-              </div>
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon-sm"
-                aria-label="Close user details"
-                onClick={() => setInspectedUserId(null)}
-              >
-                <X className="size-4" />
-              </Button>
-            </div>
-
-            <div className="space-y-5 p-5">
-              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
-                <button
-                  type="button"
-                  onClick={() => void handleCopyId(inspectedUser.id)}
-                  className="inline-flex items-center gap-1 rounded bg-muted/60 px-2 py-0.5 font-mono text-[11px] transition-colors hover:bg-muted hover:text-foreground"
-                >
-                  <span>ID: {inspectedUser.id.slice(0, 8)}…</span>
-                  {copiedId === inspectedUser.id ? (
-                    <Check className="size-3 text-emerald-500" />
-                  ) : (
-                    <Copy className="size-3" />
-                  )}
-                </button>
-                <span className="inline-flex items-center gap-1 tabular-nums">
-                  <Calendar className="size-3" />
-                  Joined {formatShortDate(inspectedUser.createdAt)}
-                </span>
-              </div>
-
-              <form onSubmit={handleSaveName} className="space-y-2">
-                <Label htmlFor="modal-user-name">Display Name</Label>
-                <div className="flex flex-col gap-2 sm:flex-row">
-                  <Input
-                    id="modal-user-name"
-                    value={editingName}
-                    onChange={(e) => setEditingName(e.target.value)}
-                    required
-                  />
-                  <Button
-                    type="submit"
-                    size="sm"
-                    disabled={!isInspectedNameDirty || savingName}
-                    className="w-full shrink-0 sm:w-auto"
-                  >
-                    {savingName ? "Saving..." : "Save name"}
-                  </Button>
-                </div>
-              </form>
-
-              <div className="space-y-2">
-                <p className="text-xs font-semibold tracking-wider text-muted-foreground uppercase">
-                  Organization Memberships ({inspectedUser.memberships.length})
-                </p>
-                {inspectedUser.memberships.length === 0 ? (
-                  <p className="rounded-lg border border-dashed border-border/70 px-3 py-4 text-center text-xs text-muted-foreground">
-                    This user does not belong to any organization.
-                  </p>
-                ) : (
-                  <div className="divide-y divide-border/70 rounded-lg border border-border/80">
-                    {inspectedUser.memberships.map((m) => (
-                      <div
-                        key={m.tenantId}
-                        className="flex flex-col justify-between gap-2.5 px-3.5 py-2.5 sm:flex-row sm:items-center"
-                      >
-                        <div className="min-w-0">
-                          <div className="flex flex-wrap items-center gap-2">
-                            <Link
-                              href={`/platform/tenants/${m.tenantId}`}
-                              className="truncate text-xs font-semibold hover:underline"
-                            >
-                              {m.tenantName}
-                            </Link>
-                            <Badge
-                              variant={
-                                m.tenantStatus === "active"
-                                  ? "success"
-                                  : "destructive"
-                              }
-                            >
-                              {m.tenantStatus}
-                            </Badge>
-                          </div>
-                          <p className="truncate font-mono text-[11px] text-muted-foreground">
-                            /{m.tenantSlug}
-                          </p>
-                        </div>
-
-                        <div className="flex w-full items-center justify-end gap-2 sm:w-auto sm:shrink-0">
-                          <Select
-                            value={m.role}
-                            onValueChange={(val) => {
-                              if (val) {
-                                void handleOrgRoleChange(
-                                  inspectedUser,
-                                  m,
-                                  val as OrganizationRole
-                                );
-                              }
-                            }}
-                          >
-                            <SelectTrigger
-                              aria-label={`Role in ${m.tenantName}`}
-                              className="h-7 w-24 rounded-md px-2 text-xs font-medium"
-                            >
-                              <SelectValue>{m.role}</SelectValue>
-                            </SelectTrigger>
-                            <SelectContent>
-                              <SelectItem value="admin" className="text-xs">
-                                admin
-                              </SelectItem>
-                              <SelectItem value="member" className="text-xs">
-                                member
-                              </SelectItem>
-                            </SelectContent>
-                          </Select>
-
-                          <Button
-                            type="button"
-                            variant="ghost"
-                            size="icon-xs"
-                            aria-label={`Remove from ${m.tenantName}`}
-                            title="Remove from organization"
-                            onClick={() =>
-                              setRemoveMembershipTarget({
-                                user: inspectedUser,
-                                membership: m,
-                              })
-                            }
-                            className="text-muted-foreground hover:text-destructive"
-                          >
-                            <UserMinus className="size-3.5" />
-                          </Button>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
-
-              {(() => {
-                const memberTenantIds = new Set(
-                  inspectedUser.memberships.map((m) => m.tenantId)
-                );
-                const availableTenants = tenants.filter(
-                  (t) => !memberTenantIds.has(t.id)
-                );
-                const selectedTenant = availableTenants.find(
-                  (t) => t.id === assignTenantId
-                );
-
-                if (availableTenants.length === 0) return null;
-
-                return (
-                  <form
-                    onSubmit={handleAssignToOrg}
-                    className="space-y-2 rounded-lg border border-border/70 bg-muted/20 p-3"
-                  >
-                    <p className="text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">
-                      Add to Organization
-                    </p>
-                    <div className="flex flex-col gap-2 sm:flex-row">
-                      <Select
-                        value={assignTenantId}
-                        onValueChange={(val) => {
-                          if (val) setAssignTenantId(val);
-                        }}
-                      >
-                        <SelectTrigger
-                          aria-label="Select organization"
-                          className="h-8 flex-1 text-xs"
-                        >
-                          <SelectValue>
-                            {selectedTenant
-                              ? selectedTenant.name
-                              : "Select organization..."}
-                          </SelectValue>
-                        </SelectTrigger>
-                        <SelectContent>
-                          {availableTenants.map((t) => (
-                            <SelectItem
-                              key={t.id}
-                              value={t.id}
-                              className="text-xs"
-                            >
-                              {t.name}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-
-                      <Select
-                        value={assignRole}
-                        onValueChange={(val) => {
-                          if (val) setAssignRole(val as OrganizationRole);
-                        }}
-                      >
-                        <SelectTrigger
-                          aria-label="Select role"
-                          className="h-8 w-full sm:w-24 text-xs"
-                        >
-                          <SelectValue>{assignRole}</SelectValue>
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="member" className="text-xs">
-                            member
-                          </SelectItem>
-                          <SelectItem value="admin" className="text-xs">
-                            admin
-                          </SelectItem>
-                        </SelectContent>
-                      </Select>
-
-                      <Button
-                        type="submit"
-                        size="sm"
-                        disabled={!assignTenantId || assigningOrg}
-                        className="w-full gap-1.5 sm:w-auto"
-                      >
-                        <UserPlus className="size-3.5" />
-                        {assigningOrg ? "Adding..." : "Add"}
-                      </Button>
-                    </div>
-                  </form>
-                );
-              })()}
-
-              <div className="flex flex-col gap-2 border-t border-border/70 pt-4 sm:flex-row sm:justify-between">
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  className="w-full gap-1.5 sm:w-auto"
-                  onClick={() =>
-                    setRoleTarget({
-                      user: inspectedUser,
-                      grant: !inspectedUser.isSuperAdmin,
-                    })
-                  }
-                >
-                  {inspectedUser.isSuperAdmin ? (
-                    <>
-                      <ShieldOff className="size-3.5 text-amber-500" />
-                      Revoke Super Admin
-                    </>
-                  ) : (
-                    <>
-                      <Shield className="size-3.5 text-primary" />
-                      Make Super Admin
-                    </>
-                  )}
-                </Button>
-                <Button
-                  type="button"
-                  variant="destructive"
-                  size="sm"
-                  className="w-full gap-1.5 sm:w-auto"
-                  onClick={() => setDeleteUserTarget(inspectedUser)}
-                >
-                  <Trash2 className="size-3.5" />
-                  Delete account
-                </Button>
-              </div>
-            </div>
-          </div>
-        </div>
+        <PlatformUserDetailModal
+          user={inspectedUser}
+          tenants={tenants}
+          editingName={editingName}
+          onEditingNameChange={setEditingName}
+          savingName={savingName}
+          isNameDirty={isInspectedNameDirty}
+          onSaveName={handleSaveName}
+          assignTenantId={assignTenantId}
+          onAssignTenantIdChange={setAssignTenantId}
+          assignRole={assignRole}
+          onAssignRoleChange={setAssignRole}
+          assigningOrg={assigningOrg}
+          onAssignToOrg={handleAssignToOrg}
+          copiedId={copiedId}
+          onCopyId={(id) => void handleCopyId(id)}
+          onOrgRoleChange={(user, membership, role) =>
+            void handleOrgRoleChange(user, membership, role)
+          }
+          onRequestRemoveMembership={(user, membership) =>
+            setRemoveMembershipTarget({ user, membership })
+          }
+          onRequestToggleSuperAdmin={(user) =>
+            setRoleTarget({ user, grant: !user.isSuperAdmin })
+          }
+          onRequestDeleteUser={(user) => setDeleteUserTarget(user)}
+          onClose={() => setInspectedUserId(null)}
+        />
       )}
 
       <ConfirmDialog

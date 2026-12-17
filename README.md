@@ -234,8 +234,9 @@ NEXT_PUBLIC_SUPABASE_URL=https://your-project-ref.supabase.co
 NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=your-publishable-or-anon-key
 ```
 
-Optional server-side environment variables:
+Optional environment variables:
 
+- `NEXT_PUBLIC_SITE_URL` — Canonical public URL for OpenGraph/Twitter metadata (`metadataBase`, defaults to `http://localhost:3000`)
 - `INVITE_TOKEN_SECRET` — Dedicated HMAC secret for invitation tokens (falls back cleanly if unset)
 - `MESSAGE_ENCRYPTION_KEY` — 64-char hex (or base64) Master Key (KEK) for AES-256-GCM server-side envelope encryption of tenant messages
 - `UPSTASH_REDIS_REST_URL` & `UPSTASH_REDIS_REST_TOKEN` — Enables distributed sliding-window rate limiting across serverless instances (falls back to in-memory per-instance rate limiting when unset)
@@ -307,8 +308,8 @@ npm run build
 
 ## Testing
 
-### Unit Tests (Validation, Permissions, Billing & Lifecycle)
-Runs offline using Node's built-in test runner (**29 tests** across 6 suites covering billing/expiration, validation & error mapping, user/role permissions, and platform lifecycle/audit logging):
+### Unit Tests (Validation, Permissions, Billing, Encryption & Lifecycle)
+Runs offline using Node's built-in test runner (**34 tests** across 7 suites covering billing/expiration, validation & error mapping, user/role permissions, AES-256-GCM message envelope encryption, and platform lifecycle/audit logging):
 
 ```powershell
 npm test

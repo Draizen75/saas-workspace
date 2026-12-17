@@ -2,9 +2,9 @@
 
 import { Check, Clock, Copy, Link2 } from "lucide-react";
 
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { MoreVertical, Shield, Trash2, UserPlus, Users, X } from "lucide-react";
+import { Shield, Trash2, UserPlus, Users, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -17,6 +17,7 @@ import {
 } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
+import { ActionMenu } from "@/components/shared/action-menu";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import { ModalDialog } from "@/components/shared/modal-dialog";
 import { SearchInput } from "@/components/shared/search-input";
@@ -105,29 +106,6 @@ export function MembersClient({
   const [removeTarget, setRemoveTarget] = useState<MemberItem | null>(null);
   const [revokeTarget, setRevokeTarget] =
     useState<PendingInvitationItem | null>(null);
-  const [openMenuId, setOpenMenuId] = useState<string | null>(null);
-  const menuContainerRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    if (!openMenuId) return;
-    function handleOutside(e: MouseEvent) {
-      if (
-        menuContainerRef.current &&
-        !menuContainerRef.current.contains(e.target as Node)
-      ) {
-        setOpenMenuId(null);
-      }
-    }
-    function handleEscape(e: KeyboardEvent) {
-      if (e.key === "Escape") setOpenMenuId(null);
-    }
-    document.addEventListener("mousedown", handleOutside);
-    window.addEventListener("keydown", handleEscape);
-    return () => {
-      document.removeEventListener("mousedown", handleOutside);
-      window.removeEventListener("keydown", handleEscape);
-    };
-  }, [openMenuId]);
 
   const canManage = currentRole === "admin" && tenantStatus === "active";
 
@@ -467,7 +445,7 @@ export function MembersClient({
             ))}
           </div>
         </div>
-        <div ref={menuContainerRef} className="divide-y divide-border/70">
+        <div className="divide-y divide-border/70">
           {filteredMembers.length === 0 ? (
             <p className="py-10 text-center text-sm text-muted-foreground">
               No members match your filter.
@@ -489,7 +467,6 @@ export function MembersClient({
                   member.fullName || member.email || member.userId;
                 const nextRole: OrganizationRole =
                   member.role === "admin" ? "member" : "admin";
-                const isMenuOpen = openMenuId === member.id;
                 const openUpward = index === pagedMembers.length - 1;
 
               return (
@@ -527,7 +504,7 @@ export function MembersClient({
                     {canManage && !isPendingSync ? (
                       <>
                         {/* Mobile: role pill + 3-dots menu */}
-                        <div className="relative flex items-center gap-1 sm:hidden">
+                        <div className="flex items-center gap-1 sm:hidden">
                           <Badge
                             variant={
                               member.role === "admin" ? "default" : "secondary"
@@ -536,52 +513,27 @@ export function MembersClient({
                           >
                             {member.role}
                           </Badge>
-                          <Button
-                            type="button"
-                            variant="ghost"
-                            size="icon-sm"
-                            aria-label={`Actions for ${displayName}`}
-                            aria-expanded={isMenuOpen}
-                            onClick={() =>
-                              setOpenMenuId(isMenuOpen ? null : member.id)
-                            }
-                          >
-                            <MoreVertical className="size-4 text-muted-foreground" />
-                          </Button>
-
-                          {isMenuOpen && (
-                            <div
-                              role="menu"
-                              className={`absolute right-0 z-30 w-40 rounded-lg border border-border bg-popover p-1 text-popover-foreground shadow-lg ${
-                                openUpward ? "bottom-full mb-1" : "top-full mt-1"
-                              }`}
-                            >
-                              <button
-                                type="button"
-                                role="menuitem"
-                                onClick={() => {
-                                  setOpenMenuId(null);
-                                  void handleRoleChange(member, nextRole);
-                                }}
-                                className="flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-left text-xs font-medium transition-colors hover:bg-muted/70"
-                              >
-                                <Shield className="size-3.5 text-muted-foreground" />
-                                Make {nextRole}
-                              </button>
-                              <button
-                                type="button"
-                                role="menuitem"
-                                onClick={() => {
-                                  setOpenMenuId(null);
-                                  setRemoveTarget(member);
-                                }}
-                                className="flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-left text-xs font-medium text-destructive transition-colors hover:bg-destructive/10"
-                              >
-                                <Trash2 className="size-3.5" />
-                                Remove
-                              </button>
-                            </div>
-                          )}
+                          <ActionMenu
+                            label={displayName}
+                            menuClassName="w-40"
+                            direction={openUpward ? "up" : "down"}
+                            items={[
+                              {
+                                label: `Make ${nextRole}`,
+                                icon: (
+                                  <Shield className="size-3.5 text-muted-foreground" />
+                                ),
+                                onClick: () =>
+                                  void handleRoleChange(member, nextRole),
+                              },
+                              {
+                                label: "Remove",
+                                destructive: true,
+                                icon: <Trash2 className="size-3.5" />,
+                                onClick: () => setRemoveTarget(member),
+                              },
+                            ]}
+                          />
                         </div>
 
                         {/* Desktop / Tablet: inline role select + delete */}

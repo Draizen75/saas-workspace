@@ -14,7 +14,20 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
+function resolveMetadataBase(): URL {
+  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL?.trim();
+  if (siteUrl) {
+    try {
+      return new URL(siteUrl);
+    } catch {
+      // Fall back to localhost if malformed
+    }
+  }
+  return new URL("http://localhost:3000");
+}
+
 export const metadata: Metadata = {
+  metadataBase: resolveMetadataBase(),
   title: "SaaS Workspace — Multi-Tenant Project & Team Collaboration",
   description:
     "Secure multi-tenant SaaS workspace for projects, tasks, team management, and realtime internal conversations.",

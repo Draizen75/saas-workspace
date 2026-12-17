@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -10,7 +10,6 @@ import {
   CheckCircle2,
   Copy,
   Eye,
-  MoreVertical,
   PauseCircle,
   PlayCircle,
   RotateCcw,
@@ -29,11 +28,13 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { ActionMenu } from "@/components/shared/action-menu";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import { SearchInput } from "@/components/shared/search-input";
 import { PaginationControls } from "@/components/shared/pagination-controls";
 import { StatCard } from "@/components/shared/stat-card";
 import { useToast } from "@/components/shared/toast-provider";
+import { apiRequest } from "@/lib/http/client";
 import { getTenantPlan } from "@/lib/billing/plans";
 import { formatRelativeTime, getInitials } from "@/lib/utils/format";
 import { cn } from "@/lib/utils";
@@ -71,43 +72,15 @@ export function PlatformTenantsClient({
   const [sortBy, setSortBy] = useState<SortOption>("newest");
   const [page, setPage] = useState(1);
   const [copiedId, setCopiedId] = useState<string | null>(null);
-  const [openMenuId, setOpenMenuId] = useState<string | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<PlatformTenantItem | null>(
     null
   );
   const [deleteLoading, setDeleteLoading] = useState(false);
-  const menuContainerRef = useRef<HTMLDivElement>(null);
   const pageSize = 10;
   const [target, setTarget] = useState<{
     tenant: PlatformTenantItem;
     nextStatus: TenantStatus;
   } | null>(null);
-
-  useEffect(() => {
-    if (!openMenuId) return;
-
-    function handlePointerDown(e: MouseEvent) {
-      if (
-        menuContainerRef.current &&
-        !menuContainerRef.current.contains(e.target as Node)
-      ) {
-        setOpenMenuId(null);
-      }
-    }
-
-    function handleKeyDown(e: KeyboardEvent) {
-      if (e.key === "Escape") {
-        setOpenMenuId(null);
-      }
-    }
-
-    document.addEventListener("mousedown", handlePointerDown);
-    window.addEventListener("keydown", handleKeyDown);
-    return () => {
-      document.removeEventListener("mousedown", handlePointerDown);
-      window.removeEventListener("keydown", handleKeyDown);
-    };
-  }, [openMenuId]);
 
   const stats = useMemo(() => {
     let active = 0;
@@ -208,40 +181,35 @@ export function PlatformTenantsClient({
       )
     );
 
-    try {
-      const res = await fetch(`/api/platform/tenants/${targetTenant.id}`, {
+    const res = await apiRequest<Tenant>(
+      `/api/platform/tenants/${targetTenant.id}`,
+      {
         method: "PATCH",
-        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ status: nextStatus }),
-      });
-
-      const payload = await res.json();
-      if (!res.ok) {
-        const msg = payload?.error?.message ?? "Failed to update tenant status";
-        setTenants(previousTenants);
-        toast.error("Could not update tenant", msg);
-        return;
       }
+    );
 
-      toast.success(
-        nextStatus === "suspended"
-          ? "Organization suspended"
-          : "Organization activated",
-        targetTenant.name
-      );
-
-      setTenants((prev) =>
-        prev.map((t) =>
-          t.id === targetTenant.id
-            ? { ...(payload.data as Tenant), memberCount: t.memberCount }
-            : t
-        )
-      );
-      router.refresh();
-    } catch {
+    if (!res.ok) {
       setTenants(previousTenants);
-      toast.error("Network error", "Could not update tenant status.");
+      toast.error("Could not update tenant", res.errorMessage);
+      return;
     }
+
+    toast.success(
+      nextStatus === "suspended"
+        ? "Organization suspended"
+        : "Organization activated",
+      targetTenant.name
+    );
+
+    setTenants((prev) =>
+      prev.map((t) =>
+        t.id === targetTenant.id
+          ? { ...res.data, memberCount: t.memberCount }
+          : t
+      )
+    );
+    router.refresh();
   }
 
   async function handleConfirmDelete() {
@@ -249,28 +217,20 @@ export function PlatformTenantsClient({
     const targetTenant = deleteTarget;
     setDeleteLoading(true);
 
-    try {
-      const res = await fetch(`/api/platform/tenants/${targetTenant.id}`, {
-        method: "DELETE",
-      });
-      const payload = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        toast.error(
-          "Could not delete organization",
-          payload?.error?.message ?? "Failed to delete tenant"
-        );
-        return;
-      }
+    const res = await apiRequest(`/api/platform/tenants/${targetTenant.id}`, {
+      method: "DELETE",
+    });
+    setDeleteLoading(false);
 
-      setTenants((prev) => prev.filter((t) => t.id !== targetTenant.id));
-      setDeleteTarget(null);
-      toast.success("Organization deleted", targetTenant.name);
-      router.refresh();
-    } catch {
-      toast.error("Network error", "Could not delete organization.");
-    } finally {
-      setDeleteLoading(false);
+    if (!res.ok) {
+      toast.error("Could not delete organization", res.errorMessage);
+      return;
     }
+
+    setTenants((prev) => prev.filter((t) => t.id !== targetTenant.id));
+    setDeleteTarget(null);
+    toast.success("Organization deleted", targetTenant.name);
+    router.refresh();
   }
 
   return (
@@ -522,8 +482,6 @@ export function PlatformTenantsClient({
                   ? "suspended"
                   : "active";
 
-                const isMenuOpen = openMenuId === tenant.id;
-
                 return (
                 <div
                   key={tenant.id}
@@ -624,79 +582,33 @@ export function PlatformTenantsClient({
                     </div>
                   </div>
 
-                  <div
-                    ref={isMenuOpen ? menuContainerRef : undefined}
-                    className="relative shrink-0"
-                    onClick={(e) => e.stopPropagation()}
-                  >
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="icon-sm"
-                      aria-label={`Actions for ${tenant.name}`}
-                      aria-haspopup="menu"
-                      aria-expanded={isMenuOpen}
-                      onClick={() =>
-                        setOpenMenuId((prev) =>
-                          prev === tenant.id ? null : tenant.id
-                        )
-                      }
-                    >
-                      <MoreVertical className="size-4" />
-                    </Button>
-
-                    {isMenuOpen && (
-                      <div
-                        role="menu"
-                        aria-label={`Options for ${tenant.name}`}
-                        className="absolute right-0 z-30 mt-1 w-44 rounded-lg border border-border bg-popover p-1 text-popover-foreground shadow-lg"
-                      >
-                        <Link
-                          role="menuitem"
-                          href={`/platform/tenants/${tenant.id}`}
-                          onClick={() => setOpenMenuId(null)}
-                          className="flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-xs font-medium transition-colors hover:bg-muted"
-                        >
-                          <Eye className="size-3.5 text-muted-foreground" />
-                          Inspect
-                        </Link>
-                        <button
-                          type="button"
-                          role="menuitem"
-                          onClick={() => {
-                            setOpenMenuId(null);
-                            setTarget({ tenant, nextStatus });
-                          }}
-                          className="flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-left text-xs font-medium transition-colors hover:bg-muted"
-                        >
-                          {isActive ? (
-                            <>
-                              <PauseCircle className="size-3.5 text-amber-500" />
-                              Suspend
-                            </>
-                          ) : (
-                            <>
-                              <PlayCircle className="size-3.5 text-emerald-500" />
-                              Activate
-                            </>
-                          )}
-                        </button>
-                        <div className="my-1 h-px bg-border/70" />
-                        <button
-                          type="button"
-                          role="menuitem"
-                          onClick={() => {
-                            setOpenMenuId(null);
-                            setDeleteTarget(tenant);
-                          }}
-                          className="flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-left text-xs font-medium text-destructive transition-colors hover:bg-destructive/10"
-                        >
-                          <Trash2 className="size-3.5" />
-                          Delete
-                        </button>
-                      </div>
-                    )}
-                  </div>
+                  <ActionMenu
+                    label={tenant.name}
+                    items={[
+                      {
+                        type: "link",
+                        label: "Inspect",
+                        href: `/platform/tenants/${tenant.id}`,
+                        icon: <Eye className="size-3.5 text-muted-foreground" />,
+                      },
+                      {
+                        label: isActive ? "Suspend" : "Activate",
+                        icon: isActive ? (
+                          <PauseCircle className="size-3.5 text-amber-500" />
+                        ) : (
+                          <PlayCircle className="size-3.5 text-emerald-500" />
+                        ),
+                        onClick: () => setTarget({ tenant, nextStatus }),
+                      },
+                      { type: "divider" },
+                      {
+                        label: "Delete",
+                        destructive: true,
+                        icon: <Trash2 className="size-3.5" />,
+                        onClick: () => setDeleteTarget(tenant),
+                      },
+                    ]}
+                  />
                 </div>
               );
             })
